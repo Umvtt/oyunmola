@@ -1,6 +1,8 @@
 /* Menus shared by the people games: tournament, winning streak, two players, team choice, locker, results.
    Players, shirts and coins are shared by all games. Everything is saved only in this browser. */
 const KITS = { turuncu: ['Turuncu', 0], turkuaz: ['Turkuaz', 0], mavi: ['Mavi', 40], kirmizi: ['Kırmızı', 40], yesil: ['Yeşil', 60], pembe: ['Pembe', 60], mor: ['Mor', 90], siyah: ['Siyah', 120], altin: ['Altın', 250] };
+/* shirts of one group look alike, so they never meet in a match */
+const HUE = { turuncu: 'sicak', kirmizi: 'sicak', altin: 'sicak', turkuaz: 'mavi', mavi: 'mavi', yesil: 'yesil', pembe: 'mor', mor: 'mor', siyah: 'siyah' };
 const Common = Save('ortak', { open: ['samet', 'kaan', 'cem', 'elif'], me: ['samet', 'kaan'], kit: 'turuncu', kits: ['turuncu', 'turkuaz'], coin: 0, snd: true });
 let UI, Mine, Def, screenNow = '', series = [0, 0];
 const headIcon = (kim, px, dark) => { const s = KISI[kim], k = px / Math.max(s.w, s.h); return `<i class="yuz${dark ? ' kara' : ''}" style="width:${s.w * k}px;height:${s.h * k}px"><img src="resim/o-${kim}.webp" alt="" style="transform:scale(${k / 2})"></i>`; };
@@ -41,11 +43,13 @@ const Act = {
 function buy(list, now, k, price, box) { if (!box[list].includes(k)) { if (Common.coin < price) return Snd.sad(); Common.coin -= price; box[list].push(k); Snd.coin(); } box[now] = k; Common.write(); Mine.write(); show('dolap'); }
 let two = null; const pickTwo = () => two || (two = [Common.me[0], Common.me[1], 'cem', 'elif'].slice(0, Def.team * 2));
 const beaten = (i) => !!Mine.stars[i], reachable = (i) => i === 0 || beaten(i - 1);
+/* the rival's helper is never one of your own players */
+const fresh = (list, n = Def.team) => list.slice(0, n).map((k, i) => (i && Common.me.includes(k) ? Object.keys(KISI).find((q) => !Common.me.includes(q) && !list.includes(q)) : k));
 function startMatch() {
-  const n = Def.team, m = { mode: next.mode, humans: 1, level: .5, place: null, rule: null }; const other = (k) => (k === 'turuncu' ? 'turkuaz' : 'turuncu');
+  const n = Def.team, m = { mode: next.mode, humans: 1, level: .5, place: null, rule: null }; const against = (k) => (HUE[k] === HUE[Common.kit] ? Object.keys(KITS).find((q) => HUE[q] === (HUE[k] === 'mavi' ? 'sicak' : 'mavi')) : k);
   if (next.mode === 'iki') { const t = pickTwo(); m.humans = 2; m.teams = [{ kim: t.slice(0, n), kit: 'turuncu', ad: 'Turuncu' }, { kim: t.slice(n), kit: 'turkuaz', ad: 'Turkuaz' }]; }
-  else if (next.mode === 'turnuva') { const r = Def.rivals[next.i]; m.level = r.level; m.place = r.place; m.rule = r.rule; m.teams = [{ kim: Common.me.slice(0, n), kit: Common.kit === r.kit ? other(r.kit) : Common.kit, ad: 'Sen' }, { kim: r.kim.slice(0, n), kit: r.kit, ad: KISI[r.kim[0]].ad }]; }
-  else { const pool = Object.keys(KISI).filter((k) => !Common.me.includes(k)), a = pick(pool), b = pick(pool.filter((k) => k !== a)), kit = pick(Object.keys(KITS).filter((k) => k !== Common.kit)); m.level = Math.min(1, .15 + next.n * .11); m.teams = [{ kim: Common.me.slice(0, n), kit: Common.kit, ad: 'Sen' }, { kim: [a, b].slice(0, n), kit, ad: KISI[a].ad }]; }
+  else if (next.mode === 'turnuva') { const r = Def.rivals[next.i]; m.level = r.level; m.place = r.place; m.rule = r.rule; m.teams = [{ kim: Common.me.slice(0, n), kit: Common.kit, ad: 'Sen' }, { kim: fresh(r.kim), kit: against(r.kit), ad: KISI[r.kim[0]].ad }]; }
+  else { const pool = Object.keys(KISI).filter((k) => !Common.me.includes(k)), a = pick(pool), b = pick(pool.filter((k) => k !== a)), kit = pick(Object.keys(KITS).filter((k) => HUE[k] !== HUE[Common.kit])); m.level = Math.min(1, .15 + next.n * .11); m.teams = [{ kim: Common.me.slice(0, n), kit: Common.kit, ad: 'Sen' }, { kim: [a, b].slice(0, n), kit, ad: KISI[a].ad }]; }
   screenNow = 'oyun'; UI.innerHTML = ''; document.body.className = 'oyunda'; humans = m.humans; load(m.teams.flatMap((t) => [...t.kim.map((k) => 'o-' + k), 'f-' + t.kit])).then(() => { Def.start(m); play(); cv.focus(); });
 }
 /* a game calls this at the end of a match: score of both sides and coins earned on the way */
@@ -70,7 +74,7 @@ const V = {
   kadro() {
     const pair = next.mode === 'iki', t = pair ? pickTwo() : Common.me, n = Def.team, slot = Act.slot || 0, S = (i) => `<button data-a="sec:${i}" class="yer${i === slot ? ' secili' : ''}">${headIcon(t[i], 74)}<b>${KISI[t[i]].ad}</b></button>`;
     const bars = (k) => { const s = KISI[k]; return [['Zıplama', s.zip], ['Hız', s.hiz], ['Güç', s.guc]].map(([a, v]) => `<span>${a}<i><u style="width:${v * 20}%"></u></i></span>`).join(''); }, r = next.mode === 'turnuva' && Def.rivals[next.i];
-    return `<div class="kutu"><h2>${pair ? 'Takımları seç' : 'Takımını seç'}</h2><div class="takimlar"><div class="t0">${[...Array(n).keys()].map(S).join('')}</div><em>VS</em><div class="t1">${pair ? [...Array(n).keys()].map((i) => S(i + n)).join('') : r ? r.kim.slice(0, n).map((k) => `<span class="yer">${headIcon(k, 74)}<b>${KISI[k].ad}</b></span>`).join('') : '<span class="yer soru">?</span>'.repeat(n)}</div></div>
+    return `<div class="kutu"><h2>${pair ? 'Takımları seç' : 'Takımını seç'}</h2><div class="takimlar"><div class="t0">${[...Array(n).keys()].map(S).join('')}</div><em>VS</em><div class="t1">${pair ? [...Array(n).keys()].map((i) => S(i + n)).join('') : r ? fresh(r.kim).map((k) => `<span class="yer">${headIcon(k, 74)}<b>${KISI[k].ad}</b></span>`).join('') : '<span class="yer soru">?</span>'.repeat(n)}</div></div>
     <div class="ozellik">${bars(t[slot])}</div><div class="kisiler">${Object.keys(KISI).map((k) => { const ok = Common.open.includes(k); return `<button data-a="kisi:${k}" ${ok ? '' : 'disabled'} class="${t.includes(k) ? 'secili' : ''}" aria-label="${ok ? KISI[k].ad : 'Kilitli'}">${headIcon(k, 46, !ok)}</button>`; }).join('')}</div><div class="alt"><button data-a="${next.mode === 'turnuva' ? 'turnuva' : 'ana'}" class="sade">Geri</button><button data-a="basla" class="git">Başla</button></div></div>`;
   },
   dolap() {

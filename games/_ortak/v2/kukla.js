@@ -15,7 +15,7 @@ class Kukla {
   get mass() { return (.7 + this.st.guc * .15) * this.s / .85; }
   make() {
     const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, hw = Math.round(st.w * 2), hh = st.h * 2, q = s * this.headS;
-    return { head: cut(o, 0, 0, hw, hh, st.w * q, st.h * q), shirt: stamp(62 * s, 66 * s, (b) => { if (!f || !f.width) return; b.drawImage(f, 0, 0, 124, 132, 0, 0, 62 * s, 66 * s); b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, 62 * s, 33 * s); }), shorts: cut(f, 0, 132, 124, 124, 62 * s, 62 * s), shoe: cut(f, 128, 0, 80, 48, 40 * s, 24 * s), fore: cut(o, 0, hh + 4, 150, 64, 75 * s, 32 * s), up: cut(o, 154, hh + 4, 92, 42, 46 * s, 21 * s) };
+    return { head: cut(o, 0, 0, hw, hh, st.w * q, st.h * q), shirt: stamp(62 * s, 66 * s, (b) => { if (!f || !f.width) return; b.drawImage(f, 0, 0, 124, 132, 0, 0, 62 * s, 66 * s); if (o && o.width) b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, 62 * s, 33 * s); }), shorts: cut(f, 0, 132, 124, 124, 62 * s, 62 * s), shoe: cut(f, 128, 0, 80, 48, 40 * s, 24 * s), fore: cut(o, 0, hh + 4, 150, 64, 75 * s, 32 * s), up: cut(o, 154, hh + 4, 92, 42, 46 * s, 21 * s) };
   }
   at(u, v, a = this.a) { const s = this.s, c = Math.cos(a), k = Math.sin(a); u *= this.dir * s; v *= s; return [this.x + u * c + v * k, this.y + u * k - v * c]; }
   neck() { return this.at(0, 47); }
@@ -64,12 +64,12 @@ class Kukla {
     this.hands.forEach((h, i) => {
       const [sx, sy] = this.at(i ? 15 : -14, 38); let tx, ty, k = .3;
       if (this.ko) { k = 0; h.vy += w.g * 1.3; } else if (this.hold) { const b = this.hold; tx = b.x + (i ? .7 : -.7) * b.r * d; ty = b.y + b.r * .45; k = .55; }
-      else { const q = this.raise, g = Math.sin(Loop.tick * .12 + this.ph + i * 2.4) * (this.joy ? 12 : 5); [tx, ty] = this.at(mix(i ? 34 : -24, i ? 28 : -8, q) + g, mix(6, 38 + (UP + FORE) * .97 * this.armS, q)); }
+      else { const q = this.raise, g = Math.sin(Loop.tick * .12 + this.ph + i * 2.4) * (this.joy ? 12 : 5); [tx, ty] = this.at(mix(i ? 30 : -25, i ? 28 : -8, q) + g, mix(-21, 38 + (UP + FORE) * .97 * this.armS, q)); }
       if (k) { h.vx += (tx - h.x) * k; h.vy += (ty - h.y) * k; } h.vx *= .62; h.vy *= .62; h.x += h.vx + this.vx * .9; h.y += h.vy + this.vy * .9; const dx = h.x - sx, dy = h.y - sy, q = hyp(dx, dy) || 1; if (q > R * .985) { h.x = sx + dx / q * R * .985; h.y = sy + dy / q * R * .985; } if (h.y > w.floor - 4) h.y = w.floor - 4;
     });
   }
   arm(c, i) {
-    const s = this.s, p = this.pic(), k = this.armS, h = this.hands[i], [sx, sy] = this.at(i ? 15 : -14, 38), A = UP * s * k, B = FORE * s * k, dx = h.x - sx, dy = h.y - sy, q = clamp(hyp(dx, dy), Math.abs(A - B) + 1, A + B - .5), t = Math.atan2(dy, dx), e = Math.acos(clamp((A * A + q * q - B * B) / (2 * A * q), -1, 1)) * (dy < 0 ? this.dir : -this.dir) * (i ? 1 : -1) * (dy < 0 ? 1 : i ? 1 : -1), a1 = t + e, ex = sx + Math.cos(a1) * A, ey = sy + Math.sin(a1) * A, a2 = Math.atan2(h.y - ey, h.x - ex), f = this.dir * (i ? 1 : -1);
+    const s = this.s, p = this.pic(), k = this.armS, h = this.hands[i], [sx, sy] = this.at(i ? 15 : -14, 38), A = UP * s * k, B = FORE * s * k, dx = h.x - sx, dy = h.y - sy, q = clamp(hyp(dx, dy), Math.abs(A - B) + 1, A + B - .5), t = Math.atan2(dy, dx), e0 = Math.acos(clamp((A * A + q * q - B * B) / (2 * A * q), -1, 1)), side = (z) => Math.sin(t + z) - this.dir * Math.cos(t + z) * (i && this.raise > .5 ? -1 : 1.3), e = side(e0) > side(-e0) ? e0 : -e0, a1 = t + e, ex = sx + Math.cos(a1) * A, ey = sy + Math.sin(a1) * A, a2 = Math.atan2(h.y - ey, h.x - ex), f = this.dir * (i ? 1 : -1);
     c.save(); c.translate(sx, sy); c.rotate(a1); c.scale(k, f); c.drawImage(p.up, -9 * s, -10.5 * s, 46 * s, 21 * s); c.restore(); c.save(); c.translate(ex, ey); c.rotate(a2); c.scale(k, f); c.drawImage(p.fore, -8 * s, -15 * s, 75 * s, 32 * s); c.restore();
   }
   leg(c, i) {

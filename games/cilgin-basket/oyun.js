@@ -14,7 +14,7 @@ function newRound(first) {
   if (!M.bag.length) M.bag = RULES.slice(1).sort(() => Math.random() - .5);
   const r = M.rule = first ? (RULES.find((q) => q.id === M.rule0) || RULES[0]) : M.bag.pop(); M.round++; M.t = 0; M.wait = 0; M.wind = 0; M.drops = []; M.slowed = 0;
   M.world = { g: r.g || .4, floor: FL, ice: r.ice, jump: r.jump || 9.3, jet: r.jet, wait: 0 };
-  M.hoops = [{ x: 84, y: r.hoop || 226, s: 1, net: 0, bend: 0 }, { x: W - 84, y: r.hoop || 226, s: -1, net: 0, bend: 0 }];
+  M.hoops = [1, -1].map((q) => ({ x: q > 0 ? 84 : W - 84, x0: q > 0 ? 84 : W - 84, y: r.hoop || 226, s: q, net: 0, bend: 0, k: 1 })); M.big = false;
   const old = M.men, xs = [[200, 370], [760, 590]]; M.men = [];
   M.teams.forEach((t, k) => t.kim.forEach((kim, i) => { const s = .85 * (r.size ? r.size[i] / .85 : 1) * (r.size ? .98 : 1) * (M.boss && k ? 1.12 : 1), p = new Kukla({ team: k, kim, kit: t.kit, s, headS: r.head || 1, armS: r.arm || 1, x: xs[k][i], y: -70 - i * 60 - k * 25, dir: k ? -1 : 1, slot: i }); if (old.length && old[k * 2 + i] && old[k * 2 + i].kim === kim && old[k * 2 + i].s === s && p.headS === old[k * 2 + i].headS) p.pic = old[k * 2 + i].pic; p.pic(); M.men.push(p); }));
   M.balls = Array.from({ length: r.balls || 1 }, (_, i) => ({ x: W / 2 + (r.balls > 1 ? i * 140 - 70 : 0), y: -120, vx: 0, vy: 0, r: r.r || 19, a: 0, va: .05, own: null, cd: 0, by: null, shot: 0, trail: [], skin: r.skin || (M.idle ? 'basket' : Mine.ball) || 'basket' }));
@@ -37,6 +37,9 @@ function step() {
   if (!M) return;
   const w = M.world, r = M.rule; M.t++; if (M.banner && ++M.banner.t > 100) M.banner = null; if (r.step) r.step(M);
   if (!M.idle && !M.over && M.t % 9 === 0) Snd.drum((M.t / 9) | 0);
+  // nobody scores for a while: the hoops grow
+  if (M.t === 1080 && !M.wait) { M.big = true; word('POTALAR BÜYÜYOR!', W / 2, 170, 34, '#7be495', 90); Snd.boing(); }
+  if (M.big) for (const h of M.hoops) if (h.k < 1.9) { h.k += .02; h.x = h.x0 + h.s * 29 * (h.k - 1); }
   autopilot(); for (const p of M.men) { const b = BTN[p.team]; if (p.dunk) dunkStep(p); p.step(M.over ? { d: 0, hit: 0, up: 0 } : b, w); if (p.hold && b.up && !M.wait && !p.dunk) release(p); else if (p.hold && !p.ground && !p.dunk && !p.ko) tryDunk(p); if (r.tramp) tramp(p); if (r.bouncy && p.ground && p.crv > 5 && !p.ko) { p.vy = -p.crv * 1.05; p.ground = false; p.y -= 3; Snd.boing(); } }
   bodies(); for (const b of M.balls) if (!b.gone) ballStep(b); fruit();
   if (M.wait && --M.wait === 0) { if (M.over) { if (M.idle) return Def.idle(); Snd.hall(false); return matchOver(M.sc, M.coins); } newRound(); }
@@ -53,11 +56,11 @@ function autopilot() {
 }
 
 function release(p) {
-  const b = p.hold, h = hoopOf(p.team), g = M.world.g * .8, d = Math.abs(h.x - b.x), q = p.ground ? 1.2 : Math.abs(p.vy + .4) / 6, best = !p.ground && Math.abs(p.vy + .4) < 1.5, T = (36 + d * .05 + Math.max(0, b.y - h.y) * .07) * Math.sqrt(.32 / g), err = best ? 0 : (.12 + q * .85 + d * .0007) * rnd(-1, 1);
+  const b = p.hold, h = hoopOf(p.team), g = M.world.g * .8, d = Math.abs(h.x - b.x), q = p.ground ? 1.2 : Math.abs(p.vy + .4) / 6, best = ripe(p), T = (36 + d * .05 + Math.max(0, b.y - h.y) * .07) * Math.sqrt(.32 / g), err = best ? 0 : (.22 + q * 1 + d * .0011) * rnd(-1, 1);
   dropBall(b); b.vx = (h.x - b.x) / T - ((M.wind || 0) * T) / 2 + err; b.vy = (h.y - 6 - b.y) / T - .5 * g * T + err * .5; b.va = -.16 * p.dir; b.by = p; b.shot = 70; b.sure = best ? h : null; b.far = (p.team ? p.x > W / 2 + 40 : p.x < W / 2 - 40) ? 2 : 1; b.fire = M.streak[p.team] >= 2; b.top = b.y; p.raise = 1; Snd.throw(); if (best) { word('TAM ZAMANI!', p.x, p.y - 130 * p.s, 22, '#7be495'); ring(b.x, b.y, 46, '#7be495'); if (p.team === 0) count('perfect'); }
 }
-/* the green moment: let go near the top of the jump */
-const ripe = (p) => !p.ground && !p.ko && !p.dunk && Math.abs(p.vy + .4) < 1.5;
+/* the green moment: let go near the top of the jump. From far away it is much shorter. */
+const ripe = (p) => !p.ground && !p.ko && !p.dunk && Math.abs(p.vy + .4) < clamp(1.75 - Math.abs(hoopOf(p.team).x - p.x) / 380, .4, 1.4);
 
 function tryDunk(p) { const h = hoopOf(p.team), dx = h.x - p.x; if (Math.abs(dx) < 128 && Math.sign(dx) === p.dir && p.hold.y < h.y + 40 && p.vy < 4 && !M.wait) { p.dunk = 1; p.x0 = p.x; p.y0 = p.y; Snd.throw(); slow(26, .42); } }
 function dunkStep(p) {
@@ -86,6 +89,7 @@ function ballStep(b) {
   const w = M.world, r = M.rule, py = b.y; if (b.cd) b.cd--; if (b.shot) b.shot--; b.a += b.va;
   if (b.own) {
     const p = b.own; if (p.ko) { dropBall(b); b.vx = p.vx + rnd(-2, 2); b.vy = -6; return; } const [gx, gy] = p.grip(b.r); b.x = gx; b.y = Math.min(gy, FL - b.r); b.vx = p.vx; b.vy = p.vy; b.va = 0; b.a *= .9; if (M.streak[p.team] >= 2 && Loop.tick % 2) flame(b.x, b.y, 13);
+    if (++b.held > 420 && !p.dunk) { dropBall(b); b.vy = -8; b.vx = -p.dir * 5; b.cd = 40; word('ÇOK TUTTUN!', b.x, b.y - 40, 26); Snd.boing(); return; }
     if (!b.cd && !p.dunk && !M.wait) for (const q of M.men) if (q.team !== p.team && !q.ko && BTN[q.team].d && q.raise < .85 && q.hands.some((n) => hyp(n.x - b.x, n.y - b.y) < b.r + 9)) { dropBall(b); b.vx = q.dir * rnd(1, 4); b.vy = -7; Snd.grab(); word('ÇALDI!', b.x, b.y - 40, 28, '#7fe3ff'); sparks(b.x, b.y, 6); if (q.team === 0) count('steal'); break; }
     return;
   }
@@ -95,10 +99,10 @@ function ballStep(b) {
   if (r.tramp && Math.abs(b.x - W / 2) < 66 && b.y > FL - 20 - b.r && b.vy > 0) { b.vy = -11; M.tr = 7; Snd.boing(); }
   if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .8; Snd.ball(.5); } if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * .8; Snd.ball(.5); }
   for (const h of M.hoops) {
-    const bx = h.x - h.s * 41, t = h === M.hoops[1] ? 0 : 1;
+    const bx = h.x0 - h.s * 41, hw = 29 * h.k, t = h === M.hoops[1] ? 0 : 1;
     if (Math.abs(b.x - bx) < b.r + 5 && b.y > h.y - 104 && b.y < h.y + 14) { const s = b.x > bx ? 1 : -1; b.x = bx + s * (b.r + 5); if (Math.abs(b.vx) > 2) Snd.board(); b.vx = Math.abs(b.vx) * .62 * s; b.va *= -.6; }
-    if (b.sure !== h && !M.wait) for (const x of [h.x - 29, h.x + 29]) { const dx = b.x - x, dy = b.y - h.y, d = hyp(dx, dy), R = Math.min(b.r, 21) + 3; if (d < R && d) { const n = (b.vx * dx + b.vy * dy) / d; b.x = x + (dx / d) * R; b.y = h.y + (dy / d) * R; if (n < 0) { b.vx -= (1.62 * n * dx) / d; b.vy -= (1.62 * n * dy) / d; if (n < -1.5) { Snd.rim(); h.net = Math.max(h.net, 8); } } } }
-    if (b.vy > 0 && py <= h.y + 4 && b.y > h.y + 4 && Math.abs(b.x - h.x) < 30 && !M.wait && !M.over) {
+    if (b.sure !== h && !M.wait) for (const x of [h.x - hw, h.x + hw]) { const dx = b.x - x, dy = b.y - h.y, d = hyp(dx, dy), R = Math.min(b.r, 21) + 3; if (d < R && d) { const n = (b.vx * dx + b.vy * dy) / d; b.x = x + (dx / d) * R; b.y = h.y + (dy / d) * R; if (n < 0) { b.vx -= (1.62 * n * dx) / d; b.vy -= (1.62 * n * dy) / d; if (n < -1.5) { Snd.rim(); h.net = Math.max(h.net, 8); } } } }
+    if (b.vy > 0 && py <= h.y + 4 && b.y > h.y + 4 && Math.abs(b.x - h.x) < hw + 1 && !M.wait && !M.over) {
       h.net = 26; Snd.swish(); b.vx *= .25; b.vy *= .7; const by = b.by, own = by && by.team !== t, far = b.shot || b.by ? (b.far && by && by.team === t ? b.far : 1) : 1; const n = far * (r.worth || 1); slow(22, .35); if (t === 0) { count('basket'); if (far > 1) count('far'); }
       score(M, t, n, b, own ? 'KENDİ POTASI!' : far > 1 ? 'UZAKTAN!' : b.sure ? 'TERTEMİZ!' : pick(['BASKET!', 'SAYI!', 'GİRDİ!'])); if (b.hp) splatter(M, b);
     }
@@ -111,7 +115,7 @@ function ballStep(b) {
     // a shot meets raised hands
     if (b.shot && foe && b.shot < 66 && !p.ground && p.raise > .6 && p.hands.some((n) => hyp(n.x - b.x, n.y - b.y) < b.r + 13) && b.vy < 5) { if (b.fire) { p.knock(b.vx * .8, -3, 70); word('YAKTI!', p.x, p.y - 110, 30, '#ff9d3c'); Snd.punch(); continue; } b.vx = -b.vx * .55 + p.vx; b.vy = -2.5; b.shot = 0; b.sure = null; b.cd = 10; b.by = p; word('BLOK!', b.x, b.y - 34, 38, '#7fe3ff', 55); Snd.punch(.8); freeze(4); quake(6); sparks(b.x, b.y, 12); if (p.team === 0) { count('block'); M.coins++; } return; }
     if (r.nohands) { kick(p, b, h); continue; }
-    if (!b.cd && !p.hold && (sp < 11 || !foe)) { const [cx0, cy0] = p.at(8, 16); if (p.hands.some((n) => hyp(n.x - b.x, n.y - b.y) < b.r + 14) || hyp(cx0 - b.x, cy0 - b.y) < b.r + 26 * p.s) { b.own = p; p.hold = b; b.cd = 22; b.shot = 0; b.sure = null; b.by = p; b.trail.length = 0; Snd.grab(); return; } }
+    if (!b.cd && !p.hold && (sp < 11 || !foe)) { const [cx0, cy0] = p.at(8, 16); if (p.hands.some((n) => hyp(n.x - b.x, n.y - b.y) < b.r + 14) || hyp(cx0 - b.x, cy0 - b.y) < b.r + 26 * p.s) { b.own = p; p.hold = b; b.cd = 22; b.held = 0; b.shot = 0; b.sure = null; b.by = p; b.trail.length = 0; Snd.grab(); return; } }
     const dx = b.x - h.x, dy = b.y - h.y, d = hyp(dx, dy), R = b.r + h.r; if (d < R && d) { const n = ((b.vx - p.vx) * dx + (b.vy - p.vy) * dy) / d; b.x = h.x + (dx / d) * R; b.y = h.y + (dy / d) * R; if (n < 0) { b.vx -= (1.7 * n * dx) / d; b.vy -= (1.7 * n * dy) / d; p.vsq = n * .02; p.vha += dx * -.002 * n; b.sure = null; if (n < -9 && foe) { p.knock(-dx / d * 5, -2, 65); Snd.bonk(); freeze(4); word('KAFAYA!', h.x, h.y - 46, 34, '#ffd23e'); if (b.by.team === 0) count('ko'); } else if (n < -2) Snd.bonk(); } }
   }
 }
@@ -128,10 +132,10 @@ robot = (team, was) => {
   if (h) {
     if (h.dunk) return 1; const d = Math.abs(goal.x - h.x);
     if (was) { if (h.ground) return M.t % 60 ? 1 : 0; const late = (1 - L) * 5; if (h.aimT === undefined || h.aimJ !== h.air0) { h.aimJ = h.air0; h.aimT = rnd(-late, late * .7) - .4; } return h.vy < h.aimT ? 1 : 0; }
-    if (!h.ground) return 0; h.air0 = Loop.tick; h.aimT = undefined; const close = d < 230, lean = h.a * (goal.x > h.x ? 1 : -1) > .02; return close && lean ? (Math.random() < .1 + L * .16 ? 1 : 0) : d < 560 && Math.random() < .004 + L * .008 ? 1 : 0;
+    if (!h.ground) return 0; h.air0 = Loop.tick; h.aimT = undefined; const close = d < 230, lean = h.a * (goal.x > h.x ? 1 : -1) > .02; return close && lean ? (Math.random() < .1 + L * .16 ? 1 : 0) : d < 520 && Math.random() < .003 + L * .005 ? 1 : 0;
   }
   const foe = M.men.find((p) => p.team !== team && p.hold); if (was) return mine.some((p) => !p.ground && p.vy < 3) ? 1 : 0;
-  if (foe) return mine.some((p) => p.ground && Math.abs(p.x - foe.x) < 105) && (!foe.ground ? Math.random() < .06 + L * .3 : Math.random() < .006 + L * .012) ? 1 : 0;
+  if (foe) return mine.some((p) => p.ground && Math.abs(p.x - foe.x) < 105) && (!foe.ground ? Math.random() < .08 + L * .34 : Math.random() < .012 + L * .022) ? 1 : 0;
   return mine.some((p) => p.ground && Math.abs(p.x - b.x) < 80 && b.y < p.y - 60 && b.y > p.y - 240 && b.vy > -3) && Math.random() < .05 + L * .14 ? 1 : 0;
 };
 
@@ -140,9 +144,9 @@ const boardPic = cache(() => stamp(56, 126, (c) => { const g = c.createLinearGra
 const polePic = cache(() => stamp(70, 330, (c) => { const g = c.createLinearGradient(0, 0, 22, 0); g.addColorStop(0, '#2c2f37'); g.addColorStop(.4, '#8d949f'); g.addColorStop(1, '#33363f'); c.strokeStyle = '#6a717d'; c.lineWidth = 9; c.beginPath(); c.moveTo(10, 60); c.lineTo(66, 22); c.moveTo(10, 20); c.lineTo(66, 22); c.stroke(); c.fillStyle = g; c.fillRect(0, 0, 20, 330); c.fillStyle = '#ff7a2b'; c.fillRect(0, 200, 20, 90); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(13, 200, 7, 90); }));
 const netPic = cache(() => cut(IMG.pota, 0, 0, 129, 144, 66, 74)), glow = cache(() => stamp(260, 260, (c) => { const g = c.createRadialGradient(130, 130, 10, 130, 130, 130); g.addColorStop(0, 'rgba(255,190,90,.55)'); g.addColorStop(1, 'rgba(255,150,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 260, 260); }));
 const ballPics = {}; function ballPic(b) { const k = b.skin + b.r; if (!ballPics[k]) { const { skin, r } = b; ballPics[k] = cache(() => cut(IMG.toplar, ballX(skin), 0, 84, 84, r * 2 + 2, r * 2 + 2)); } return ballPics[k](); }
-const darkPic = cache(() => { const k = document.createElement('canvas'); k.width = 960; k.height = 540; const c = k.getContext('2d'), g = c.createRadialGradient(480, 270, 60, 480, 270, 170); c.fillStyle = 'rgba(6,3,8,.93)'; g.addColorStop(0, 'rgba(6,3,8,0)'); g.addColorStop(1, 'rgba(6,3,8,.93)'); c.fillStyle = g; c.fillRect(0, 0, 960, 540); return k; });
-function drawHoopBack(c, h) { const f = h.s; c.save(); c.translate(h.x - f * 41, h.y); c.scale(-f, 1); if (h.bend) c.rotate(.05 + Math.sin(Loop.tick * .6) * .02); c.drawImage(polePic(), 34, -72, 70, 330); c.drawImage(boardPic(), -24, -108, 56, 126); c.restore(); }
-function drawNet(c, h) { const k = h.net ? 1 + Math.sin(h.net * .55) * .2 * (h.net / 26) : 1; c.save(); c.translate(h.x, h.y); if (h.bend) c.rotate(-h.s * .16); c.scale(-h.s, 1); c.transform(1, 0, h.net ? Math.sin(h.net * .8) * .06 : 0, k, 0, 0); c.drawImage(netPic(), -32, -22, 66, 74); c.restore(); }
+const darkPic = cache(() => { const k = document.createElement('canvas'); k.width = k.height = 340; const c = k.getContext('2d'), g = c.createRadialGradient(170, 170, 60, 170, 170, 168); g.addColorStop(0, 'rgba(6,3,8,0)'); g.addColorStop(1, 'rgb(6,3,8)'); c.fillStyle = g; c.fillRect(0, 0, 340, 340); return k; });
+function drawHoopBack(c, h) { const f = h.s; c.save(); c.translate(h.x0 - f * 41, h.y); c.scale(-f, 1); if (h.bend) c.rotate(.05 + Math.sin(Loop.tick * .6) * .02); c.drawImage(polePic(), 34, -72, 70, 330); c.drawImage(boardPic(), -24, -108, 56, 126); c.restore(); }
+function drawNet(c, h) { const k = h.net ? 1 + Math.sin(h.net * .55) * .2 * (h.net / 26) : 1; c.save(); c.translate(h.x, h.y); if (h.bend) c.rotate(-h.s * .16); c.scale(-h.s * h.k, 1); c.transform(1, 0, h.net ? Math.sin(h.net * .8) * .06 : 0, k, 0, 0); c.drawImage(netPic(), -32, -22, 66, 74); c.restore(); }
 function scoreBoard() {
   if (M.board && M.boardNo === sizeNo) return M.board; M.boardNo = sizeNo;
   return (M.board = stamp(380, 66, (c) => { for (const k of [0, 1]) { const x = k ? 194 : 0, col = KITCOL[M.teams[k].kit]; c.fillStyle = 'rgba(18,9,5,.78)'; c.beginPath(); c.roundRect(x + 3, 8, 180, 50, 14); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(k ? x + 3 : x + 127, 8, 56, 50, 14); c.fill(); text(c, M.sc[k], k ? x + 31 : x + 155, 35, 34, '#fff', 'center', '#0006'); const kim = M.teams[k].kim[0], s = KISI[kim], i = IMG['o-' + kim], q = 44 / Math.max(s.w, s.h); if (i && i.width) c.drawImage(i, 0, 0, Math.round(s.w * 2), s.h * 2, (k ? 354 : 26) - s.w * q / 2, 33 - s.h * q / 2, s.w * q, s.h * q); text(c, M.teams[k].ad, k ? x + 66 : x + 120, 34, 15, '#fff', k ? 'left' : 'right', null); } }));
@@ -154,7 +158,11 @@ function draw(c) {
   for (const b of M.balls) { for (let i = 0; i < b.trail.length; i += 2) { c.globalAlpha = (i / b.trail.length) * .38; c.fillStyle = b.fire ? '#ff7a1a' : b.sure ? '#7be495' : '#ffd9a8'; c.beginPath(); c.arc(b.trail[i], b.trail[i + 1], b.r * (.3 + (.6 * i) / b.trail.length), 0, TAU); c.fill(); } c.globalAlpha = 1; }
   const men = M.men.slice().sort((a, b) => (a.hold ? 1 : 0) - (b.hold ? 1 : 0)); for (const p of men) { p.back(c); if (p.hold) drawBall(c, p.hold); p.front(c); } for (const b of M.balls) if (!b.own && !b.gone) drawBall(c, b);
   for (const h of M.hoops) drawNet(c, h); for (const f of M.drops) { c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.drawImage(ballPic({ skin: f.k, r: 17 }), -18, -18, 36, 36); c.restore(); }
-  if (r.dark) { const b = M.balls[0], x = clamp(b.x, 0, W), y = clamp(b.y, 40, H), d = darkPic(); c.fillStyle = 'rgb(6,3,8)'; c.globalAlpha = .93; c.fillRect(0, 0, W, Math.max(0, y - 170)); c.fillRect(0, y + 170, W, H); const y0 = Math.max(0, y - 170), hh = Math.min(H, y + 170) - y0; c.fillRect(0, y0, Math.max(0, x - 170), hh); c.fillRect(x + 170, y0, W, hh); c.globalAlpha = 1; c.drawImage(d, 310, 100 + Math.max(0, 170 - y), 340, hh, x - 170, y0, 340, hh); }
+  if (r.dark) { // solid black around the ball is quicker to paint than see-through black; eyes glow in the dark
+    const b = M.balls[0], x = clamp(b.x, 0, W), y = clamp(b.y, 40, H), y0 = Math.max(0, y - 170), hh = Math.min(H, y + 170) - y0; c.fillStyle = '#060308'; c.fillRect(-30, -30, W + 60, Math.max(0, y - 169) + 30); c.fillRect(-30, y + 169, W + 60, H); c.fillRect(-30, y0, Math.max(0, x - 169) + 30, hh); c.fillRect(x + 169, y0, W, hh); c.drawImage(darkPic(), 0, y0 - y + 170, 340, hh, x - 170, y0, 340, hh);
+    for (const p of M.men) { const h = p.head(); if (hyp(h.x - x, h.y - y) < 140) continue; for (const e of [2, 14]) { const ex = h.x + p.dir * e, ey = h.y + (p.ko ? 3 : 0); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 5.5, (Loop.tick + p.slot * 70 + p.team * 40) % 170 < 7 || p.ko ? 1 : 7, 0, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(ex + p.dir * 1.5, ey, 2.4, 0, TAU); c.fill(); } }
+    for (const h of M.hoops) { c.strokeStyle = 'rgba(255,122,43,.75)'; c.lineWidth = 4; c.beginPath(); c.ellipse(h.x, h.y, 29 * h.k, 6, 0, 0, TAU); c.stroke(); }
+  }
   if (r.draw && !r.tramp) r.draw(M, c); drawFx(c);
   if (!M.idle) { c.drawImage(scoreBoard(), W / 2 - 190, 2, 380, 66); const t = M.banner; if (t) { const k = t.t < 9 ? t.t / 9 : 1, z = t.t > 84 ? (100 - t.t) / 16 : 1, s = k < 1 ? 1.7 - .7 * k : 1; c.globalAlpha = Math.max(0, Math.min(k, z)); c.drawImage(t.a, W / 2 - (t.a.w * s) / 2, 130 - (t.a.h * s) / 2, t.a.w * s, t.a.h * s); if (t.b) c.drawImage(t.b, W / 2 - t.b.w / 2, 164, t.b.w, t.b.h); c.globalAlpha = 1; } }
 }
