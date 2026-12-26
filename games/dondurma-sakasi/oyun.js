@@ -26,11 +26,11 @@ function outline(p) {
 }
 const SPUN = new Map(), SEEN = new Set(); let spunNo = -1, spunPx = 0;
 function spin(c, img, id, a, sy, px, py, X, Y, N = 96, kx = 1, second = false) {
-  if (spunNo !== sizeNo) { SPUN.clear(); SEEN.clear(); spunNo = sizeNo; spunPx = 0; } const n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + '/' + n + '/' + Math.round(kx * 40) + '/' + Math.round(sy * 40); let s = SPUN.get(key);
+  if (spunNo !== sizeNo) { SPUN.clear(); SEEN.clear(); spunNo = sizeNo; spunPx = 0; } const n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + '/' + n / N + '/' + Math.round(kx * 40) + '/' + Math.round(sy * 40); let s = SPUN.get(key);
   if (!s) {
     const t = n * TAU / N, C = Math.cos(t), K = Math.sin(t); if (second && !SEEN.has(key)) { if (SEEN.size > 3000) SEEN.clear(); SEEN.add(key); c.save(); c.translate(X, Y); c.rotate(t); c.scale(kx, sy); c.drawImage(img, -px, -py, img.w, img.h); c.restore(); return; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of outline(img)) { const u = (q[0] - px) * kx, v = (q[1] - py) * sy, x = u * C - v * K, y = u * K + v * C; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } x0 -= 1; y0 -= 1;
-    s = { x: x0, y: y0, p: stamp(x1 - x0 + 1, y1 - y0 + 1, (b) => { b.translate(-x0, -y0); b.rotate(t); b.scale(kx, sy); b.drawImage(img, -px, -py, img.w, img.h); }) }; SPUN.set(key, s); spunPx += s.p.width * s.p.height;
+    s = { x: x0, y: y0, p: stamp(x1 - x0 + 1, y1 - y0 + 1, (b) => { b.imageSmoothingQuality = 'low'; b.translate(-x0, -y0); b.rotate(t); b.scale(kx, sy); b.drawImage(img, -px, -py, img.w, img.h); }) }; SPUN.set(key, s); spunPx += s.p.width * s.p.height;
     for (const [k, o] of SPUN) { if (spunPx < 8e6 * Math.max(1, scale * scale)) break; SPUN.delete(k); spunPx -= o.p.width * o.p.height; }
   }
   blit(c, s.p, X + s.x, Y + s.y);
@@ -60,7 +60,7 @@ const HATY = { fes: 18, turkuaz: 18, altin: 18, hasir: 26, ordek: 12, peruk: 46,
 const YUZ = { samet: { n: [.72, .37], m: [.66, .62], e: [.46, .3, .77, .28], h: [.5, .13] }, kaan: { n: [.7, .4], m: [.66, .6], e: [.5, .36, .75, .34], h: [.45, .15] }, tosun: { n: [.7, .65], m: [.74, .77], e: [.5, .54, .83, .55], h: [.52, .19] }, panik: { n: [.55, .6], m: [.62, .77], e: [.34, .57, .72, .48], h: [.52, .19] }, koca: { n: [.58, .64], m: [.56, .76], e: [.48, .53, .72, .65], h: [.52, .17] }, kaleci: { n: [.66, .58], m: [.48, .78], e: [.47, .48, .75, .57], h: [.55, .17] }, tarik: { n: [.78, .7], m: [.68, .8], e: [.65, .56, .83, .64], h: [.58, .13] }, kirpi: { n: [.7, .6], m: [.74, .8], e: [.49, .62, .78, .53], h: [.42, .25] }, cem: { n: [.4, .66], m: [.34, .8], e: [.23, .58, .55, .64], h: [.45, .2] }, elif: { n: [.7, .74], m: [.62, .83], e: [.6, .56, .8, .7], h: [.68, .1] }, pilot: { n: [.57, .82], m: [.5, .88], e: [.44, .68, .72, .75], h: [.5, .1] }, bilgin: { n: [.52, .76], m: [.48, .86], e: [.37, .63, .68, .69], h: [.46, .14] }, portakal: { n: [.68, .46], m: [.75, .61], e: [.54, .48, .87, .36], h: [.62, .16] }, limon: { n: [.62, .48], m: [.61, .58], e: [.5, .4, .8, .54], h: [.5, .15] }, yilan: { n: [.9, .45], m: [.66, .66], e: [.42, .26, .83, .26], h: [.5, .1] }, tahta: { n: [.53, .5], m: [.53, .76], e: [.28, .36, .74, .37], h: [.5, .09] } };
 const TINT = { r1: 'rgba(255,40,10,.26)', r2: 'rgba(255,20,0,.46)', mavi: 'rgba(60,170,255,.55)', yesil: 'rgba(110,190,40,.5)', kara: 'rgba(24,14,10,.72)' };
 class Adam {
-  constructor(o) { Object.assign(this, { k: 0, ox: 0, oy: 0, vx: 0, vy: 0, lx: 0, ly: 0, a: 0, va: 0, ta: 0, ha: 0, hva: 0, tha: 0, sq: 0, vsq: 0, hy: 0, hvy: 0, z: 1, taps: 0, fly: 0, laugh: 0, shake: 0, tint: '', mess: [], cone: 0, lump: 0, ice: 0, star: 0, blink: rnd(0, 200), G: null, hat: 0, haty: 0, hatv: 0, hata: 0, squash: 0, ph: rnd(0, 6), lock: 0 }, o); this.dir = this.k ? -1 : 1; this.st = KISI[this.kim]; this.f = YUZ[this.kim]; this.x0 = this.k ? W - 160 : 160; this.y0 = 494; this.q = S * 1.06; this.h = [0, 1].map((i) => ({ x: this.x0 + this.dir * (REST[0] - i * 40), y: REST[1] + i * 8 })); this.pic = cache(() => this.make()); }
+  constructor(o) { Object.assign(this, { k: 0, jx: 0, ox: 0, oy: 0, vx: 0, vy: 0, lx: 0, ly: 0, a: 0, va: 0, ta: 0, ha: 0, hva: 0, tha: 0, sq: 0, vsq: 0, hy: 0, hvy: 0, z: 1, taps: 0, fly: 0, laugh: 0, shake: 0, tint: '', mess: [], cone: 0, lump: 0, ice: 0, star: 0, blink: rnd(0, 200), G: null, hat: 0, haty: 0, hatv: 0, hata: 0, squash: 0, ph: rnd(0, 6), lock: 0 }, o); this.dir = this.k ? -1 : 1; this.st = KISI[this.kim]; this.f = YUZ[this.kim]; this.x0 = this.k ? W - 160 : 160; this.y0 = 494; this.q = S * 1.06; this.h = [0, 1].map((i) => ({ x: this.x0 + this.dir * (REST[0] - i * 40), y: REST[1] + i * 8 })); this.pic = cache(() => this.make()); }
   make() {
     const s = S, m = this.k, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, hw = Math.round(st.w * 2), hh = st.h * 2, w = st.w * this.q, h = st.h * this.q, bw = 62 * s, bh = 84 * s, ok = o && o.width, flip = (b, W0) => { if (m) { b.translate(W0, 0); b.scale(-1, 1); } };
     const body = () => stamp(bw, bh, (b) => { flip(b, bw); if (f && f.width) { b.drawImage(f, 0, 132, 124, 124, 0, 49 * s, bw, bw); b.drawImage(f, 0, 0, 124, 132, 0, 0, bw, 66 * s); } if (ok) b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, bw, 33 * s); });
@@ -69,7 +69,7 @@ class Adam {
   }
   get x() { return this.x0 + this.ox; } get y() { return this.y0 + this.oy; }
   at(u, v) { const s = S * this.z, c = Math.cos(this.a), k = Math.sin(this.a); u *= this.dir * s; v *= s; return [this.x + u * c + v * k, this.y + u * k - v * c]; }
-  neck() { const [x, y] = this.at(2, 46); return [x, y + this.hy]; }
+  neck() { const [x, y] = this.at(2, 46); return [x + this.jx, y + this.hy]; }
   /* a point of the head picture in stage units */
   spot(u, v) { const [x, y] = this.neck(), a = this.a + this.ha, w = this.st.w * this.q * this.z, h = this.st.h * this.q * this.z, px = (u - .5) * w * this.dir * (1 - this.sq), py = (v - .93) * h * (1 + this.sq); return [x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)]; }
   face(k) { return this.spot(this.f[k][0], this.f[k][1]); }
@@ -79,7 +79,7 @@ class Adam {
     if (this.fly) { this.fly--; this.vy += .55; this.ox += this.vx; this.oy += this.vy; this.a += this.va; if (!this.fly) { this.a = this.va = 0; this.ox = -this.dir * 330; this.oy = 60; this.vx = this.vy = 0; } }
     else { this.vx = (this.vx + (this.lx - this.ox) * .14) * .7; this.vy = (this.vy + (this.ly - this.oy) * .16) * .72; this.ox += this.vx; this.oy += this.vy; this.va = (this.va + (this.ta - this.a) * .16) * .7; this.a += this.va; }
     const L = this.laugh ? 1 : 0; if (L) { this.laugh--; const t = Math.sin(Loop.tick * .62); this.vsq += t * .016; this.hva += Math.cos(Loop.tick * .31) * .006; this.tha = -.16 * this.dir; this.oy += t * 1.4; } else this.tha = 0;
-    if (this.shake) { this.shake--; this.hva += Math.sin(Loop.tick * 1.9) * .035; }
+    if (this.shake) { this.shake--; this.jx = Math.sin(Loop.tick * 1.9) * 7; } else this.jx = 0;
     this.hva = (this.hva + (this.tha + (this.look || 0) - this.ha) * .13 - this.va * .12) * .8; this.ha = clamp(this.ha + this.hva, -1.1, 1.1); this.vsq = (this.vsq - (this.sq - this.squash) * .2) * .8; this.sq = clamp(this.sq + this.vsq, -.42, .55);
     this.hvy += 1.1; this.hy += this.hvy; if (this.hy > 0) { if (this.hvy > 5) { this.vsq -= .12; ses('boing'); } this.hy = 0; this.hvy *= -.25; if (this.hvy > -1.5) this.hvy = 0; }
     this.hatv += .8; this.haty += this.hatv; if (this.haty > 0) { this.haty = 0; this.hatv *= -.3; this.hata *= .6; } this.hata *= .97; if (this.star) this.star--; if (this.lock) this.lock--;
@@ -88,23 +88,23 @@ class Adam {
   /* the arm bends at the elbow and stretches like rubber when the hand is far. h = where the palm is */
   arm(c, i, wavy) {
     const p = this.pic(), s = S * this.z, h = this.h[i], [sx, sy] = this.at(i ? 17 : -13, 38), A = 34 * s, B = 50 * s, dx = h.x - sx, dy = h.y - sy, d = hyp(dx, dy) || 1, q = Math.max(1, d / ((A + B) * .985)), a = A * q, b = B * q, D = clamp(d, Math.abs(a - b) + 1, a + b - .5), t = Math.atan2(dy, dx), e = Math.acos(clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1)) * this.dir, a1 = t + e, ex = sx + Math.cos(a1) * a, ey = sy + Math.sin(a1) * a, a2 = Math.atan2(h.y - ey, h.x - ex), f = this.dir * (i ? 1 : -1) * (this.flip ? -1 : 1), th = clamp(1.08 - (q - 1) * .3, .7, 1.1);
-    if (q < 1.015 && this.z === 1) { const id = this.kim + this.k; spin(c, p.up, id + 'u', a1, f * 1.08, 9 * s, 10.5 * s, sx, sy); return spin(c, p.fore, id + 'f', a2, f * 1.1, 58 * s, 16 * s, h.x, h.y); }
+    if (q < 1.015 && this.z === 1) { const id = this.kim + this.k; spin(c, p.up, id + 'u', a1, f * 1.08, 9 * s, 10.5 * s, sx, sy, 90, 1, true); return spin(c, p.fore, id + 'f', a2, f * 1.1, 58 * s, 16 * s, h.x, h.y, 90, 1, true); }
     c.save(); c.translate(sx, sy); c.rotate(a1); c.scale(q, f * th); c.drawImage(p.up, -9 * s, -10.5 * s, 46 * s, 21 * s); c.restore(); c.save(); c.translate(ex, ey); c.rotate(a2); c.scale(mix(q, 1, .15), f * mix(th, 1.12, .5)); c.drawImage(p.fore, -8 * s, -16 * s, 75 * s, 32 * s); c.restore();
   }
   body(c) {
     const p = this.pic().b, s = S * this.z; if (this.fly && this.y > 900) return; this.arm(c, 1);
-    spin(c, p, 'b' + this.kim + this.kit + this.k, this.a, this.z, 31 * S, 57 * S, this.x, this.y, 240, this.z, true); this.headDraw(c);
+    spin(c, p, 'b' + this.kim + this.kit + this.k, this.a, this.z, 31 * S, 57 * S, this.x, this.y, Math.abs(this.va) > .01 ? 120 : 240, this.z, true); this.headDraw(c);
   }
   headDraw(c) {
-    const p = this.pic(), z = this.z, d = this.dir, w = this.st.w * this.q, h = this.st.h * this.q, [x, y] = this.neck(), F = this.f, X = (u) => (u - .5) * w * d, Y = (v) => (v - .93) * h, t = this.tint || (this.red > .7 ? 'r2' : this.red > .3 ? 'r1' : ''), an = this.a + this.ha, kx = (1 - this.sq) * z, ky = (1 + this.sq) * z, C = Math.cos(an), K = Math.sin(an), at = (u, v) => [x + u * kx * C - v * ky * K, y + u * kx * K + v * ky * C];
-    spin(c, p.tint(t), 'h' + this.kim + this.k + t, an, ky, w / 2, h * .93, x, y, 240, kx, true);
+    const p = this.pic(), z = this.z, d = this.dir, w = this.st.w * this.q, h = this.st.h * this.q, [x, y] = this.neck(), F = this.f, X = (u) => (u - .5) * w * d, Y = (v) => (v - .93) * h, t = this.tint || (this.red > .7 ? 'r2' : this.red > .3 ? 'r1' : ''), an = this.a + this.ha, kx = (1 - this.sq) * z, ky = (1 + this.sq) * z, fast = Math.abs(this.hva) + Math.abs(this.vsq) > .022, qs = fast ? 16 : 40, C = Math.cos(an), K = Math.sin(an), at = (u, v) => [x + u * kx * C - v * ky * K, y + u * kx * K + v * ky * C];
+    spin(c, p.tint(t), 'h' + this.kim + this.k + t, an, Math.round(ky * qs) / qs, w / 2, h * .93, x, y, fast ? 90 : 240, Math.round(kx * qs) / qs, true);
     for (const m of this.mess) { const [u, v] = at(X(m.x), Y(m.y)), q = splatOf(m.f || M.flav, m.s, Math.round(m.a * 3) & 7), k = Math.min(1, .4 + m.t * .12); if (k < 1) c.drawImage(q, u - q.w * k / 2, v - q.h * k / 2, q.w * k, q.h * k); else blit(c, q, u - q.w / 2, v - q.h / 2); }
     if (this.lump || this.ice || this.wide) {
       c.save(); c.translate(x, y); c.rotate(an); c.scale(kx, ky); if (this.lump) { const k = this.lump * (1 + Math.sin(Loop.tick * .3) * .06); c.drawImage(lumpPic(), X(F.n[0]) - 32 * k, Y(F.n[1]) - 30 * k, 64 * k, 60 * k); } if (this.ice) c.drawImage(icePic(), -w * .42, Y(F.h[1]) - 6, w * .84, 74);
       if (this.wide) for (const i of [0, 2]) { const ex = X(F.e[i]), ey = Y(F.e[i + 1]), b = (Loop.tick + this.blink) % 46 < 5 ? .12 : 1; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 17, 20 * b, 0, 0, TAU); c.fill(); c.strokeStyle = '#5b2a12'; c.lineWidth = 2.5; c.stroke(); if (b > .5) { c.fillStyle = '#1b0d06'; c.beginPath(); c.arc(ex + 3 * d, ey + 2, 7.5, 0, TAU); c.fill(); } } c.restore();
     }
     if (this.cone) { const [u, v] = at(X(F.n[0]), Y(F.n[1] + .02)); spin(c, conePic(), 'c', an - 1.45 * d, 1, 31, 14, u, v, 240); }
-    if (this.hat) { const H0 = hatPic(this.hatk, this.k), [u, v] = at(X(F.h[0]), Y(F.h[1]) + this.haty + this.hats * 34); spin(c, H0, 't' + this.hatk + this.k, an + this.hata * d, z * (this.hats ? .72 : 1), H0.w / 2, H0.h - HATY[this.hatk], u, v, 180, z, true); }
+    if (this.hat) { const H0 = hatPic(this.hatk, this.k), [u, v] = at(X(F.h[0]), Y(F.h[1]) + this.haty + this.hats * 34); spin(c, H0, 't' + this.hatk + this.k, an + this.hata * d, z * (this.hats ? .72 : 1), H0.w / 2, H0.h - HATY[this.hatk], u, v, fast ? 90 : 180, z, true); }
     if (this.star) { const q = this.head(), t = Loop.tick * .14; for (let i = 0; i < 4; i++) star(c, q.x + Math.cos(t + i * TAU / 4) * 82 * z, q.y - 96 * z + Math.sin(t + i * TAU / 4) * 17, 13); }
   }
 }

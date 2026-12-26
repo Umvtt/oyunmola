@@ -22,7 +22,7 @@ const Efe = {
   ezme() { Ses.hit(1.2, .7); Snd.bonk(); }, tok() { Snd.bonk(); Ses.pop(.7); }, splat() { Snd.splat(); },
   tahta() { Ses.bounce(1, .8); Snd.tone(90, 420, .25, 'triangle', .2); }, tepsi(v) { Snd.tone(rnd(210, 240), 175, .16, 'sawtooth', .025 * v); Snd.tone(rnd(330, 360), 300, .12, 'triangle', .03 * v); }, tin(v) { for (const [f, k] of [[410, .1], [1033, .05], [1720, .03]]) Snd.tone(f, f * .98, .5, 'sine', k * v); },
   cumb() { Ses.splash(1.3); Snd.tone(140, 40, .3, 'sine', .3); for (let i = 0; i < 5; i++) Snd.tone(rnd(260, 420), rnd(500, 760), .07, 'sine', .07, .5 + i * .11); },
-  aa() { Ses.fall(1); }, gobek() { Snd.tone(150, 62, .16, 'sine', .3); Snd.noise(.03, .08, 1200); }, yut() { Snd.tone(240, 120, .08, 'sine', .3); Snd.tone(150, 300, .08, 'sine', .25, .09); }, hik() { Snd.tone(420, 1100, .07, 'triangle', .2); }, uf() { Ses.ooh(.7); },
+  aa() { Ses.fall(1); }, gobek() { Snd.tone(150, 62, .16, 'sine', .3); Snd.noise(.03, .08, 1200); }, mee() { for (let i = 0; i < 7; i++) Snd.tone(rnd(470, 500) - i * 12, 420 - i * 10, .07, 'sawtooth', .07, i * .055); }, yut() { Snd.tone(240, 120, .08, 'sine', .3); Snd.tone(150, 300, .08, 'sine', .25, .09); }, hik() { Snd.tone(420, 1100, .07, 'triangle', .2); }, uf() { Ses.ooh(.7); },
   kurtul() { Snd.tone(500, 900, .09, 'triangle', .15); Snd.tone(700, 1200, .1, 'triangle', .13, .08); }, seyirci(v) { Ses.cheer(v); }, basla() { Ses.whistle(); }, son() { Ses.goal(1); },
   /* wrestling drum: low on the beat, thin stick between, faster when it gets tight */
   davul(b) { const p = [1, 0, 2, 2, 1, 0, 2, 0, 1, 2, 2, 0, 1, 1, 2, 0][b % 16]; if (p === 1) { Snd.tone(105, 46, .2, 'sine', .17); Snd.noise(.03, .04, 900); } if (p === 2) Snd.noise(.035, .05, 3200, 2400, 'bandpass', 1.4); },
@@ -54,7 +54,7 @@ function newMatch(o, idle) {
   M.lv = o.lv || [o.level, o.level]; M.next = Bag(RULES); M.tray = !idle && Mine.x0 && TEPSI[Mine.x0.now] ? Mine.x0.now : 'tepsi';
   // six people who jump, ten more painted into the backdrop, all in shirts nobody on the tray wears
   const used = o.teams.map((t) => t.kim[0]), kits = Object.keys(KITS).filter((k) => !o.teams.some((t) => HUE[t.kit] === HUE[k])), all = Object.keys(KISI).filter((k) => !used.includes(k)).sort(() => Math.random() - .5), who = all.map((k, i) => [k, kits[i % kits.length]]), front = who.slice(0, 6);
-  M.fans = []; place(M.place, [...who.slice(6), front[4], front[1]]); load(front.flatMap(([k, f]) => ['o-' + k, 'f-' + f])).then(() => { if (!M) return; M.fans = front.map(([k, f], i) => { const x = [42, 122, 206, 754, 838, 918][i], y = poolY(x) - [92, 100, 90, 90, 100, 92][i]; return { x, y, end: poolY(x) + 1, p: cache(() => fanPic(k, f, 62, 116, .3)), ph: rnd(0, 6), j: 0, vj: 0 }; }); });
+  M.fans = []; place(M.place, [...who.slice(6), front[4], front[1]]); load(front.flatMap(([k, f]) => ['o-' + k, 'f-' + f])).then(() => { if (!M) return; M.fans = front.map(([k, f], i) => { const x = [42, 122, 206, 754, 838, 918][i], y = poolY(x) - [92, 100, 90, 90, 100, 92][i]; return { x, y, end: poolY(x) + 1, p: cache(() => fanPic(k, f, 62, 116, .28, i !== 1 && i !== 3)), ph: rnd(0, 6), j: 0, vj: 0 }; }); });
   FX.length = WORDS.length = 0; newRound(true); if (!idle) { Efe.basla(); Snd.hall(true); } Ses.music(idle ? 'menu' : 'action');
 }
 function newRound(first) {
@@ -140,7 +140,7 @@ function ground(p, r) {
     p.ko--; p.vu += G0 * sl * 1.15; p.vu *= r.stick ? .9 : r.slip ? .985 : .93; p.a += p.vu / p.r; if (p.ko <= 0) { if (Math.abs(p.vu) > 2.6) p.ko = 1; else { p.a = Math.atan2(Math.sin(p.a), Math.cos(p.a)); p.rise = 14; p.ko = 0; } }
   } else {
     const go = M.wait || p.stun || p.rise ? 0 : 1, acc = go * p.want * .36 * (.8 + p.st.hiz * .06) * (held ? .42 : 1) * (r.stick ? .8 : 1) * (r.slip ? .42 : 1) * (p.s < .8 ? 1.15 : 1);
-    p.vu += acc + G0 * sl * (M.wait ? .7 : 1.95) * (r.stick ? .7 : r.slip ? .62 : 1) + (r.out || 0) * p.u; p.vu *= r.stick ? .83 : r.slip ? .965 : p.at || Math.abs(p.vu) > 3.4 ? .94 : .872;
+    p.vu += acc + G0 * sl * (M.wait ? .7 : 1.95) * (r.stick ? .7 : r.slip ? .62 : 1); p.vu *= r.stick ? .83 : r.slip ? .965 : p.at || Math.abs(p.vu) > 3.4 ? .94 : .872;
     if (go && p.want !== p.dir && !held) p.dir = p.want; const lean = clamp(M.th * .5 + p.vu * .02 - (held ? p.want * p.q * .16 : 0) + (p.onEdge ? Math.sin(p.t * .5) * .2 + p.edgeS * .16 : 0), -.5, .5); if (!p.rise) p.a += (lean - p.a) * .16;
     if (Math.abs(p.vu) > .25 || (go && !held)) { const o = p.ph; p.ph += .2 + Math.abs(p.vu) * .08; if (((o / PI) | 0) !== ((p.ph / PI) | 0) && !M.idle && Math.abs(p.vu) > .5) Snd.noise(.025, .03, 700, 400); }
   }
@@ -175,7 +175,7 @@ function touch(p, u, vn, r) {
 }
 function balloon(p, foe, b) {
   if (b.d && !p.bd && !M.wait && p.t > 6) { p.phi = Math.atan2(-1.1, p.x > PV.x ? -1 : 1); p.turn *= -1; Efe.zort(.2); puff(p.x, p.y, 6, 'rgba(190,230,130,.8)', 4); } p.bd = b.d;
-  const k = p.t / p.life, home = M.rule.homing && foe && p.t > 14; if (home) { const a = Math.atan2(foe.y - p.y, foe.x - p.x); p.phi += clamp(Math.atan2(Math.sin(a - p.phi), Math.cos(a - p.phi)), -.13, .13); } else { p.phi += p.turn + Math.sin(p.t * .31) * .16; if (p.t % 23 === 0) p.turn *= -1.25; }
+  p.phi = Math.atan2(Math.sin(p.phi), Math.cos(p.phi)); const k = p.t / p.life, home = M.rule.homing && foe && p.t > 14; if (home) { const a = Math.atan2(foe.y - p.y, foe.x - p.x); p.phi += clamp(Math.atan2(Math.sin(a - p.phi), Math.cos(a - p.phi)), -.13, .13); } else { p.phi += p.turn + Math.sin(p.t * .31) * .16 * sgn(p.turn); if (p.t % 23 === 0) p.turn *= -1.25; }
   const v = home ? 11 : 9.5 - k * 3; p.vx = mix(p.vx, Math.cos(p.phi) * v, .3); p.vy = mix(p.vy, Math.sin(p.phi) * v + .8, .3); p.x += p.vx; p.y += p.vy; p.a += .34 * sgn(p.turn); if (p.y < 80) { p.y = 80; p.phi = -p.phi; } if (p.x < 50 || p.x > W - 50) p.phi = PI - p.phi;
   if (p.t % 2) puff(p.x - p.vx * 3, p.y - p.vy * 3, 2, pick(['rgba(190,230,130,.75)', 'rgba(240,240,220,.7)']), 1.6); const [u, h] = spot(p.x, p.y); if (Math.abs(u) < M.L + 10 && h < p.r && h > -10 && p.vy > 0) { p.y -= 4; p.phi = -Math.abs(p.phi); p.vy = -6; M.w += u / L0 * .006; Efe.boing(.6); }
   if (p.t > p.life) { p.mode = 'hava'; p.ko = 12; p.va = .1 * sgn(p.vx); }
@@ -240,6 +240,7 @@ function brain(p, f, L) {
   const now = f.mode === 'hava' ? (f.ko ? 'uc' : f.at ? 'gel' : 'zip') : f.ko || f.stun || f.rise ? 'yat' : f.ch > 9 ? 'sis' : 'yur'; if (now !== ai.was) { ai.was = now; ai.age = 0; ai.luck = Math.random(); } ai.age++;
   const late = mix(30, 4, L), saw = ai.age > late * (.5 + ai.luck), sure = ai.luck < .12 + L * .84, d = Math.abs(f.x - p.x), gap = d - p.r - f.r, tap = () => ((ai.tap = 4), 1), go = () => (ai.goal = 0), slope = p.want * p.u; // slope > 0: running towards my own rim
   if (p.onEdge) { ai.edge = (ai.edge || 0) + 1; if (ai.edge > late * (.6 + ai.luck)) { ai.edge = 0; return p.ch > 9 ? go() : tap(); } if (!p.ch) return 0; }
+  if (M.rule.id === 'koyun' && !p.ch && p.mode === 'yer' && p.wind < .4) { const k = M.items[0], g = k && (p.x - k.x) * k.d; if (k && k.on && g > 0 && g < 150 && Math.random() < .03 + L * .2) return tap(); }
   const coming = now === 'gel' && f.vx * (p.x - f.x) > 0;
   if (p.ch) {
     if (!ai.goal) { ai.goal = L < .2 ? rnd(12, 105) : mix(rnd(12, 92), rnd(40, 72), L); ai.hold = p.lim - mix(rnd(-12, 30), rnd(5, 12), L); }
@@ -304,7 +305,7 @@ function draw(c) {
   if (M.round === 1 && !M.idle && !M.wait) for (const p of M.men) if (p.team < humans && !p.used && p.mode === 'yer') { const h = p.headAt(), k = KEYCAP[p.team](), y = h.y - h.r - 40 + Math.sin(t * .14) * 5; c.drawImage(k, h.x - k.w / 2, y - k.h / 2, k.w, k.h); }
   { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { c.save(); { const kx = Math.ceil(380 * scale) / (380 * scale), ky = Math.ceil(66 * scale) / (66 * scale); c.translate(snap(290) - 290 * kx, snap(2) - 2 * ky); c.scale(kx, ky); } Bar.draw(c, M.teams, M.sc); c.restore(); { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
 }
-const item = (c, f) => { const p = f.k === 'karpuz' ? P.karpuz() : P.baklava(); put(c, p, f.x, f.y, f.a); };
+const item = (c, f) => (f.k === 'koyun' ? put(c, P.koyun(), f.x, f.y, f.a, f.d) : put(c, P[f.k](), f.x, f.y, f.a));
 function ropeDraw(c) { const a = M.men.find((p) => p.team === 0), b = M.men.find((p) => p.team === 1), dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), n = 8, sag = Math.max(0, 1 - d / M.rule.rope) * 70, pt = (t) => [a.x + dx * t, a.y + 24 + dy * t + Math.sin(t * PI) * sag], p = P.ip(); for (let i = 0; i < n; i++) { const [x, y] = pt(i / n), [x2, y2] = pt((i + 1) / n), l = hyp(x2 - x, y2 - y); c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); c.drawImage(p, 0, -6, l + 2, 13); c.restore(); } }
 Loop.step = step; Loop.draw = draw;
 

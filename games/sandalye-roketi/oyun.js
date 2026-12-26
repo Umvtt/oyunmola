@@ -23,8 +23,8 @@ const SPELL = new Map(); let spellNo = -1;
 function say(s, who, size = 28, col = '#fff', life = 46, rank = 1) {
   if (spellNo !== sizeNo) { SPELL.clear(); spellNo = sizeNo; } for (const w of WORDS) if ((w.rank || 0) > rank && w.t < w.m - 12) return; if (rank < 2 && Banner.t < 60) return;
   const key = s + size + col; let img = SPELL.get(key); if (!img) SPELL.set(key, img = textStamp(s, size, col)); const w = img.w, h = size * 1.2, spots = [];
-  if (who) { const k = 175 * who.S; for (const q of [[0, -k - h * .6], [-w / 2 - 62 * who.S, -k * .72], [w / 2 + 62 * who.S, -k * .72], [-w / 2 - 66 * who.S, -30], [w / 2 + 66 * who.S, -30], [0, 34 + h / 2]]) spots.push([who.X + q[0], who.Y + q[1]]); } spots.push([W / 2, 104], [W / 2, 500], [200, 100], [760, 100]);
-  let best = null, low = 1e9; for (const [a, b] of spots) { const x = clamp(a, w / 2 + 6, W - w / 2 - 6), y = clamp(b, 40, H - 34); let cost = hyp(x - a, y - b) * 2 + (who ? hyp(x - who.X, y - who.Y + 80) * .25 : 0); const hit = (X, Y, rx, ry) => { const u = Math.min(x + w / 2, X + rx) - Math.max(x - w / 2, X - rx), v = Math.min(y + h / 2, Y + ry) - Math.max(y - h / 2, Y - ry); if (u > 0 && v > 0) cost += 40 + u * v * .12; }; for (const p of M.men) if (!p.gone) hit(p.X, p.Y - 135 * p.S, 50 * p.S, 52 * p.S); hit(W / 2, 34, 190, 30); if (cost < low) { low = cost; best = [x, y]; } }
+  if (who) { const k = 175 * who.S; for (const q of [[0, -k - h * .6], [-w / 2 - 62 * who.S, -k * .72], [w / 2 + 62 * who.S, -k * .72], [-w / 2 - 66 * who.S, -30], [w / 2 + 66 * who.S, -30], [0, 34 + h / 2]]) spots.push([who.X + q[0], who.Y + q[1]]); } spots.push([W / 2, 104], [W / 2, 466], [200, 100], [760, 100]);
+  let best = null, low = 1e9; for (const [a, b] of spots) { const x = clamp(a, w / 2 + 6, W - w / 2 - 6), y = clamp(b, 40, H - 44); let cost = hyp(x - a, y - b) * 2 + (who ? hyp(x - who.X, y - who.Y + 80) * .25 : 0); const hit = (X, Y, rx, ry) => { const u = Math.min(x + w / 2, X + rx) - Math.max(x - w / 2, X - rx), v = Math.min(y + h / 2, Y + ry) - Math.max(y - h / 2, Y - ry); if (u > 0 && v > 0) cost += 40 + u * v * .12; }; for (const p of M.men) if (!p.gone) hit(p.X, p.Y - 135 * p.S, 50 * p.S, 52 * p.S); hit(W / 2, 34, 190, 30); if (cost < low) { low = cost; best = [x, y]; } }
   WORDS.length = 0; WORDS.push({ img, x: dot(best[0]), y: best[1], t: 0, m: life, rank });
 }
 
@@ -66,12 +66,12 @@ class Rider {
     if (this.wc) SES.mee(); if (r.hop && k > .45 && this.z <= 0) { this.vz = 7.2; this.z = 1; SES.zip(); }
   }
   get pow() { return (.93 + this.st.hiz * .023) * (this.wc ? 1.08 : 1); }
-  spray(k = 1) { if (JET.length > 44) JET.shift(); const a = this.a + rnd(-.2, .2), v = rnd(6, 10.5) * k ** .4, c = Math.cos(this.a), n = Math.sin(this.a); JET.push({ x: this.x + c * 62 * this.s, y: this.y + n * 56 * this.s, z: 82 * this.s + this.z, vx: Math.cos(a) * v + this.vx * .5, vy: Math.sin(a) * v + this.vy * .5, t: 0, m: rnd(13, 21), s: rnd(.75, 1.15) * this.s }); }
+  spray(k = 1) { if (JET.length > 30) JET.shift(); const a = this.a + rnd(-.2, .2), v = rnd(6, 10.5) * k ** .4, c = Math.cos(this.a), n = Math.sin(this.a); JET.push({ x: this.x + c * 62 * this.s, y: this.y + n * 56 * this.s, z: 82 * this.s + this.z, vx: Math.cos(a) * v + this.vx * .5, vy: Math.sin(a) * v + this.vy * .5, t: 0, m: rnd(11, 17), s: rnd(.75, 1.15) * this.s }); }
   /* foam pushes the rival back and sticks to the face */
   jet() {
-    if (this.pump % 2 || M.rule.tubes) this.spray(); const c = Math.cos(this.a), n = Math.sin(this.a), q = M.men[1 - this.team], dx = q.x - this.x, dy = q.y - this.y, d = hyp(dx, dy) || 1;
+    if (this.pump % 3 !== 2 || M.rule.tubes) this.spray(); const c = Math.cos(this.a), n = Math.sin(this.a), q = M.men[1 - this.team], dx = q.x - this.x, dy = q.y - this.y, d = hyp(dx, dy) || 1;
     if (!q.fall && d < 215 && (dx * c + dy * n) / d > .93) { const f = .24 * (1.15 - d / 215) * this.pow / q.m; if (q.tee) q.tee -= 2; else { q.vx += c * f; q.vy += n * f; } q.foamN += 2; if (q.foamN > 16 && !q.foam) { q.foam = 110; q.foamN = 0; q.sd *= -1; SES.kopuk(); say('KÖPÜK!', q, 30, '#e8f6ff'); q.vha += c * .3; if (this.team === 0) count('kopuk'); } }
-    if (this.pump % 11 === 5 && POOL.length < 12) { const k = rnd(90, 190), x = this.x + Math.cos(this.a + rnd(-.2, .2)) * k, y = this.y + Math.sin(this.a + rnd(-.2, .2)) * k; if (!overWall(x, y) && edge(x, y) < -14) POOL.push({ x, y, t: 0, k: (Math.random() * 3) | 0 }); }
+    if (this.pump % 13 === 6 && POOL.length < 6) { const k = rnd(90, 190), x = this.x + Math.cos(this.a + rnd(-.2, .2)) * k, y = this.y + Math.sin(this.a + rnd(-.2, .2)) * k; if (!overWall(x, y) && edge(x, y) < -14) POOL.push({ x, y, t: 0, k: (Math.random() * 3) | 0 }); }
   }
   move() {
     const r = M.rule, F = M.roof; if (this.foamN) this.foamN--; let fr = r.fr || FR; if (this.z > 2) fr = .998; else for (const f of POOL) if (Math.abs(f.x - this.x) < 34 && Math.abs(f.y - this.y) < 24) { fr = .997; break; }
@@ -81,7 +81,7 @@ class Rider {
     if (this.z > 3) return;
     if (!F.n) {
       if (!overWall(this.x, this.y)) this.rimOn = 0;
-      else if (!this.rimOn) { const { nx, ny, d } = WALL, o = this.vx * nx + this.vy * ny; if (o < 2.5 && d < 40) { if (o > 0) { this.vx -= o * 1.5 * nx; this.vy -= o * 1.5 * ny; } this.x -= nx * d; this.y -= ny * d; if (o > .8) { SES.tak(); this.vsq -= .05; this.vt += nx * o * .03; puff(this.X + nx * 40, this.Y - 6, 2, 'rgba(220,200,175,.6)', 1); } } else { this.rimOn = 1; this.hopT = 12; this.vx *= .94; this.vy *= .94; this.vsq -= .07; SES.tak(); SES.kay(); quake(3); puff(this.X + nx * 30, this.Y, 3, 'rgba(220,200,175,.6)', 2); } }
+      else if (!this.rimOn) { const { nx, ny, d } = WALL, o = this.vx * nx + this.vy * ny; if (o < 2.6 && d < 40) { if (o > 0) { this.vx -= o * 1.5 * nx; this.vy -= o * 1.5 * ny; } this.x -= nx * d; this.y -= ny * d; if (o > .8) { SES.tak(); this.vsq -= .05; this.vt += nx * o * .03; puff(this.X + nx * 40, this.Y - 6, 2, 'rgba(220,200,175,.6)', 1); } } else { this.rimOn = 1; this.hopT = 12; this.vx *= .94; this.vy *= .94; this.vsq -= .07; SES.tak(); SES.kay(); quake(3); puff(this.X + nx * 30, this.Y, 3, 'rgba(220,200,175,.6)', 2); } }
       else if (v < 1.1 && ED.d < -4) { this.vx -= WALL.nx * .1; this.vy -= WALL.ny * .1; }
     }
     if (ED.d <= 0) return;
@@ -119,14 +119,14 @@ class Rider {
 function sweat(p) { FX.push({ k: 0, x: p.X + rnd(-20, 20), y: p.Y - 150 * p.S, vx: rnd(-2.5, 2.5), vy: -2.6, g: .16, s: 5, t: 0, m: 24, c: '#8fdcf5' }); }
 /* arm with a bent elbow from (x, y) to the hand at (hx, hy) */
 function limb(c, up, fore, x, y, hx, hy, bend) { const A = 20, B = 26, dx = hx - x, dy = hy - y, q = clamp(hyp(dx, dy), 7, A + B - .5), t = Math.atan2(dy, dx), e = Math.acos(clamp((A * A + q * q - B * B) / (2 * A * q), -1, 1)) * bend, a1 = t + e, ex = x + Math.cos(a1) * A, ey = y + Math.sin(a1) * A, a2 = Math.atan2(y + Math.sin(t) * q - ey, x + Math.cos(t) * q - ex); c.save(); c.translate(x, y); c.rotate(a1); up(); c.restore(); c.save(); c.translate(ex, ey); c.rotate(a2); if (bend > 0) c.scale(1, -1); fore(); c.restore(); }
-const PARTS = {}, HEAD = 1.36, ARM = 36, DIRS = 48;
+const PARTS = {}, HEAD = 1.36, ARM = 36, DIRS = 40;
 function parts(kim, kit) {
   return (PARTS[kim + kit] ||= cache(() => {
     const o = IMG['o-' + kim], f = IMG['f-' + kit], st = KISI[kim], hw = Math.round(st.w * 2), hh = st.h * 2, ok = o && o.width && f && f.width, S = (w, h, paint) => sized(w, h, (b) => ok && paint(b)), arm = (bend) => S(70, 56, (b) => limb(b, () => b.drawImage(o, 154, hh + 4, 92, 42, -7, -8.5, 37, 17), () => b.drawImage(o, 0, hh + 4, 150, 64, -6, -12, 60, 26), 9, 28, 9 + ARM, 28, bend)), holds = [];
     const P = { hw: st.w * HEAD, hh: st.h * HEAD, head: S(st.w * HEAD, st.h * HEAD, (b) => b.drawImage(o, 0, 0, hw, hh, 0, 0, st.w * HEAD, st.h * HEAD)), body: S(54, 68, (b) => { b.scale(1.08, 1.08); b.drawImage(f, 0, 132, 124, 68, 0, 39, 50, 24); b.drawImage(f, 0, 0, 124, 132, 0, 0, 50, 53); b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, 50, 26.5); }),
       leg: S(54, 58, (b) => { b.save(); b.translate(16, 9); b.rotate(PI / 2); b.drawImage(o, 154, hh + 4, 92, 42, -8, -9.5, 42, 19); b.restore(); b.drawImage(f, 128, 0, 80, 48, 3, 32, 41, 25); }), arms: [arm(1)(BIG), arm(-1)(BIG)],
-      /* extinguisher and both arms in one picture, for each of 48 directions */
-      hold(a) { const two = M.rule.tubes === 2 ? 1 : 0, n = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS; return (holds[n * 2 + two] ||= stamp(HOLD * BIG, HOLD * BIG, (b) => { b.scale(BIG, BIG); b.translate(HOLD / 2, HOLD / 2); paintHold(b, P, n / DIRS * TAU, two); })); } };
+      /* extinguisher and both arms in one picture, for each of 40 directions and a few sizes */
+      hold(a, q) { const two = M.rule.tubes === 2 ? 1 : 0, n = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, z = Math.max(4, Math.round(q * 6)), k = z / 6; return (holds[(z * DIRS + n) * 2 + two] ||= stamp(HOLD * k, HOLD * k, (b) => { b.scale(k, k); b.translate(HOLD / 2, HOLD / 2); paintHold(b, P, n / DIRS * TAU, two); })); } };
     return P;
   }));
 }
@@ -140,7 +140,7 @@ function newMatch(o, idle) {
 }
 function newRound(first) {
   const r = M.rule = first && !M.idle ? bag(M.rule0 || 'normal') : bag(M.force); M.round++; M.t = 0; M.wait = 0; M.tl = 0; M.side = 0; M.wind = 0; M.rail = null; M.robot = M.peng = M.bomb = null; M.gulls = []; JET.length = POOL.length = ROCKS.length = GAG.length = 0; CAM.z = CAM.to = 1;
-  const g = r.g || 1; setRoof(g); M.roof = { A: FULL.A * g, B: FULL.B * g, hole: r.hole || 0, n: 0, g }; M.fallAt = 1020; M.crack = 0; M.broke = -99;
+  const g = r.g || 1; setRoof(g); M.roof = { A: FULL.A * g, B: FULL.B * g, hole: r.hole || 0, n: 0, g }; M.fallAt = r.rails ? 720 : 900; M.crack = 0; M.broke = -99;
   const X = Math.min(220, M.roof.A * .55), turn = rnd(.7, 1.5) * pick([-1, 1]), wc = [0, 1].map((k) => M.sc[1 - k] - M.sc[k] >= 3 && !M.idle);
   M.men = []; for (const k of [0, 1]) { const d = k ? -1 : 1; M.men.push(new Rider({ team: k, kim: M.teams[k].kim[0], kit: M.teams[k].kit, x: -d * X, y: 8, z: 330, a: k ? turn : PI - turn, sd: d * sgn(turn), kx: d, lock: 26, dmg: M.sc[1 - k], worn: M.worn[k], wc: wc[k], chair: wc[k] ? 'koyun' : M.chairs[k], headS: r.head || 1 })); }
   if (r.on) r.on(M); paintBack(); Banner.show(r.ad, r.alt); if (!first) Snd.click();
@@ -150,7 +150,7 @@ function newRound(first) {
 function paintBack() {
   const F = { ...M.roof }, r = M.rule, whole = F.g === 1 && !F.n && !F.hole, roof = (c) => { if (whole) c.drawImage(wholeRoof(), 0, 0, W, H); else paintRoof(c, F); if (r.back && !F.n) r.back(c); };
   M.slab = r.tilt || r.dark ? cache(() => stamp(W, H, roof)) : null;
-  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.8)'; c.fillRect(0, 0, W, H); c.globalAlpha = .13; roof(c); c.globalAlpha = 1; } else if (!r.tilt) roof(c); if (F.crack) cracks(c, F); });
+  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.8)'; c.fillRect(0, 0, W, H); c.globalAlpha = .13; roof(c); c.globalAlpha = 1; } else if (!r.tilt) roof(c); if (F.crack) cracks(c, F); /* the score is part of the background, so faces are never hidden behind it */ if (!M.idle) Bar.draw(c, M.teams, M.sc); });
 }
 /* where the next pieces will break off */
 const less = (F) => ({ ...F, A: Math.max(60, F.A - (F.A > 240 ? 78 : 46)), B: Math.max(46, F.B - (F.A > 240 ? 40 : 26)), n: F.n + 1 });
@@ -158,7 +158,7 @@ function cracks(c, F) { const q = less(F); c.save(); c.lineJoin = 'round'; roofP
 /* somebody went over the edge */
 function fell(p, hit) {
   const w = M.men[1 - p.team]; if (M.wait || M.over) { say('O DA DÜŞTÜ!', p, 34, '#ffd23e', 60, 3); return; }
-  WORDS.length = 0; Banner.t = 999; M.sc[w.team]++; M.run[w.team]++; M.run[p.team] = 0; M.wait = 118; w.joy = 1; const last = M.sc[w.team] >= GOAL; zoom(p, last ? 1.3 : 1.16, last ? 62 : 30); slow(hit ? (last ? 46 : 20) : last ? 36 : 14, hit ? .35 : .45); SES.dusus(); if (!M.idle) Ses.combo(M.run[w.team]);
+  WORDS.length = 0; Banner.t = 999; M.sc[w.team]++; bgOld = true; M.run[w.team]++; M.run[p.team] = 0; M.wait = 118; w.joy = 1; const last = M.sc[w.team] >= GOAL; zoom(p, last ? 1.3 : 1.16, last ? 62 : 30); slow(hit ? (last ? 46 : 20) : last ? 36 : 14, hit ? .35 : .45); SES.dusus(); if (!M.idle) Ses.combo(M.run[w.team]);
   say(hit ? pick(['UÇTU!', 'GÜLE GÜLE!', 'HAVALANDI!']) : M.t - M.broke < 9 ? 'ÇATI GİTTİ!' : p.inHole ? 'DELİĞE GİRDİ!' : pick(['KENDİ DÜŞTÜ!', 'HOPPALA!', 'FREN YOKTU!']), null, 46, '#ffd23e', 60, 2);
   setTimeout(() => M && !w.fall && screenNow === 'oyun' && say(pick(['HA HA HA!', 'Hİ Hİ Hİ!', 'KOLAYDI!']), w, 26, '#fff', 40, 2), 1500); if (last) { M.over = 1; M.wait = 205; for (const at of [500, 1100, 1700]) setTimeout(() => M && M.over && !w.fall && bits(w.X, w.Y - 130, 30, [KITCOL[w.kit], '#ffd23e', '#fff', '#ff5d8f', '#4cd964'], 11, .16, 9, 95), at); if (!M.idle) SES.son(); } if (w.team === 0 && M.humans === 1) M.coins += hit ? 3 : 2; if (w.team === 0) { count('dusur'); if (hit) count('ucur'); }
 }
@@ -203,7 +203,7 @@ function crumble() {
 /* ---------- computer player ---------- */
 const AI = [{}, {}];
 robot = (team, was) => {
-  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : M.lv ? M.lv[team] : M.level, r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
+  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .09 + .91 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
   if (s.pause > 0 && !p.tee) { s.pause--; return 0; } const f = p.f, c = Math.cos(f), n = Math.sin(f);
   if (p.tee) { const inw = -(c * p.nx + n * p.ny); if (was) return 1; s.see++; return s.see > 6 + (1 - L) * 26 && inw > (L > .5 ? .62 : .45) && Math.random() < .03 + L * .6 ? 1 : 0; }
   const v = hyp(p.vx, p.vy), hz = r.fr ? 42 : 27, wind = (M.wind || 0) * 14 + (M.tl || 0) * 22, ex = p.x + p.vx * hz + wind, ey = p.y + p.vy * hz; edge(ex, ey); const risk = ED.d > -18 - L * 14, nx = ED.nx, ny = ED.ny; edge(p.x, p.y); const near = ED.d; s.see = risk ? s.see + 1 : 0; const danger = s.see > (1 - L) * 30;
@@ -224,7 +224,7 @@ robot = (team, was) => {
 
 /* ---------- drawing ---------- */
 /* the extinguisher in both arms. It turns with the chair, seen from the side, from the front and from behind. (0, 0) is the chest */
-const HOLD = 136;
+const HOLD = 124;
 function paintHold(c, P, a, two) {
   const co = Math.cos(a), si = Math.sin(a), t = Math.atan2(si * K, co), q = Math.max(.72, hyp(co, si * .8)), fl = sgn(co) * clamp(Math.abs(co) * 1.7, .55, 1), T = tupPic();
   for (let i = two ? 0 : 1; i < 2; i++) { const o = two ? (i ? 9 : -9) : 0; c.save(); c.translate(co * 12 - o * .8, si * 8 + o); c.rotate(t); c.scale(q, fl); c.drawImage(T, -TUP.x, -TUP.y, T.w, T.h); c.restore(); }
@@ -236,16 +236,16 @@ const waving = (c, P) => { const w = Loop.tick * .55; arm(c, P, -15, -68 + LIFT,
 const im = (c, p, x, y, q) => c.drawImage(p, dot(x * q) / q, dot(y * q) / q, p.width / scale / q, p.height / scale / q);
 function drawRider(c, p) {
   const P = p.pic(), kx = Math.abs(p.kx) < .55 ? .55 * sgn(p.kx) : p.kx, d = kx < 0 ? -1 : 1, flat = Math.abs(kx) > .93, back = Math.sin(p.a) < -.3, panic = p.tee || p.fall || (p.joy && !p.on), q = step32(p.S), s = q * p.gs, C = CHAIRS[p.chair], jump = p.z * near(p.y) + (p.hopT ? Math.sin(p.hopT / 12 * PI) * 9 : 0) + (p.joy && !p.fall ? Math.abs(Math.sin(Loop.tick * .17)) * 14 * s : 0); c.save(); c.translate(dot(p.X + (p.tee ? Math.sin(Loop.tick * .7) * 2 : 0)), dot(p.Y - jump)); c.scale(s, s); if (p.rot) { c.translate(0, -80); c.rotate(p.rot); c.translate(0, 80); }
-  const lean = Math.abs(p.tilt) > .045 ? p.tilt * .8 : 0; if (lean && (p.tee || p.fall)) c.rotate(lean); if (M.rule.hop && !p.fall) { const h = 16 + Math.min(p.z / p.s, 90); c.drawImage(springPic(), -15, -h - 2, 30, h + 6); c.translate(0, -16); }
-  const hold = () => { const T = P.hold(p.a), k = p.on && p.tank > 0 ? rnd(-1.8, 1.8) : 0; c.drawImage(T, -HOLD / 2 + k, -52 + LIFT - HOLD / 2, HOLD, HOLD); };
+  const lean = p.tilt * .8, bend = !p.tee && !p.fall && Math.abs(lean) > .13; if ((p.tee || p.fall) && lean) c.rotate(lean); if (M.rule.hop && !p.fall) { const h = 26 + Math.min(p.z / p.s, 90); c.drawImage(springPic(), -20, -h - 6, 40, h + 10); c.translate(0, -24); }
+  const hold = () => { const T = P.hold(p.a, q), k = p.on && p.tank > 0 ? rnd(-1.8, 1.8) : 0; im(c, T, -T.w / 2 / q + k, -52 + LIFT - T.h / 2 / q, q); };
   /* wide pictures: exact ones when the chair faces left or right, squeezed ones while it turns */
   const part = (f, x, y) => { if (flat) { const g = f(q, d < 0); im(c, g, d < 0 ? -x - g.w : x, y, q); } else { const g = f(q); c.save(); c.scale(kx, 1); c.drawImage(g, x, y, g.w, g.h); c.restore(); } };
-  if (back) hold(); const f = chairPic[p.chair]; { const g = f(q, flat && d < 0); part(f, -g.w / 2 + (C.dx || 0), 5 + (C.low || 0) - g.h); } if (lean && !p.tee && !p.fall) { c.translate(0, -58); c.rotate(lean); c.translate(0, 58); }
+  if (back) hold(); const f = chairPic[p.chair]; { const g = f(q, flat && d < 0); part(f, -g.w / 2 + (C.dx || 0), 5 + (C.low || 0) - g.h); } /* a small lean only moves the head, a big one the whole kid */ if (bend) { c.translate(0, -58); c.rotate(lean); c.translate(0, 58); }
   const leg = P.leg(q, d < 0); for (let i = 0; i < 2; i++) { const f = p.feet[i], hx = i ? 10 : -10, a = clamp(Math.atan2(hx - f.x, f.y + 66), -1.5, 1.5), y = clamp((f.y + 26) * .35, -6, 4) - 9; if (Math.abs(a) < .05) im(c, leg, hx + (d < 0 ? 16 - 54 : -16), y - 62, q); else { c.save(); c.translate(hx, -62); c.rotate(a); c.drawImage(leg, d < 0 ? 16 - 54 : -16, y, 54, 58); c.restore(); } }
   part(P.body, -27, -120);
   // the head is the star: it stretches, wobbles and collects lumps
   const hs = p.headS * (M.rule.head ? 1 + Math.sin(Loop.tick * .09 + p.team) * .03 : 1), w = P.hw * hs, h = P.hh * hs, wow = p.wow ? p.wow-- : 0, sq = p.sq + (p.on && p.tank > 0 ? Math.sin(Loop.tick * 1.3) * .035 + .04 : 0) + (wow ? Math.sin(wow * .9) * .22 * wow / 34 : 0); if (panic) { if (!back) { c.save(); c.translate(0, 14); const T = tupPic(); c.rotate(.5); c.drawImage(T, -TUP.x, -52 + LIFT, T.w, T.h); c.restore(); } waving(c, P); } else if (!back) hold();
-  const still = flat && Math.abs(p.ha) < .035 && Math.abs(sq) < .025 && !wow && hs === 1; c.save(); c.translate(0, dot((-73 + LIFT) * q) / q); if (!still) { c.rotate(p.ha); c.scale((kx / Math.max(.6, Math.abs(kx))) * Math.min(1, Math.abs(kx) + .25) * (1 - sq), 1 + sq); if (wow) c.transform(1, 0, Math.sin(wow) * .25, 1, 0, 0); }
+  const ha = p.ha + (bend || p.tee || p.fall ? 0 : lean), still = flat && Math.abs(ha) < .05 && Math.abs(sq) < .025 && !wow && hs === 1; c.save(); c.translate(bend || p.tee || p.fall ? 0 : dot(lean * 50 * q) / q, dot((-73 + LIFT) * q) / q); if (!still) { c.rotate(ha); c.scale((kx / Math.max(.6, Math.abs(kx))) * Math.min(1, Math.abs(kx) + .25) * (1 - sq), 1 + sq); if (wow) c.transform(1, 0, Math.sin(wow) * .25, 1, 0, 0); }
   const m = still && d < 0 ? -1 : 1, n = p.dmg, extra = (n > 0 || p.worn || p.foam || p.tee || p.fall), over = (f) => { if (m < 0) { c.save(); c.scale(-1, 1); f(); c.restore(); } else f(); }; if (n > 0 && (!p.worn || n > 2)) over(() => { if (!p.worn) c.drawImage(lumpPic(), -4, -h * 1.05, 30, 28); if (n > 2) c.drawImage(lumpPic(), -w * .44, -h * .98, 30, 28); });
   if (still) im(c, P.head(q, d < 0), -w / 2, -h * .93, q); else c.drawImage(P.head(q), -w / 2, -h * .93, w, h); if (extra) over(() => { face(c, p, w, h); if (p.worn) wear(c, p, w, h); }); c.restore();
   const top = -h * .93 - 73 + LIFT; if (p.stun > 8 && !p.fall) for (let i = 0; i < 4; i++) { const a = Loop.tick * .2 + i * TAU / 4; c.drawImage(starPic(), Math.cos(a) * 42 - 11, top - 12 + Math.sin(a) * 9, 22, 22); }
@@ -287,7 +287,7 @@ function draw(c) {
   const list = M.men.filter((p) => !(p.gone || (p.fall && (p.fall >= p.hang || p.inHole)))).map((p) => [p.y, 0, p]); if (r.items) for (const b of r.items(M)) list.push([b.y, 1, b]); list.sort((a, b) => a[0] - b[0]); foam(c, 0); for (const [, k, p] of list) k ? r.one(c, p) : drawRider(c, p); foam(c, 1);
   for (const p of M.men) if (p.fall && !p.gone && (p.inHole || (p.fall >= p.hang && !p.behind))) { if (p.inHole) { const R = M.roof.hole, y = sy(0); c.save(); c.beginPath(); c.rect(-50, -100, W + 100, y + 100); c.ellipse(CX, y, R * .8, (sy(R) - sy(-R)) / 2, 0, 0, PI); c.clip(); drawRider(c, p); c.restore(); } else drawRider(c, p); }
   if (r.draw) r.draw(M, c); for (const q of ROCKS) if (!q.back) rock(c, q); for (const q of GAG) drawGag(c, q); drawFx(c); c.restore();
-  if (!M.idle) { const end = M.round === 1 ? 260 : 150; if (M.t < end && !M.wait) { c.globalAlpha = Math.min(1, (end - M.t) / 30); for (const p of M.men) if (!p.fall && !p.lock && p.team < M.humans) blit(c, keyPic[p.team](), p.X + (p.team ? 44 : -90) * p.S, p.Y + 14 * p.S); c.globalAlpha = 1; } Bar.draw(c, M.teams, M.sc); Banner.draw(c, 478); }
+  if (!M.idle) { const end = M.round === 1 ? 260 : 150; if (M.t < end && !M.wait) { c.globalAlpha = Math.min(1, (end - M.t) / 30); for (const p of M.men) if (!p.fall && !p.lock && p.team < M.humans) blit(c, keyPic[p.team](), p.X + (p.team ? 44 : -90) * p.S, p.Y + 14 * p.S); c.globalAlpha = 1; } Banner.draw(c, 462); }
 }
 const keyPic = ['W', '↑'].map((k) => cache(() => stamp(46, 46, (c) => { gBox(c, 2, 2, 42, 42, 10, '#fff4e2'); text(c, k, 23, 25, 25, '#4a2413', 'center', null); })));
 function rock(c, q) { put(c, chunk[q.p](), q.x, q.y, q.a, q.s); }
@@ -308,7 +308,7 @@ function leanRoof(c, q) { const s = M.slab(), w = 12, y0 = Math.floor((GEO.top -
       else if (p.k === 2) { const w = p.s * (.55 + .45 * Math.abs(Math.cos(p.a))) + 1, h = p.s + 1; c.globalAlpha = k > .75 ? (1 - k) * 4 : 1; c.drawImage(dot(p.c, 0), p.x - w / 2, p.y - h / 2, w, h); }
       else if (p.k === 3) { const r = p.s * (1 - k * .8) * 1.2; c.globalAlpha = .9 * (1 - k); c.drawImage(dot(k < .3 ? '#fff0a0' : k < .6 ? '#ffb02e' : '#ff5a1f', 1), p.x - r, p.y - r, r * 2, r * 2); }
       else { c.globalAlpha = 1 - k; c.strokeStyle = p.c; c.lineWidth = 7 * (1 - k) + 1; c.beginPath(); c.arc(p.x, p.y, p.s * (.25 + .75 * Math.sqrt(k)), 0, TAU); c.stroke(); } }
-    for (const w of WORDS) { const k = w.t < 7 ? .5 + w.t / 10 + (w.t < 5 ? .15 : 0) : 1, o = w.t > w.m - 10 ? (w.m - w.t) / 10 : 1; c.globalAlpha = o; c.drawImage(w.img, w.x - w.img.w * k / 2, w.y - w.t * .35 - w.img.h * k / 2, w.img.w * k, w.img.h * k); }
+    for (const w of WORDS) { const k = w.t < 7 ? .5 + w.t / 10 + (w.t < 5 ? .15 : 0) : 1, o = w.t > w.m - 10 ? (w.m - w.t) / 10 : 1; c.globalAlpha = o; if (k === 1) blit(c, w.img, w.x - w.img.w / 2, w.y - w.t * .35 - w.img.h / 2); else c.drawImage(w.img, w.x - w.img.w * k / 2, w.y - w.t * .35 - w.img.h * k / 2, w.img.w * k, w.img.h * k); }
     c.globalAlpha = 1;
   };
 }
@@ -316,13 +316,6 @@ function leanRoof(c, q) { const s = M.slab(), w = 12, y0 = Math.floor((GEO.top -
 /* ---------- a finished match counts once: the old match keeps moving behind the menu until the next one is there ---------- */
 { const m = matchOver, s = soloOver; matchOver = (...a) => { if (screenNow === 'oyun') m(...a); }; soloOver = (...a) => { if (screenNow === 'oyun') s(...a); }; }
 
-/* ---------- start sharpness: a new PC starts at the lowest and gets sharper in the menu while it runs smoothly. What it can do is remembered for a month ---------- */
-{ let known = null; try { known = JSON.parse(localStorage.getItem('om2-hiz')); } catch (e) { /* no storage */ }
-  let probing = !(known && known[0] && today() - known[1] < 31), n = 0, t0 = 0, top = cap = probing ? .75 : known[0]; const p0 = paint;
-  const keep = () => { try { localStorage.setItem('om2-hiz', JSON.stringify([cap, today()])); } catch (e) { /* no storage */ } };
-  paint = function () { p0(); if (!probing) return; if (!Loop.on || typeof screenNow === 'undefined' || screenNow !== 'ana') { n = 0; return; }
-    const t = performance.now(); if (!n++) { t0 = t; return; } if (n < 80) return; const each = (t - t0) / (n - 1); n = 0;
-    if (cap < top) { probing = false; keep(); } else if (each < 18.5 && cap < 1.5) { cap = top = cap < 1 ? 1 : 1.5; fit(); } else { probing = false; keep(); } }; }
 Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
