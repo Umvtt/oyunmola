@@ -4,7 +4,7 @@ const READY = ['a-buz', 'hedef', 'kardan-adam', 'penguen-turuncu', 'penguen-mavi
 
 /* ---------- penguins: 32 square pictures in rows of 8. Picture 0 looks right, each next one is turned a bit clockwise ----------
    PS = size of the square on the ice, PG = the spot in it that stands on the ground, PBOX = the part that is never empty: only that is kept, which is quicker to paint */
-const PS = 126, PG = [63, 78.4], PBOX = [2, -5, 122, 120], FRAMES = 32;
+const PS = 126, PG = [63, 78.4], PBOX = [2, -24, 122, 139], FRAMES = 32;
 function turner(name, gold) {
   let pics = {}, no = -1; const [bx, by, bw, bh] = PBOX, glow = /mavi/.test(name) ? '#2ff0ff' : '#ff8a1f'; // a rim of light in the team colour
   return (a, hat = 'yok') => {

@@ -248,7 +248,7 @@ function draw(c) {
   const T = c.getTransform(), mx = Math.round(24 * s), X = Math.round(T.e), Y = Math.round(T.f); c.setTransform(1, 0, 0, 1, X, Y); c.imageSmoothingEnabled = false; // whole pixels: much quicker
   // the sky is the backdrop: its part of the tall picture is only copied again when the camera has really moved up or down
   { const top = Math.round((SKYH - H - up) * s); if (Sky.pic !== S || Math.abs(top - Sky.top) > 1 && (Loop.tick % 2 || Math.abs(top - Sky.top) > 60)) { Sky.pic = S; Sky.top = top; const b = bgCv.getContext('2d', { alpha: false }); b.setTransform(1, 0, 0, 1, 0, 0); b.imageSmoothingEnabled = false; b.drawImage(S, mx, top, bgCv.width, bgCv.height, 0, 0, bgCv.width, bgCv.height); } }
-  if (has('bulut')) for (let i = 0; i < 4; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = -60 - (i * 97) % 300 + o * .5; if (y > -100 && y < GY - 160) c.drawImage(P.bulut(), x, y, 210, 134); }
+  if (has('bulut')) for (let i = 0; i < 4; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = -60 - (i * 97) % 300 + o * .5; if (y > -190 && y < GY - 200) c.drawImage(P.bulut(), x - 60, y - 40, 360, 230); }
   const gy = GY + o, n = temaAt(cam.x + 480 / z); if (n) layer(c, 'far', .12, 262 + o * .55, gy, n); layer(c, 'mid', .34, 304 + o * .8, gy, n); c.setTransform(T); if (gy < H + 8) field(c, gy); c.imageSmoothingEnabled = true;
   c.save(); c.translate(0, gy); c.scale(z, z); c.translate(-cam.x, 0); const L = cam.x - 200, Rr = cam.x + W / z + 200, low = gy < H + 260;
   if (low) { if (L < 300) drawCatapult(c); for (const q of obs) if (q.x > L && q.x < Rr) drawThing(c, q); if (R.flag && R.flag > L && R.flag < Rr) flag(c, R.flag, 'REKOR', '#ffd23e'); for (const p of kids) if (p.x > L - 200 && p.x < Rr) drawKid(c, p); }
@@ -296,7 +296,7 @@ function drawCow(c, x, y) {
   c.save(); c.translate(x, y); c.rotate(C.a); c.scale(q * (1 - C.sq), q * (1 + C.sq)); if (up && !s.cow) put(c, P.roket(), -4, 40, 0, 1.6);
   if (!s.cow && C.face && !up) c.rotate(Math.sin(R.t * .9) * .07); c.transform(1, f, -f * .6, 1, 0, 0); c.drawImage(p, -w / 2, -h / 2, w, h);
   if (C.dirt > .02) { c.globalAlpha = Math.min(1, C.dirt * 1.6); c.drawImage(P.camur(), -46, -6, 78, 26); c.drawImage(P.camur(), -14, 12, 62, 22); c.globalAlpha = 1; }
-  const H = helm()[R.idle ? 2 : R.U.kask]; if (H && s.cow && pose < 2) { const [X, Y, z] = HEADTOP[pose]; c.translate(X, Y); c.rotate(z + C.ear * .1); c.drawImage(H, -31, R.U.kask > 1 || R.idle ? -30 : -44, 62, 58); }
+  const H = helm()[R.idle ? 2 : R.U.kask]; if (H && s.cow && pose < 2) { const [X, Y, z] = HEADTOP[pose]; c.translate(X, Y); c.rotate(z + C.ear * .1); if (R.U.kask > 1 || R.idle) c.drawImage(H, -36, -29, 52, 48.6); else c.drawImage(H, -36, -47, 58, 54); }
   c.restore(); if (C.ride && C.rideK === 'balon') c.drawImage(P.balon(), x - 48, y - 168, 96, 150); if (C.face === 3 && R.st !== 'ay') for (let i = 0; i < 3; i++) { const a = R.t * .13 + i * TAU / 3; star(c, x + 40 * q + Math.cos(a) * 34, y - 78 * q + Math.sin(a) * 9, 8); }
   if (C.flies) for (let i = 0; i < 4; i++) { const a = R.t * .17 + i * 1.7; c.drawImage(P.sinek(), x + Math.cos(a) * 60, y - 30 + Math.sin(a * 1.6) * 34, 14, 10); }
 }
