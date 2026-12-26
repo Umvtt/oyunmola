@@ -25,7 +25,7 @@ const RULES = [
   { id: 'ay', ad: 'Ay\'da kızak!', alt: 'Uç, uç, uç', g: .17, hop: 6.6 },
   { id: 'kafa', ad: 'Koca kafalar!', alt: '', head: 2.3 },
   { id: 'gece', ad: 'Elektrik gitti!', alt: 'Fenerini takip et', dark: 1 },
-  { id: 'kuvet', ad: 'Küvet yarışı!', alt: '', tub: 1, spin: .8, boost: 1.4 },
+  { id: 'kuvet', ad: 'Küvet yarışı!', alt: '', tub: 1, spin: .8, boost: 1.4, need: 'kuvet' },
   { id: 'trambolin', ad: 'Trambolinler!', alt: 'Takla at', on(M) { sow(M, 'tramp', 6); } },
   { id: 'ruzgar', ad: 'Fırtına!', alt: 'Rüzgâr seni kaldırır', g: .24, step(M) { M.gust = Math.max(0, Math.sin(M.t * .03)) * .14; if (M.t % 3 === 0 && FX.length < 120) FX.push({ k: 1, x: -10, y: rnd(40, H), vx: rnd(16, 26), vy: rnd(-3, 0), g: 0, s: 2, t: 0, m: 60, c: 'rgba(255,250,240,.55)', w: 1 }); } },
   { id: 'buz', ad: 'Buz pisti!', alt: 'Fren yok', vmax: 1.32, ice: 1 },
@@ -40,12 +40,12 @@ function sow(M, k, n) { const a = 700, b = M.hill.fin - 500; for (let i = 0; i <
 
 /* ---------- yeti: runs after the last one, grabs and throws them over the leader ---------- */
 function yetiStep(M) {
-  const y = M.yeti, last = M.run[0].x < M.run[1].x ? M.run[0] : M.run[1]; if (y.hold) { const r = y.hold; r.x = y.x + (realYeti() ? 58 : 52); r.y = M.hy(y.x) - (realYeti() ? 168 : 118) + Math.sin(M.t) * 5; r.vx = r.vy = 0; r.a += .3; r.held = 2; if (++y.hit > 26) { y.hold = null; y.hit = 0; y.rest = 170; r.held = 0; r.air(); r.vx = 17; r.vy = -12; r.va = -.3; r.thrown = 1; Snd.throw(); shout('FIRLATTI!', M.sx(r.x) + 80, M.sy(r.y) - 40, 38, '#bfe4ff', 60); quake(9); } return; }
+  const y = M.yeti, last = M.run[0].x < M.run[1].x ? M.run[0] : M.run[1]; if (y.hold) { const r = y.hold; r.x = y.x + 58; r.y = M.hy(y.x) - 168 + Math.sin(M.t) * 5; r.vx = r.vy = 0; r.a += .3; r.held = 2; if (++y.hit > 26) { y.hold = null; y.hit = 0; y.rest = 170; r.held = 0; r.air(); r.vx = 17; r.vy = -12; r.va = -.3; r.thrown = 1; Snd.throw(); shout('FIRLATTI!', M.sx(r.x) + 80, M.sy(r.y) - 40, 38, '#bfe4ff', 60); quake(9); } return; }
   if (y.rest > 0) y.rest--; const gap = last.x - y.x, want = Math.max(20, 290 - M.t * .3), to = y.rest > 0 ? 6 : clamp(last.vx + (gap - want) * .02, 5, 17); y.v += (to - y.v) * .09; y.x += y.v; y.ph += y.v * .035; if (gap > 700) y.x = last.x - 700;
   if (M.t % 24 === 0) { quake(3); Snd.tone(70, 40, .16, 'sine', .3); }
   if (!y.rest && !M.over) for (const r of M.run) if (!r.fin && Math.abs(r.x - y.x - 40) < 46 && r.y > M.hy(y.x) - 160) { y.hold = r; y.hit = 0; r.rider = null; r.wreck = 0; r.bury = 0; r.boost = 0; Snd.tone(120, 50, .5, 'sawtooth', .22); Snd.grab(); freeze(5); quake(14); shout('YAKALADI!', M.sx(r.x) + 40, M.sy(r.y) - 190, 40, '#ff9d3c', 55); count('yeti'); break; }
 }
-function yetiDraw(M, c) { const y = M.yeti, x = M.sx(y.x), h = M.sy(M.hy(y.x)); if (x < -120) { return; } c.save(); c.translate(x, h + 8 - Math.abs(Math.sin(y.ph)) * 16); c.rotate(Math.sin(y.ph) * .09 + .06); if (!realYeti()) { c.save(); c.translate(38, -92); c.rotate(y.hold ? -.9 : Math.sin(y.ph * 2) * .4 - .2); c.drawImage(yetiArm(), -8, -20, 90, 40); c.restore(); } const big = realYeti() ? 1.12 : 1; c.drawImage(yetiPic(), -85 * big, -178 * big, 170 * big, 180 * big); if (!realYeti()) { c.save(); c.translate(-10, -86); c.rotate(y.hold ? -1.1 : -Math.sin(y.ph * 2) * .4 + .1); c.drawImage(yetiArm(), -8, -20, 90, 40); c.restore(); } c.restore(); }
+function yetiDraw(M, c) { const y = M.yeti, x = M.sx(y.x), h = M.sy(M.hy(y.x)); if (x < -120) { return; } c.save(); c.translate(x, h + 8 - Math.abs(Math.sin(y.ph)) * 16); c.rotate(Math.sin(y.ph) * .09 + .06); const big = 1.12; c.drawImage(yetiPic(), -85 * big, -178 * big, 170 * big, 180 * big); c.restore(); }
 
 /* ---------- avalanche ---------- */
 function lavStep(M) {

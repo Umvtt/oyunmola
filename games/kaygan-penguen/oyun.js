@@ -11,7 +11,7 @@ const far = (q) => 70 + q * 690;
 /* ---------- match and rounds ---------- */
 function newMatch(o, idle) {
   M = { ...o, idle, sc: [0, 0], coins: 0, pen: [], obj: [], kids: [], over: 0, round: 0, bag: Bag(RULES) };
-  const hats = Object.keys(HATS), own = idle ? hats : Mine.balls; M.hat = [idle ? pick(hats) : Mine.ball || 'yok', o.mode === 'iki' ? pick(own) : o.boss ? 'tac' : o.mode === 'turnuva' ? hats[((next.i || 0) * 3) % 7] : pick(hats)];
+  const hats = Object.keys(HATS), own = idle ? hats : Mine.balls; M.hat = [idle ? pick(hats) : Mine.ball || 'yok', o.mode === 'iki' ? pick(own) : o.boss ? (HATS.tac ? 'tac' : 'peruk') : o.mode === 'turnuva' ? hats[((next.i || 0) * 3) % hats.length] : pick(hats)];
   M.kids = o.teams.map((t, k) => new Kukla({ team: k, kim: t.kim[0], kit: t.kit, s: .98, x: KX[k], y: FLOOR - LEG * .98, dir: k ? -1 : 1, ground: true })); FX.length = WORDS.length = 0; newRound(true);
 }
 function newRound(first) {
@@ -56,8 +56,8 @@ const inIce = (x, y, m = 0) => Math.pow(Math.abs(x) / (M.A - m), 2.6) + Math.pow
 const plateOf = (p) => M.plates.find((q) => hyp(p.x - q.x, p.y - q.y) < q.r + 5);
 function penStep(p) {
   p.vsq += -p.sq * .25; p.vsq *= .78; p.sq = clamp(p.sq + p.vsq, -.35, .35); if (p.dash) p.dash--;
-  if (p.st === 'sink') { p.it++; p.x += p.vx; p.y += p.vy; if (p.it < 13) p.z -= p.it * .28; else { if (p.it === 13) { splash(sx(p), sy(p), p.r / 22); honk(.6, .8); } p.vx *= .9; p.vy *= .9; p.x += Math.cos(p.out) * .7; p.y += Math.sin(p.out) * .7; } if (p.it > 90) p.gone = 1; return; }
-  if (p.st === 'run') return runStep(p);
+  if (p.st === 'sink') { p.it++; p.x += p.vx; p.y += p.vy; turn(p, -PI / 2 + clamp(Math.cos(p.out) * 1.3, -.9, .9), .16); if (p.it < 13) { p.z -= p.it * .28; p.x += Math.cos(p.out) * 2.2; p.y += Math.sin(p.out) * 2.2; } else { if (p.it === 13) { splash(sx(p), sy(p), p.r / 22); honk(.6, .8); } p.vx *= .9; p.vy *= .9; p.x += Math.cos(p.out) * .7; p.y += Math.sin(p.out) * .7; } if (p.it > 90) p.gone = 1; return; }
+  if (p.st === 'run') return runStep(p); if (p.st === 'leap') return leapStep(p);
   p.vz -= .34; p.z += p.vz; if (p.z <= 0) { p.z = 0; p.vz = p.vz < -2.2 ? -p.vz * .35 : 0; }
   let v = hyp(p.vx, p.vy); const q = plateOf(p);
   if (M.ph === 'play' && M.wind) { const w = v > .4 ? M.wind : 0; p.vy += w; }
@@ -74,22 +74,30 @@ function penStep(p) {
     else if (p.st === 'idle') { turn(p, PI / 2 + Math.sin(p.it * .035 + p.seed) * .7, .1); if (p.it > 150 && M.ph === 'play' && !M.gold) { p.st = 'leave'; p.goal = Math.atan2(p.y || .1, p.x) } }
     else { p.x += Math.cos(p.goal) * .95; p.y += Math.sin(p.goal) * .95; turn(p, p.goal, .1); }
   }
-  // the ends of the floe: a fast one bowls the kid over
-  const side = p.x > 0 ? 1 : 0; if (Math.abs(p.x) > START - 20 && Math.abs(p.y) < 58 && Math.abs(p.vx) > 2.6 && (side ? p.vx > 0 : p.vx < 0)) return strike(p, side);
+  // one that flies past the fish is drawn a little towards the kid behind it
+  if (p.x * p.vx > 0 && Math.abs(p.vx) > 2.4 && Math.abs(p.x) > 95 && !p.dry && (p.x > 0) === !p.t) { const n = (START - 26 - Math.abs(p.x)) / Math.abs(p.vx), y = p.y + p.vy * n; if (n > 0 && Math.abs(y) > 118 && Math.abs(y) < 215) p.vy -= sgn(y) * .16; }
+  // the ends of the floe: one that comes over the edge at speed jumps at the kid behind it
+  const side = p.x > 0 ? 1 : 0; if (Math.abs(p.x) > START - 26 && Math.abs(p.y) < 150 && (side ? p.vx : -p.vx) > 1.5 && p.it !== -9 && !(p.dry && p.t === side)) return leap(p, side);
   for (const h of M.holes) if (hyp(p.x - h.x, p.y - h.y) < h.r - 2 && v < 9) { p.vx *= .2; p.vy *= .2; return drop(p); }
   if (p.dry) { if (inIce(p.x, p.y, 12) || (p.dry++ > 70)) p.dry = 0; else return; }
   if (!inIce(p.x, p.y, M.rule.rubber ? p.r * .8 : 0)) { if (M.rule.rubber) { const nx = Math.sign(p.x) * Math.pow(Math.abs(p.x) / M.A, 1.6) / M.A, ny = Math.sign(p.y) * Math.pow(Math.abs(p.y) / M.B, 1.6) / M.B, n = hyp(nx, ny), d = (p.vx * nx + p.vy * ny) / n; if (d > 0) { p.vx -= 1.9 * d * nx / n; p.vy -= 1.9 * d * ny / n; if (d > 1) { Snd.boing(); p.sq = .25; p.va = rnd(-.2, .2); } } p.x -= nx / n * 1.5; p.y -= ny / n * 1.5; } else drop(p); }
 }
 const turn = (p, to, k) => { p.a += Math.atan2(Math.sin(to - p.a), Math.cos(to - p.a)) * k; };
 function drop(p) { p.st = 'sink'; p.it = 0; p.out = Math.atan2(p.y, p.x); p.va = 0; const by = p.last; if (by !== p.t && M.ph !== 'win') { word(pick(['CUP!', 'ŞLOP!', 'YÜZ BAKALIM!']), sx(p), sy(p) - 40, 28, TEAM[by]); if (by === 0) { count('suya'); if (M.humans === 1) M.coins++; } } }
+/* a flying jump at the kid, then down into the water */
+function leap(p, side) { p.st = 'leap'; p.it = 0; p.goal = side; p.x0 = p.x; p.y0 = p.y; p.far = Math.round(clamp(170 / hyp(p.vx, p.vy), 13, 22)); p.a = side ? 0 : PI; p.va = 0; p.sq = -.2; honk(1, 1.5); Snd.jump(); }
+function leapStep(p) {
+  const d = p.goal ? 1 : -1; p.it++; if (p.it <= p.far) { const k = p.it / p.far; p.x = mix(p.x0, d * 408, k); p.y = mix(p.y0, 104, k); p.z = 62 * k + 190 * k * (1 - k); if (p.it === p.far) strike(p, p.goal); return; }
+  p.vz -= .5; p.z += p.vz; p.x += p.vx; p.y += p.vy; p.a += p.va; if (p.z < 0) { p.z = 0; drop(p); }
+}
 function strike(p, side) {
-  const kid = M.kids[side], L = M.load[side], d = side ? 1 : -1; p.vx *= -.4; p.x -= d * 8; p.va = rnd(-.3, .3); p.sq = .3; if (M.ph !== 'play' && M.ph !== 'settle') return;
-  if (!kid.ko && !kid.rise) { kid.knock(d * 2, -9, 62); Snd.slam(); freeze(5); quake(14); sparks(480 + d * 370, 330, 16); word(p.last === side ? 'KENDİNİ VURDU!' : pick(['STRAYK!', 'DEVRİLDİ!', 'GÜÜÜM!']), side ? W - 190 : 190, 190, 40, TEAM[p.last], 60); if (L.next && L.cool < 20) { const q = L.next; q.st = 'sink'; q.it = 0; q.out = pick([-1, 1]) * 1.6; q.vx = d * .5; q.vy = Math.sin(q.out) * 3; q.last = q.t; M.pen.push(q); } L.cool = 80; L.used = 1; arm(L); if (p.last === 0 && side) { count('devir'); if (M.humans === 1) M.coins += 2; } } else Snd.punch(.6);
+  const kid = M.kids[side], L = M.load[side], d = side ? 1 : -1; p.vx = -d * rnd(1, 3.4); p.vy = rnd(-1.4, .6); p.vz = 6; p.va = rnd(.2, .35) * pick([-1, 1]); p.sq = .3; if (M.ph === 'win') return;
+  if (!kid.ko && !kid.rise) { kid.knock(d * 2.4, -9, 62); Snd.slam(); freeze(6); quake(15); slow(14, .5); sparks(480 + d * 400, 330, 16); bits(480 + d * 400, 320, 12, ['#fff', '#dff3ff', TEAM[p.last]], 8, .2, 7, 44); word(p.last === side ? 'KENDİNİ VURDU!' : pick(['STRAYK!', 'DEVRİLDİ!', 'GÜÜÜM!', 'LABUT GİBİ!']), side ? W - 190 : 190, 190, 40, TEAM[p.last], 60); if (L.next && L.cool < 20) { const q = L.next; q.st = 'sink'; q.it = 0; q.out = pick([-1, 1]) * 1.6; q.vx = d * .5; q.vy = Math.sin(q.out) * 3; q.last = q.t; M.pen.push(q); } L.cool = 100; L.used = 1; arm(L); if (p.last === 0 && side) { count('devir'); if (M.humans === 1) M.coins += 2; } } else { Snd.punch(.6); kid.vy = Math.min(kid.vy, -4); }
 }
 /* heavy round bodies that bounce off each other */
 function hits() {
-  const A = M.pen; for (let i = 0; i < A.length; i++) { const p = A[i]; if (p.st === 'sink' || p.st === 'run') continue;
-    for (let j = i + 1; j < A.length; j++) { const q = A[j]; if (q.st === 'sink' || q.st === 'run') continue; const dx = q.x - p.x, dy = q.y - p.y, R = p.r + q.r, d2 = dx * dx + dy * dy; if (d2 >= R * R || !d2) continue;
+  const A = M.pen; for (let i = 0; i < A.length; i++) { const p = A[i]; if (p.st === 'sink' || p.st === 'run' || p.st === 'leap') continue;
+    for (let j = i + 1; j < A.length; j++) { const q = A[j]; if (q.st === 'sink' || q.st === 'run' || q.st === 'leap') continue; const dx = q.x - p.x, dy = q.y - p.y, R = p.r + q.r, d2 = dx * dx + dy * dy; if (d2 >= R * R || !d2) continue;
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, mp = p.m * (p.dash ? 1.8 : 1), mq = q.m * (q.dash ? 1.8 : 1), s = mp + mq, o = R - d, rel = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny; p.x -= nx * o * mq / s; p.y -= ny * o * mq / s; q.x += nx * o * mp / s; q.y += ny * o * mp / s; if (rel <= 0) continue;
       const J = 1.88 * rel / s; p.vx -= J * mq * nx; p.vy -= J * mq * ny; q.vx += J * mp * nx; q.vy += J * mp * ny; if (rel < .5) continue; const fast = hyp(p.vx + J * mq * nx, p.vy + J * mq * ny) > hyp(q.vx - J * mp * nx, q.vy - J * mp * ny), by = fast ? p : q, to = fast ? q : p; to.last = by.last; if (plateOf(to) && !to.wasOn) to.wasOn = 1;
       const t = (p.vx * -ny + p.vy * nx) - (q.vx * -ny + q.vy * nx); p.va += clamp(t * .02 + rnd(-.04, .04) * rel, -.4, .4); q.va += clamp(t * .02 + rnd(-.05, .05) * rel, -.45, .45); p.st = q.st = 'go'; p.sq = q.sq = Math.min(.32, rel * .05);
@@ -102,7 +110,7 @@ function blast(M, x, y, R, F) { const X = 480 + x, Y = CY + y * K; Snd.boom(); f
 
 /* ---------- who is ahead ---------- */
 function tally() {
-  if (M.ph === 'win' || M.ph === 'count') return; const n = [0, 0]; for (const p of M.pen) { const on = p.st !== 'sink' && p.st !== 'run' && plateOf(p); if (on) n[p.t] += p.val; if (p.on && !on && p.last !== p.t && p.st === 'go' && p.last === 0) count('itti'); p.on = !!on; }
+  if (M.ph === 'win' || M.ph === 'count') return; const n = [0, 0]; for (const p of M.pen) { const on = p.st !== 'sink' && p.st !== 'run' && p.st !== 'leap' && plateOf(p); if (on) n[p.t] += p.val; if (p.on && !on && p.last !== p.t && p.st === 'go' && p.last === 0) count('itti'); p.on = !!on; }
   for (const t of [0, 1]) { if (n[t] > M.n[t]) { M.pop[t] = 12; if (M.ph === 'play') Snd.tone(500 + n[t] * 90, 620 + n[t] * 90, .09, 'triangle', .08); } if (M.pop[t]) M.pop[t]--; } M.n = n;
   const l = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1; if (l !== M.lead) { if (l >= 0) { M.held = 0; if (M.led !== undefined && M.led === 1 - l) { M.flips = (M.flips || 0) + 1; if (M.ph === 'play' && M.left < 720 && Loop.tick - (M.said || 0) > 80) { M.said = Loop.tick; word('ÖNE GEÇTİ!', l ? 700 : 260, 130, 26, TEAM[l], 40); } } M.led = l; } M.lead = l; } if (l >= 0) M.held++; for (const k of [0, 1]) if (M.ph === 'play' && !M.kids[k].ko) M.kids[k].joy = l === k && M.held < 40 && M.t > 60 ? 1 : 0;
 }
@@ -119,7 +127,7 @@ function award(t) {
   M.ph = 'win'; M.pt = 0; M.win = t; M.sc[t]++; M.over = M.sc[t] >= GOAL; if (t === 0 && M.humans === 1) M.coins += 4; if (t === 0) count('tur'); Snd.cheer(M.over ? 1.4 : .9); quake(8); slow(M.over ? 60 : 20, .4); if (M.over && !M.idle) Snd.buzzer();
   word(M.mode === 'iki' || M.idle || t ? `${M.teams[t].ad || ['Turuncu', 'Turkuaz'][t]} aldı!`.toLocaleUpperCase('tr') : 'TUR SENİN!', W / 2, 200, 50, TEAM[t], 90); M.kids[t].joy = 1; M.kids[1 - t].joy = 0; bits(KX[t], 200, 34, [TEAM[t], '#ffd23e', '#fff', '#ff5d8f'], 10, .16, 9, 90);
   // the winners' penguins stampede over the loser
-  const herd = M.pen.filter((p) => p.t === t && p.st !== 'sink').sort((a, b) => Math.abs(a.x - KX[1 - t] + 480) - Math.abs(b.x - KX[1 - t] + 480)); while (herd.length < 3) { const p = born(t, t ? 200 : -200, rnd(-90, 90)); p.z = 200 + herd.length * 60; M.pen.push(p); herd.push(p); } herd.forEach((p, i) => { p.st = 'run'; p.it = -24 - i * 6; p.goal = 1 - t; p.hits = 0; });
+  const herd = M.pen.filter((p) => p.t === t && p.st !== 'sink' && p.st !== 'leap').sort((a, b) => Math.abs(a.x - KX[1 - t] + 480) - Math.abs(b.x - KX[1 - t] + 480)); while (herd.length < 3) { const p = born(t, t ? 200 : -200, rnd(-90, 90)); p.z = 200 + herd.length * 60; M.pen.push(p); herd.push(p); } herd.forEach((p, i) => { p.st = 'run'; p.it = -24 - i * 6; p.goal = 1 - t; p.hits = 0; });
 }
 function runStep(p) {
   const d = p.goal ? 1 : -1, tx = d * 420, ty = 40; p.vz -= .42; p.z += p.vz; if (p.z < 0) { p.z = 0; p.vz = 0; } if (++p.it < 0) { turn(p, p.goal ? 0 : PI, .15); if (p.z === 0 && p.it % 12 === 0) p.vz = 3; p.vx *= .8; p.vy *= .8; p.x += p.vx; p.y += p.vy; return; }
@@ -140,11 +148,11 @@ robot = (t, was) => {
   if (!M || M.ph !== 'play') return 0; const L = M.load[t], B = mind[t], S = M.idle ? .6 : M.level, bad = 1 - S + Math.max(0, .25 - S) * 1.6; // the first rivals are extra clumsy
   if (L.cool > 0) { B.plan = null; const p = L.last; if (was) return 0; if (B.lw === undefined) B.lw = 0; if (p && !L.used && p.st === 'go' && S > .3 && M.pen.some((q) => q.t !== t && q.on && hyp(q.x - p.x, q.y - p.y) < 90 && (p.vx * (q.x - p.x) + p.vy * (q.y - p.y)) > 0)) return Math.random() < .02 + S * .07 ? 1 : 0; return 0; }
   if (L.lock !== null) return (L.qd > 0 && L.q >= B.q) || (L.qd < 0 && L.q <= B.q) ? 0 : 1;
-  if (!B.plan) { B.plan = 1; B.wait = rnd(8, 26) + bad * bad * rnd(80, 190) + bad * rnd(0, 26); let q = pick(M.plates), tx, ty, more = 0; const foes = M.pen.filter((p) => p.t !== t && p.on), swap = M.rule.id === 'takas' && M.left > 150;
+  if (!B.plan) { B.plan = 1; B.wait = rnd(8, 26) + bad * bad * rnd(20, 70) + bad * rnd(0, 26); let q = pick(M.plates), tx, ty, more = 0; const foes = M.pen.filter((p) => p.t !== t && p.on), swap = M.rule.id === 'takas' && M.left > 150;
     if (foes.length && !swap && Math.random() < .18 + S * .34) { const f = foes.sort((a, b) => b.val - a.val)[Math.random() < .5 ? 0 : (Math.random() * foes.length) | 0]; tx = f.x; ty = f.y; more = rnd(50, 170); }
     else { let best = -1e9; for (let i = 0; i < 1 + S * 6; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * q.r * .62, x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r; let c = 0; for (const p of M.pen) if (p.st !== 'sink') { const l = hyp(x - L.x, y - L.y), u = clamp(((p.x - L.x) * (x - L.x) + (p.y - L.y) * (y - L.y)) / (l * l), 0, 1), d = hyp(L.x + (x - L.x) * u - p.x, L.y + (y - L.y) * u - p.y); if (d < 44) c -= p.t === t && p.on ? 40 : 12; } if (c > best) { best = c; tx = x; ty = y; } } if (q.vx) { ty = Math.sin((M.t + 110) * .017) * 88; tx = Math.sin((M.t + 110) * .009) * 60; } }
     // now and then it goes for the other kid, when the way is free
-    if (Math.random() < .07 + S * .1 && !M.pen.some((p) => p.st !== 'sink' && Math.abs(p.y) < 40)) { tx = -L.x; ty = 0; more = 140; }
+    if (!M.kids[1 - t].ko && Math.random() < .17 + S * .17) { for (const y of [0, 70, -70].sort(() => Math.random() - .5)) if (!M.pen.some((p) => p.st !== 'sink' && Math.abs(p.y - y * (p.x / -L.x + 1) / 2) < 44)) { tx = -L.x; ty = y; more = 170; break; } }
     if (M.rule.id === 'delik') { ty *= .3; } if (M.wind) ty -= M.wind * 1500;
     const e = () => (Math.random() + Math.random() - 1), d = hyp(tx - L.x, ty - L.y) + more; B.ang = clamp(Math.atan2(ty - L.y, Math.abs(tx - L.x)) + e() * (.055 + bad * .39), -SWING * .96, SWING * .96); B.q = clamp((d - 70) / 690 + e() * (.045 + bad * .28), .05, .98); }
   if (B.wait-- > 0) return 0; const now = Math.sin(L.ph) * SWING, nx = Math.sin(L.ph + .052) * SWING; return (now - B.ang) * (nx - B.ang) <= 0 || Math.abs(now - B.ang) < .012 ? 1 : 0;
@@ -163,20 +171,17 @@ function scene(c) {
   for (const x of KX) { slab(c, x, FLOOR + 2, 66, 27); }
   if (M && M.A < 330) for (const d of [-1, 1]) slab(c, 480 + d * START, CY + 4, 40, 26);
   const A = M ? M.A : 346, B = M ? M.B : 206; c.fillStyle = 'rgba(3,12,22,.5)'; icePath(c, A + 10, B + 10, 34); c.fill(); for (const [d, col] of [[26, '#174c69'], [18, '#2f7fa3'], [9, '#6fbdd8']]) { c.fillStyle = col; icePath(c, A, B, d); c.fill(); }
-  c.save(); icePath(c, A, B); c.clip(); if (has('a-buz')) { const i = IMG['a-buz'], k = Math.max(A * 2 / i.width, B * 2 * K / i.height); c.drawImage(i, 480 - i.width * k / 2, CY - i.height * k / 2, i.width * k, i.height * k); g = c.createRadialGradient(480, CY - 30, 30, 480, CY, 380); g.addColorStop(0, 'rgba(190,232,250,.42)'); g.addColorStop(.6, 'rgba(130,195,225,.3)'); g.addColorStop(1, 'rgba(90,160,200,.22)'); c.fillStyle = g; c.fillRect(0, 0, W, H); } else {
-    g = c.createRadialGradient(440, 210, 30, 480, CY, 360); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#dff0f8'); g.addColorStop(1, '#a9d3e8'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(80,150,185,.35)'; c.lineWidth = 2; for (let i = 0; i < 11; i++) { let x = 150 + r() * 660, y = 150 + r() * 310; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) c.lineTo((x += r() * 50 - 20), (y += r() * 24 - 10)); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 16; i++) { c.beginPath(); c.ellipse(150 + r() * 660, 150 + r() * 310, 10 + r() * 40, 4 + r() * 9, -.2, 0, TAU); c.fill(); }
-    for (const t of [0, 1]) { g = c.createRadialGradient(480 + (t ? 330 : -330), CY, 8, 480 + (t ? 330 : -330), CY, 150); g.addColorStop(0, t ? 'rgba(25,196,216,.6)' : 'rgba(255,122,31,.6)'); g.addColorStop(1, t ? 'rgba(25,196,216,0)' : 'rgba(255,122,31,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); } } c.restore();
+  c.save(); icePath(c, A, B); c.clip(); const i = IMG['a-buz'], k = has('a-buz') ? Math.max(A * 2 / i.width, B * 2 * K / i.height) : 0; if (k) c.drawImage(i, 480 - i.width * k / 2, CY - i.height * k / 2, i.width * k, i.height * k); g = c.createRadialGradient(480, CY - 30, 30, 480, CY, 380); g.addColorStop(0, 'rgba(190,232,250,.42)'); g.addColorStop(.6, 'rgba(130,195,225,.3)'); g.addColorStop(1, 'rgba(90,160,200,.22)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
   c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; icePath(c, A - 2, B - 2); c.stroke(); if (M && M.rule && M.rule.rubber) { c.strokeStyle = '#d6402a'; c.lineWidth = 15; icePath(c, A - 3, B - 3); c.stroke(); c.strokeStyle = '#ff8f6a'; c.lineWidth = 5; icePath(c, A - 5, B - 5, -3); c.stroke(); }
   if (M) for (const h of M.holes) { c.fillStyle = '#7fbdd6'; c.beginPath(); c.ellipse(480 + h.x, CY + h.y * K, h.r + 5, (h.r + 5) * K, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2234'; c.beginPath(); c.ellipse(480 + h.x, CY + h.y * K + 3, h.r, h.r * K - 2, 0, 0, TAU); c.fill(); }
 }
 const digits = {}; function label(s, size, col) { const k = s + '|' + size + col; let d = digits[k]; if (!d || d.no !== sizeNo) { d = digits[k] = textStamp(s, size, col); d.no = sizeNo; } return d; }
 const at = (c, p, x, y, k = 1) => c.drawImage(p, x - p.w * k / 2, y - p.h * k / 2, p.w * k, p.h * k);
 function drawPen(c, p, x, y, wob = 0) {
-  const slide = p.st === 'go' && !p.wob, pose = p.dash || p.scared > 3 || (p.st === 'run' && p.it < 0) || (M.ph === 'count' && p.hop) ? 2 : slide || p.st === 'run' ? 1 : 0, flap = pose === 2 && Loop.tick % 8 < 4 ? (p.dash ? 1 : 0) : pose, real = flatPen(), s = real ? PENG[p.t](p.a, 0, p.gold ? 'tac' : M.hat[p.t]) : (p.gold ? GOLD : PENG)[p.t](p.a, flap + (M.hat[p.t] === 'yok' ? 0 : 3)), flip = real && pose === 2 ? Math.sin(Loop.tick * .9) * .09 : 0, z = p.r0 / 22, fat = 1 + p.fat * .4, u1 = z * fat * (1 + p.sq + flip), v1 = z * (1 + p.fat * (real ? .3 : .1)) * (1 - p.sq - flip), w = 112 * u1, h = 112 * v1, [bx, by, bw, bh] = PBOX, X = x + (p.scared > 3 ? rnd(-1.5, 1.5) : 0) + wob, Y = y - p.z + (real ? 8 : 0);
-  if (p.st === 'sink' && p.it >= 13) { const f = p.it > 60 ? .56 - (p.it - 60) * .011 : .56, b = Math.sin(p.it * .2) * 2; if (f > .2) c.drawImage(s, 0, 0, s.width, s.height * f, X - w / 2 + bx * u1, Y - h * .5 + by * v1 + b + (.56 - f) * bh * v1, bw * u1, bh * v1 * f); return; }
+  const flap = p.dash || p.scared > 3 || p.st === 'leap' || (p.st === 'run' && p.it < 0) || (M.ph === 'count' && p.hop) ? Math.sin(Loop.tick * .9) * .09 : 0, s = (p.gold ? GOLD : PENG)[p.t](p.a, M.hat[p.t]), z = p.r0 / 22, fat = 1 + p.fat * .4, u = z * fat * (1 + p.sq + flap), v = z * (1 + p.fat * .3) * (1 - p.sq - flap), [bx, by, bw, bh] = PBOX, X = x + (p.scared > 3 ? rnd(-1.5, 1.5) : 0) + wob, Y = y - p.z + 5;
+  if (p.st === 'sink' && p.it >= 13) { const f = p.it > 60 ? .6 - (p.it - 60) * .016 : .6, b = Math.sin(p.it * .2) * 2; if (f > .16) c.drawImage(s, 0, 0, s.width, s.height * f, X + (bx - PG[0]) * u, y - bh * v * f + b, bw * u, bh * v * f); const w = ripple(), k = z * (1 + (p.it % 30) * .006); c.drawImage(w, X - 48 * k, y - 15 * k + b, 96 * k, 30 * k); return; }
   // close to its own size it is copied as it is, on whole screen dots: quicker, and the squash is too small to see
-  if (Math.abs(u1 - 1) < .05 && Math.abs(v1 - 1) < .05) { const q = 1 / scale; c.drawImage(s, Math.round((X - 56 + bx) * scale) * q, Math.round((Y - 74 + by) * scale) * q, s.width * q, s.height * q); } else c.drawImage(s, X - w / 2 + bx * u1, Y - h * .66 + by * v1, bw * u1, bh * v1);
-  const H0 = M.hat[p.t]; if (!real && H0 !== 'yok') { const f = flap === 1 ? 22 : 1, u = flap === 1 ? 30 : 61, hx = X + Math.cos(p.a) * f * w / 112, hy = Y - h * .035 + (Math.sin(p.a) * f * TILT - u * UPW) * h / 112, hp = hatPic[H0](), hk = z * .92, hw = 60 * hk * (H0 === 'pervane' ? Math.cos(Loop.tick * .5) : 1); if (hw < 0) c.drawImage(hp, hx + hw / 2, hy - 30 * hk, -hw, 60 * hk); else c.drawImage(hp, hx - hw / 2, hy - 30 * hk, hw, 60 * hk); }
+  if (Math.abs(u - 1) < .05 && Math.abs(v - 1) < .05) { const q = 1 / scale; c.drawImage(s, Math.round((X + bx - PG[0]) * scale) * q, Math.round((Y + by - PG[1]) * scale) * q, s.width * q, s.height * q); } else c.drawImage(s, X + (bx - PG[0]) * u, Y + (by - PG[1]) * v, bw * u, bh * v);
 }
 /* on a slow PC a kid that just stands there is painted every second frame and copied in between */
 const still2 = [0, 1].map(() => cache(() => stamp(150, 260, () => {})));
@@ -195,7 +200,7 @@ function draw(c) {
   for (const p of M.pen) if (p.st !== 'sink') { const k = clamp(1 - p.z / 160, .3, 1) * p.r / 22, d = disc[p.t][p.on ? 1 : 0](); if (k > .97 && k < 1.04) c.drawImage(d, Math.round((sx(p) - 26) * scale) / scale, Math.round((sy(p) - 18) * scale) / scale, d.width / scale, d.height / scale); else c.drawImage(d, sx(p) - 26 * k, sy(p) + 3 - 21 * k, 56 * k, 46 * k); }
   M.kids.forEach((k, i) => kidDraw(c, k, i));
   const all = M.pen.concat(M.obj); for (const L of M.load) if (L.next && L.cool < 26 && M.ph === 'play' && !M.kids[L.t].ko) { const p = L.next, b = L.lock !== null ? L.lock : Math.sin(L.ph) * SWING, d = L.t ? -1 : 1, a = L.t ? PI - b : b, back = L.lock !== null ? L.q * 13 : 0; p.a = a; p.st = 'go'; p.x = L.x - Math.cos(a) * back - d * L.cool * 1.6; p.y = -Math.sin(a) * back * .8; p.z = L.cool > 8 ? 8 : 0; p.sq = L.lock !== null ? .12 * L.q + Math.sin(Loop.tick) * .03 * L.q : 0; arrow(c, L, a, b); all.push(p); }
-  all.sort((a, b) => a.y - b.y); for (const o of all) { const x = sx(o), y = sy(o); if (!o.k) drawPen(c, o, x, y); else if (o.k === 'snow') { if (o.hit) o.hit--; put(c, snowPic(), x + Math.sin(o.hit) * o.hit * .4, y - 26, Math.sin(o.hit * .9) * o.hit * .02); } else if (o.k === 'seal') { const wet = Math.abs(o.y) > M.B + 8; softShadow(c, x, y + 6, wet ? 0 : 40, 24, .25); const s = SEAL(o.a); if (wet) c.drawImage(s, 0, 0, s.width, s.height * .6, x - 85, y - 85, 170, 102); else c.drawImage(s, x - 85, y - 104 - (o.hop || 0), 170, 170); } else if (o.k === 'bomb') { softShadow(c, x, y + 4, 20, 9, .3); const k = 1 + (o.fuse < 60 && o.fuse % 8 < 4 ? .18 : 0); put(c, bombPic(), x, y - 18 - o.z, 0, k, k); } }
+  all.sort((a, b) => a.y - b.y); for (const o of all) { const x = sx(o), y = sy(o); if (!o.k) drawPen(c, o, x, y); else if (o.k === 'snow') { if (o.hit) o.hit--; put(c, snowPic(), x + Math.sin(o.hit) * o.hit * .4, y - 26, Math.sin(o.hit * .9) * o.hit * .02); } else if (o.k === 'seal') { const wet = Math.abs(o.y) > M.B + 8; softShadow(c, x, y + 6, wet ? 0 : 40, 24, .25); const s = sealPic[o.vy < 0 ? 1 : 0](), w = 1 + Math.sin((o.hop || 0) * .26) * .06; if (wet) c.drawImage(s, 0, 0, s.width, s.height * .6, x - 85, y - 85, 170, 114); else c.drawImage(s, x - 85 * w, y - 104 - (o.hop || 0), 170 * w, 190 / w); } else if (o.k === 'bomb') { softShadow(c, x, y + 4, 20, 9, .3); const k = 1 + (o.fuse < 60 && o.fuse % 8 < 4 ? .18 : 0); put(c, bombPic(), x, y - 18 - o.z, 0, k, k); } }
   if (r.over) r.over(M, c); drawFx(c); if (!M.idle) hud(c); Banner.draw(c, 186);
 }
 /* the arrow swings; while the button is held a ring shows where the penguin would stop */
@@ -225,4 +230,4 @@ function boot() {
   });
 }
 M = { A: 346, B: 206, holes: [], pen: [], obj: [], idle: 1, ph: '', plates: [], load: [], kids: [], hat: ['yok', 'yok'], rule: RULES[0] };
-Loop.step = null; Loop.draw = null; load(READY).then(() => { M = null; Loop.step = step; Loop.draw = draw; boot(); });
+Loop.step = null; Loop.draw = null; load(READY).then(() => { M = null; Loop.step = step; Loop.draw = draw; for (const k in HATS) if (k !== 'yok' && !has('sapka-' + k)) delete HATS[k]; boot(); if (!HATS[Mine.ball]) Mine.ball = 'yok'; });

@@ -15,19 +15,20 @@ const SURPRIZ = [
   { id: 'kaz', ad: 'Kaz göçü!', alt: 'Kazlara çarp', kaz: 1 },
   { id: 'dev', ad: 'Dev inek!', alt: 'Ezer geçer', size: 1.75, heavy: 1 },
   { id: 'mini', ad: 'Minik inek!', alt: 'Top gibi seker', size: .6, rest: .2 },
-  { id: 'saman', ad: 'Saman yağmuru!', alt: 'Bol bol gaz', hay: 1 },
-  { id: 'fasulye', ad: 'Fasulye yedi!', alt: 'Gaz kendi doluyor', refill: 75 },
+  { id: 'simit', ad: 'Simit yağmuru!', alt: 'Bol bol gaz', hay: 1 },
+  { id: 'cay', ad: 'Beş çay içti!', alt: 'Gaz kendi doluyor', refill: 75 },
   { id: 'lastik', ad: 'Lastik tarla!', alt: 'Yer zıplatıyor', rest: .3, skid: 1 },
   { id: 'altin', ad: 'Altın hasat!', alt: 'Paralar iki kat', coin: 2 },
   { id: 'tramp', ad: 'Trambolin tarlası!', alt: '', only: 'trambolin' },
   { id: 'trafik', ad: 'Traktör konvoyu!', alt: '', only: 'traktor' },
-  { id: 'ufo', ad: 'Uzaylılar geldi!', alt: '', ufo: 1 }
-], bag = Bag(SURPRIZ);
+  { id: 'ari', ad: 'Arılar kızdı!', alt: 'Kaç kaç kaç!', ari: 1 },
+  { id: 'ufo', ad: 'Uzaylılar geldi!', alt: '', ufo: 1, need: 'ufo' }
+]; let bag = null;
 
 /* ---------- a new run ---------- */
 function newRun(idle) {
-  const s = HAYVAN[idle ? pick(['inek', 'inek', 'koyun']) : Mine.ball] || HAYVAN.inek, id = Object.keys(HAYVAN).find((k) => HAYVAN[k] === s), U = idle ? { atis: 3, gaz: 3, yay: 3, kask: 2, sans: 3 } : { atis: lvl('atis'), gaz: lvl('gaz'), yay: lvl('yay'), kask: lvl('kask'), sans: lvl('sans') };
-  const r = idle ? SURPRIZ[0] : Mine.runs ? bag(R && R.force) : SURPRIZ[0], size = (s.big || 1) * (r.size || 1);
+  const s = HAYVAN[idle ? pick(['inek', 'inek', 'koyun', 'kedi']) : Mine.ball] || HAYVAN.inek, id = Object.keys(HAYVAN).find((k) => HAYVAN[k] === s), U = idle ? { atis: 3, gaz: 3, yay: 3, kask: 2, sans: 3 } : { atis: lvl('atis'), gaz: lvl('gaz'), yay: lvl('yay'), kask: lvl('kask'), sans: lvl('sans') };
+  const r = idle ? SURPRIZ[0] : Mine.runs ? (bag ||= Bag(SURPRIZ.filter((q) => !q.need || has(q.need))))(R && R.force) : SURPRIZ[0], size = (s.big || 1) * (r.size || 1);
   FX.length = WORDS.length = 0; Banner.t = 999; tint = '';
   R = { idle, r, U, st: 'nisan', t: 0, pull: 0, needle: 0, coins: 0, picks: 0, best: idle ? 1e9 : Mine.best, perfects: 0, combo: 0, maxCombo: 0, gases: 0, top: 0, hits: 0, passed: [], fresh: [], nextG: 820, nextA: 560, tank: Math.max(1, 3 + U.gaz + s.gas), force: null, still: 0, rec: false, warp: 0, end: 0 };
   R.gas = R.tank; const all = (U.atis + U.gaz + U.yay + U.kask + U.sans) / 30; R.lung = 1200 + 1600 * all; R.pace = 10.5 + 19.5 * all; // seconds of breath and the speed it can keep up
@@ -41,22 +42,23 @@ const metre = () => Math.max(0, Math.floor(C.x / MT));
 
 /* ---------- what stands on the way ---------- */
 const YER = { // width, height, how likely, from metre
-  trambolin: [150, 56, 3, 0], traktor: [160, 92, 2.2, 60], ciftci: [100, 120, 2.2, 30], saman: [120, 74, 2.4, 0], gubre: [104, 56, 1.4, 40], kumes: [126, 100, 1.7, 70], suru: [230, 60, 1.7, 100], camur: [185, 8, 2.4, 90]
+  trambolin: [150, 56, 3, 0], traktor: [160, 92, 2.2, 60], ciftci: [100, 120, 2.2, 30], saman: [120, 74, 2.4, 0], yastik: [118, 60, 1.6, 40], yuva: [128, 78, 1.6, 70], gubre: [104, 56, 1.2, 160], kumes: [126, 100, 1.4, 160], suru: [230, 60, 1.7, 100], camur: [185, 8, 2.4, 90]
 };
 function spawn() {
   const far = C.x + 1700 / cam.z, m = R.nextG / MT, L = R.U.sans;
   while (R.nextG < far) {
-    const kinds = Object.keys(YER).filter((k) => R.nextG / MT >= YER[k][3]), w = kinds.map((k) => YER[k][2] * (k === 'camur' ? 1.25 - L * .13 : 1)), only = R.r.only; let q = Math.random() * w.reduce((a, b) => a + b, 0), k = kinds[0]; for (let i = 0; i < kinds.length; i++) if ((q -= w[i]) < 0) { k = kinds[i]; break; } if (only && Math.random() < .7) k = only; if (!R.idle && Mine.runs < 2 && R.nextG < 4200) k = pick(['trambolin', 'ciftci', 'saman', 'trambolin', 'traktor', 'suru']);
+    const kinds = Object.keys(YER).filter((k) => ready(k) && R.nextG / MT >= YER[k][3]), w = kinds.map((k) => YER[k][2] * (k === 'camur' ? 1.25 - L * .13 : 1)), only = R.r.only; let q = Math.random() * w.reduce((a, b) => a + b, 0), k = kinds[0]; for (let i = 0; i < kinds.length; i++) if ((q -= w[i]) < 0) { k = kinds[i]; break; } if (only && Math.random() < .7) k = only; if (!R.idle && Mine.runs < 2 && R.nextG < 4200) k = pick(['trambolin', 'ciftci', 'saman', 'trambolin', 'traktor', 'suru']);
     if (kids.some((d) => Math.abs(d.x - R.nextG) < 190)) { R.nextG += 210; continue; }
     const o = { k, x: R.nextG, w: YER[k][0], h: YER[k][1], t: 0, done: 0, a: 0, v: 0, vx: k === 'traktor' ? 1.6 : 0, y: 0, vy: 0, s: rnd(0, 9) }; if (k === 'suru') o.sheep = [-72, 0, 72].map((x) => ({ x, y: 0, v: 0, a: 0 })); obs.push(o);
     R.nextG += rnd(330, 640) * (1 + m / 9000) * (only ? .75 : 1) * (1 - L * .035);
   }
   while (R.nextA < far) {
     const x = R.nextA, mm = x / MT, L2 = L * .03, q = Math.random(), low = -rnd(170, 430); R.nextA += rnd(260, 470);
-    if (q < .36 + L2) coins(x, low - rnd(0, 400)); else if (q < .5 + L2) air.push({ k: 'balya', x, y: low, r: 30, t: 0, a: 0 }); else if (q < .54 + L2) air.push({ k: 'fasulye', x, y: low - 120, r: 32, t: 0 }); else if (q < .74) geese(x, low - rnd(40, 400)); else if (q < .81) air.push({ k: 'balon', x, y: low - 60, r: 46, t: 0 }); else if (q < .835 + L2 && mm > 60) air.push({ k: 'roket', x, y: low - rnd(0, 250), r: 38, t: 0 }); else if (mm > 150 && q < .95) air.push({ k: 'ucak', x: x + 300, y: -rnd(800, 1350), r: 66, t: 0, vx: 3 });
-    if (R.r.kaz && Math.random() < .7) geese(x + 120, -rnd(150, 520)); if (R.r.hay && Math.random() < .9) air.push({ k: 'balya', x: x + 60, y: -rnd(300, 900), r: 30, t: 0, a: 0, fall: rnd(.5, 1.4) });
-    if (Math.random() < (R.r.ufo ? .22 : .04) && mm > (R.r.ufo ? 40 : 300)) air.push({ k: 'ufo', x: x + 200, y: R.r.ufo ? -rnd(300, 620) : -rnd(1000, 1500), r: 70, t: 0 });
-    const h = -rnd(720, 1750), z = Math.random(); if (z < .3) coins(x, h); else if (z < .4) geese(x, h); else if (z < .48) air.push({ k: 'balya', x, y: h, r: 30, t: 0, a: 0 }); else if (z < .53) air.push({ k: 'uydu', x, y: h - 200, r: 46, t: 0, a: 0 }); else if (z < .57 && mm > 100) air.push({ k: 'ucak', x, y: h, r: 66, t: 0, vx: 3 });
+    const add = (k, y, r, more) => ready(k) && air.push({ k, x, y, r, t: 0, a: 0, ...more });
+    if (q < .36 + L2) coins(x, low - rnd(0, 400)); else if (q < .49 + L2) add('simit', low, 32); else if (q < .53 + L2) add(Math.random() < .5 && ready('fasulye') ? 'fasulye' : 'cay', low - 120, 34); else if (q < .71) geese(x, low - rnd(40, 400)); else if (q < .78 && mm > 40) add('ari', low - rnd(0, 160), 34, { vx: 1.5 }); else if (q < .8 + L2 && mm > 60) add('roket', low - rnd(0, 250), 40); else if (q < .88) add('balon', low - 60, 46); else if (mm > 150 && q < .96) add('ucak', -rnd(800, 1350), 66, { x: x + 300, vx: 3 });
+    if (R.r.kaz && Math.random() < .7) geese(x + 120, -rnd(150, 520)); if (R.r.hay && Math.random() < .9) add('simit', -rnd(300, 900), 32, { x: x + 60, fall: rnd(.5, 1.4) }); if (R.r.ari && Math.random() < .8) add('ari', -rnd(120, 520), 34, { x: x + 90, vx: 1.5 });
+    if (Math.random() < (R.r.ufo ? .22 : .04) && mm > (R.r.ufo ? 40 : 300)) add('ufo', R.r.ufo ? -rnd(300, 620) : -rnd(1000, 1500), 70, { x: x + 200 });
+    const h = -rnd(720, 1750), z = Math.random(); if (z < .3) coins(x, h); else if (z < .4) geese(x, h); else if (z < .48) add('simit', h, 32); else if (z < .53) add('uydu', h - 200, 46); else if (z < .57 && mm > 100) add('ucak', h, 66, { vx: 3 }); else if (z < .6) add('ari', h, 34, { vx: 1.5 });
   }
   const back = cam.x - 260; if (obs.length && obs[0].x < back) obs.shift(); for (let i = air.length; i--;) if (air[i].x < back || air[i].gone) { air[i] = air[air.length - 1]; air.pop(); }
 }
@@ -65,7 +67,7 @@ function geese(x, y) { const n = 3 + ((Math.random() * 3) | 0); for (let i = 0; 
 
 /* ---------- sounds of the farm ---------- */
 const Hayvan = {
-  moo(k = 1) { if (Loop.tick - moo < 40) return; moo = Loop.tick; const p = { keci: 2.1, domuz: 1.5, koyun: 1.9, fil: .62, uzay: 1.3 }[C.id] || 1; Snd.tone(135 * p, 205 * p * k, .16, 'sawtooth', .07); Snd.tone(205 * p * k, 118 * p, .55, 'sawtooth', .08, .14); Snd.tone(103 * p, 60 * p, .5, 'triangle', .1, .16); },
+  moo(k = 1) { if (Loop.tick - moo < 40) return; moo = Loop.tick; const p = C.s.tone; if (C.id === 'ordek') { Snd.tone(900, 1250, .07, 'square', .06); Snd.tone(1250, 700, .16, 'square', .06, .08); return; } Snd.tone(135 * p, 205 * p * k, .16, 'sawtooth', .07); Snd.tone(205 * p * k, 118 * p, .55, 'sawtooth', .08, .14); Snd.tone(103 * p, 60 * p, .5, 'triangle', .1, .16); },
   gas(big) { const n = big ? 9 : 5; for (let i = 0; i < n; i++) Snd.tone(rnd(88, 130) - i * 3, rnd(52, 70), .07, 'sawtooth', .13 - i * .006, i * .042); Snd.noise(big ? .5 : .26, .16, 500, 170, 'lowpass', 2); },
   perfect(n) { Ses.combo(Math.min(n, 16)); Snd.boing(); },
   gak() { Snd.tone(520, 330, .09, 'sawtooth', .07); Snd.tone(480, 260, .13, 'sawtooth', .07, .1); }, mee() { for (let i = 0; i < 5; i++) Snd.tone(430 - i * 8, 390, .05, 'sawtooth', .05, i * .06); }, gidak() { for (const [f, a] of [[620, 0], [660, .09], [610, .18], [980, .28]]) Snd.tone(f, f * .8, .07, 'square', .05, a); }, korna() { Snd.tone(330, 325, .16, 'square', .06); Snd.tone(415, 410, .16, 'square', .05); Snd.tone(330, 325, .3, 'square', .06, .2); Snd.tone(415, 410, .3, 'square', .05, .2); }
@@ -112,6 +114,8 @@ function fly(b) {
   if (C.ride) return rideStep();
   const T = C.ground ? 0 : landIn(), below = !C.ground && C.vy > 0 && T < 30 && !overThing(T);
   C.cue = below ? T : 99;
+  // hammering gives the animal a cramp: for a moment nothing works
+  if (C.numb) { C.numb--; b = { d: b.d, hit: 0, up: 0 }; } if (b.hit) { C.quick = R.t - (C.pt || -99) < 15 ? C.quick + 1 : 0; C.pt = R.t; if (C.quick > 2) { C.quick = 0; C.numb = 34; b = { d: b.d, hit: 0, up: 0 }; Snd.tone(300, 120, .3, 'sawtooth', .07); face(1, 34); say('KRAMP GİRDİ!', C.x + 120, C.y - 40, 26, '#ff9d3c', 34); } }
   if (b.hit) { // near the ground a press is for the bounce, everywhere else it is gas
     if (below && T <= windowT() && C.last > 16) { C.armed = 1; } else if (below && T < 21) C.late = 1; else if (!below || C.vy < 0) boost(); C.last = 0;
   }
@@ -152,8 +156,10 @@ const HIT = {
   traktor(o, v) { toss(clamp(v * .7, 11, 17), 4.2 + R.U.yay * .2, .1); o.vx = 9; o.v = 7; Hayvan.korna(); Snd.punch(); jolt(o, o.x, -190, pick(['GAZLA!', 'DÜÜÜT!', 'TRAKTÖÖÖR!']), '#ff7a5c', 38); bits(sx(o.x), sy(-90), 9, ['#e2331f', '#444', '#ffc12e'], 8); },
   ciftci(o, v) { toss(clamp(v * .92, 13 + R.U.yay * .5, 24), 1.8, -.12); o.v = 12; o.vy = -6; o.vx = 3; o.fly = 1; Snd.boing(); Snd.bonk(); face(2, 40); jolt(o, o.x, -200, pick(['GÖBEK ATTI!', 'BENİM İNEĞİM!', 'DUR KIZ!', 'AMCAAA!']), '#ffd23e', 34); },
   saman(o, v) { toss(clamp(v * .75, 10, 15), .4, .14); gasUp(2); Snd.noise(.25, .3, 2600, 900, 'bandpass', .8); Snd.grab(); face(2, 40); quake(4); bits(sx(o.x), sy(-60), 26, ['#ffd676', '#dba23a', '#a86f1c'], 9, .2, 8, 60); shout('+2 GAZ', C.y, 32, '#c8f05a', 46); o.v = 9; },
-  gubre(o, v) { toss(clamp(v * .8, 12, 18), 1, .16); gasUp(9); C.flies = 420; Snd.splat(); Hayvan.gas(1); jolt(o, o.x, -150, pick(['IYYY!', 'GÜBREEE!', 'TAZE GÜBRE!']), '#c8f05a', 38); bits(sx(o.x), sy(-40), 20, ['#6b4020', '#8a552c', '#4c2c12'], 10, .3, 11, 50); puff(sx(o.x), sy(-40), 9, 'rgba(160,190,60,.7)', 4); C.dirt = 1; },
-  kumes(o, v) { toss(clamp(v * .72, 11, 16), .6, .1); Snd.slam(); Hayvan.gidak(); R.coins += 2; jolt(o, o.x, -180, pick(['GIT GIT GIDAK!', 'TAVUKLAAAR!']), '#fff3e0', 32); bits(sx(o.x), sy(-70), 24, ['#fff', '#fff3e0', '#c0392b', '#b8632c'], 11, .13, 9, 90); o.hens = [0, 1, 2, 3].map(() => ({ x: o.x, y: -60, vx: rnd(-6, 11), vy: rnd(-14, -7), a: 0 })); },
+  yastik(o, v) { toss(clamp(v * .95, 14, 21), 1.6, .16); gasUp(9); o.v = 13; Hayvan.gas(1); face(2, 50); jolt(o, o.x, -150, pick(['PIRRRT!', 'PARDON!', 'KİM YAPTI?!']), '#ff8ac0', 42); puff(sx(o.x + 50), sy(-30), 12, 'rgba(190,214,90,.75)', 5); },
+  gubre(o, v) { toss(clamp(v * .8, 12, 18), 1, .16); gasUp(9); C.flies = 420; Snd.splat(); jolt(o, o.x, -150, pick(['IYYY!', 'GÜBREEE!', 'TAZE GÜBRE!']), '#c8f05a', 38); bits(sx(o.x), sy(-40), 20, ['#6b4020', '#8a552c', '#4c2c12'], 10, .3, 11, 50); C.dirt = 1; },
+  yuva(o, v) { toss(clamp(v * .78, 12, 17), .8, .1); Hayvan.gak(); Snd.slam(); R.coins += 2; o.v = 8; face(1, 40); jolt(o, o.x, -170, pick(['GAK GAK GAK!', 'EVİMİZ!', 'YUMURTALAR!']), '#fff3e0', 34); bits(sx(o.x), sy(-60), 20, ['#b98a5a', '#7c5633', '#e9d2b4'], 10, .2, 9, 70); o.hens = [0, 1, 2].map((i) => ({ x: o.x, y: -60, vx: 4 + i * 3.5, vy: -11 + i * 2.5, up: 1 })); },
+  kumes(o, v) { toss(clamp(v * .72, 11, 16), .6, .1); Snd.slam(); Hayvan.gidak(); R.coins += 2; jolt(o, o.x, -180, pick(['GIT GIT GIDAK!', 'TAVUKLAAAR!']), '#fff3e0', 32); bits(sx(o.x), sy(-70), 24, ['#fff', '#fff3e0', '#c0392b', '#b8632c'], 11, .13, 9, 90); },
   suru(o, v) { toss(clamp(v * .85, 12, 20), 1, .2); Hayvan.mee(); Snd.boing(); face(2, 40); jolt(o, o.x, -140, pick(['MEEE!', 'PAMUK GİBİ!']), '#fff7ea', 36); for (const s of o.sheep) { s.v = rnd(-12, -6); s.va = rnd(-.2, .2); } bits(sx(o.x), sy(-40), 14, ['#fff', '#fff4e2'], 7, .05, 9, 80); },
   camur(o, v) { C.dirt = 1; Snd.splat(); bits(sx(o.x), sy(-6), 26, ['#5a3518', '#7a5029', '#3b210d'], 11, .32, 10, 48); if (C.s.heavy || R.r.heavy) { shout('ÇAMUR MU?', C.y, 28); C.ground = false; C.y = -C.R; toss(clamp(v * .7, 9, 14), 0); return; } R.combo = 0; C.vx *= .5 + R.U.kask * .06; face(3, 60); freeze(3); quake(7); shout(pick(['ÇAMUUUR!', 'VICIK!', 'IYY!']), C.y, 34, '#d79a5e', 46); C.armed = C.late = 0; if (!C.ground) { C.vy = -Math.min(7, v * .4); C.y = -C.R - 2; } }
 };
@@ -163,8 +169,9 @@ function hitAir() {
     if (o.gone || (o.k === 'ufo' && R.t < (R.ufoT || 0))) continue; const dx = o.x - C.x, dy = o.y - C.y, q = hyp(dx, dy); if (o.k === 'para' && q < pull + C.R && q > 1) { o.x -= dx / q * 14; o.y -= dy / q * 14; } if (q > o.r + C.R) continue; o.k !== 'ucak' && o.k !== 'ufo' && (o.gone = 1); if (o.hit) continue; o.hit = 1; const X = sx(o.x), Y = sy(o.y);
     switch (o.k) {
       case 'para': R.picks++; R.coins += .5 * (R.r.coin || 1); Snd.tone(990 + (R.picks % 8) * 60, 1300, .06, 'square', .035); sparks(X, Y, 3, '#ffd23e', 4); break;
-      case 'balya': gasUp(1); Snd.grab(); Snd.tone(300, 520, .12, 'triangle', .12); bits(X, Y, 9, ['#ffd676', '#dba23a'], 6, .2, 6, 40); say('+1 GAZ', o.x, o.y - 20, 22, '#c8f05a', 32); break;
-      case 'fasulye': gasUp(9); C.vx += 5; C.vy = Math.min(C.vy, 0) - 9; C.fire = 60; Hayvan.gas(1); face(1, 50); quake(9); slow(16, .4); puff(sx(C.x - 40), sy(C.y), 14, 'rgba(178,214,74,.8)', 5); shout('FASULYE GÜCÜ!', C.y, 36, '#c8f05a', 60); break;
+      case 'simit': gasUp(1); Snd.grab(); Snd.tone(300, 520, .12, 'triangle', .12); bits(X, Y, 9, ['#ffd676', '#c4803a', '#fff0c8'], 6, .2, 6, 40); say('+1 GAZ', o.x, o.y - 20, 22, '#c8f05a', 32); break;
+      case 'ari': C.vx += 4.5; C.vy = Math.min(C.vy, 0) - 7.5; C.va += .16; C.fire = 24; face(1, 60); Snd.tone(240, 1100, .28, 'sawtooth', .07); Snd.bonk(); freeze(3); quake(8); shout(pick(['AAAH, POPOM!', 'SOKTU!', 'VIZZZT!']), C.y, 34, '#ffd23e', 50); break;
+      case 'cay': case 'fasulye': gasUp(9); C.vx += 5; C.vy = Math.min(C.vy, 0) - 9; C.fire = 60; Hayvan.gas(1); face(1, 50); quake(9); slow(16, .4); puff(sx(C.x - 40), sy(C.y), 14, 'rgba(178,214,74,.8)', 5); shout(o.k === 'cay' ? 'ÇAY GÜCÜ!' : 'FASULYE GÜCÜ!', C.y, 36, '#c8f05a', 60); break;
       case 'kaz': C.vy = Math.min(C.vy * .3, 0) - 5.4; C.vx += .8; Hayvan.gak(); Snd.bonk(); freeze(2); quake(5); bits(X, Y, 10, ['#fff', '#f4f1ec', '#ff9d2e'], 7, .08, 7, 60); C.va += .06; count('kaz'); R.kaz = (R.kaz || 0) + 1; if (R.t - (R.kazT || -99) > 22 || R.kaz % 5 === 0) { R.kazT = R.t; say(R.kaz % 5 ? pick(['GAK!', 'VAK!', 'PARDON!']) : 'KAZ AVCISI!', C.x + 130, C.y - 20, R.kaz % 5 ? 26 : 36, '#fff3e0', 34); } break;
       case 'uydu': C.vy = Math.min(C.vy, 0) - 7; C.vx += 1.5; R.coins += 3; C.va += .1; Snd.rim(); Snd.slam(); freeze(4); quake(10); bits(X, Y, 18, ['#8a929e', '#2f78e0', '#ffd23e', '#fff'], 10, .14, 9, 80); face(3, 50); shout('UYDU GİTTİ! +3', C.y, 32, '#7fe3ff', 50); break;
       case 'balon': C.ride = 75; C.rideK = 'balon'; Snd.tone(300, 700, .3, 'sine', .15); face(2, 90); shout('UÇUYORUM!', C.y, 32, '#7fe3ff', 60); break;
@@ -197,7 +204,7 @@ function milestones() {
     else { R.coins += 1; say(low ? 'ÇAT!' : pick(['VUUU!', 'HOP!', 'YİNE Mİ?']), p.x, -170, 28); Snd.bonk(); }
   }
   if (R.flag && !R.rec && C.x > R.flag) { R.rec = true; Snd.fanfare(); Snd.cheer(); word('YENİ REKOR!', W / 2, 120, 50, '#ffd23e', 90); C.fire = 120; bits(W / 2, 120, 30, ['#ffd23e', '#fff'], 11, .17, 9, 90); }
-  if (!R.idle && !R.moon && C.x > MOON * MT) { R.moon = 1; if (!Mine.ay) { R.st = 'ay'; R.t = 0; C.ride = 0; C.host = null; Snd.tone(150, 1600, 2.4, 'sine', .2); say('BU DA NE?!', C.x, C.y - 80, 44, '#a6ff7a', 90); } else { R.coins += 40; word('AYA SELAM! +40', W / 2, 150, 40, '#a6ff7a', 90); } }
+  if (!R.idle && !R.moon && C.x > MOON * MT) { R.moon = 1; if (!has('ufo') || !has('ay')) { const first = !Mine.balls.includes('uzay'); if (first) Mine.balls.push('uzay'); R.coins += first ? 150 : 40; Mine.write(); Snd.fanfare(); Snd.cheer(1.3); word(first ? 'EFSANE! UZAYLI İNEK SENİN!' : 'EFSANE! +40', W / 2, 150, 44, '#a6ff7a', 130); bits(W / 2, 130, 40, ['#a6ff7a', '#ffd23e', '#fff'], 12, .17, 9, 100); } else if (!Mine.ay) { R.st = 'ay'; R.t = 0; C.ride = 0; C.host = null; Snd.tone(150, 1600, 2.4, 'sine', .2); say('BU DA NE?!', C.x, C.y - 80, 44, '#a6ff7a', 90); } else { R.coins += 40; word('AYA SELAM! +40', W / 2, 150, 40, '#a6ff7a', 90); } }
 }
 /* first time past 4000 m: the flying saucer takes the cow to the cheese moon */
 function toMoon() {
@@ -224,8 +231,8 @@ function camera() {
   const y = GY + C.y * cam.z, off = Math.max(0, (C.vy < 0 ? 175 : 205) - y); cam.off = mix(cam.off, off, .16); if (GY + C.y * cam.z + cam.off < 60) cam.off = 60 - GY - C.y * cam.z;
 }
 function things() {
-  for (const o of obs) { if (o.vx) { o.x += o.vx; if (o.done && !o.fly) o.vx = Math.max(0, o.vx * .985); } if (o.done) o.t++; o.v += -o.a * .25; o.v *= .86; o.a += o.v; if (o.fly) { o.vy += .32; o.y += o.vy; o.rot = (o.rot || 0) + .09; if (o.y > 0) { o.y = 0; o.vy *= -.4; o.vx *= .5; if (Math.abs(o.vy) < 1) { o.fly = 0; o.vx = 0; o.down = 1; } } } if (o.sheep) for (const s of o.sheep) { if (o.done) { s.v += .4; s.y += s.v; s.a += s.va || 0; if (s.y > 0) { s.y = 0; s.v = o.t < 200 ? -rnd(3, 7) : 0; s.a = 0; s.va = 0; } } } if (o.hens) for (const q of o.hens) { q.vy += .3; q.x += q.vx; q.y += q.vy; if (q.y > -12) { q.y = -12; q.vy = -rnd(3, 6); q.vx = sgn(q.vx) * rnd(3, 5); } } }
-  for (const o of air) { o.t++; if (o.k === 'kaz' && !o.hit) o.x += o.vx; if (o.k === 'ucak' && C.host !== o) { o.x += o.vx; if (o.out) o.y -= 2; } if (o.fall) { o.y += o.fall; if (o.y > -26) { o.y = -26; o.fall = 0; } } }
+  for (const o of obs) { if (o.vx) { o.x += o.vx; if (o.done && !o.fly) o.vx = Math.max(0, o.vx * .985); } if (o.done) o.t++; o.v += -o.a * .25; o.v *= .86; o.a += o.v; if (o.fly) { o.vy += .32; o.y += o.vy; o.rot = (o.rot || 0) + .09; if (o.y > 0) { o.y = 0; o.vy *= -.4; o.vx *= .5; if (Math.abs(o.vy) < 1) { o.fly = 0; o.vx = 0; o.down = 1; } } } if (o.sheep) for (const s of o.sheep) { if (o.done) { s.v += .4; s.y += s.v; s.a += s.va || 0; if (s.y > 0) { s.y = 0; s.v = o.t < 200 ? -rnd(3, 7) : 0; s.a = 0; s.va = 0; } } } if (o.hens) for (const q of o.hens) { q.vy -= .12; q.x += q.vx; q.y += q.vy; } }
+  for (const o of air) { o.t++; if ((o.k === 'kaz' || o.k === 'ari') && !o.hit) o.x += o.vx; if (o.k === 'ucak' && C.host !== o) { o.x += o.vx; if (o.out) o.y -= 2; } if (o.fall) { o.y += o.fall; if (o.y > -26) { o.y = -26; o.fall = 0; } } }
 }
 /* the kids are drawn with the shared wobbly player on a small stage of their own */
 function kidStep() {
@@ -234,31 +241,29 @@ function kidStep() {
 robot = (p, was) => { if (!R || p) return 0; if (R.st === 'nisan') return R.t < 40 ? 0 : R.pull < 5 || Math.abs(R.needle) > .15 ? 1 : 0; if (R.st !== 'ucus' || was) return 0; if (C.cue < windowT() - 3 && C.last > 16) return Math.random() < .5; if (C.ground) return C.vx < 2 && R.gas > 0; return R.gas > 0 && C.vy > 3 && C.cue > 40 && Math.random() < .025; };
 
 /* ---------- drawing ---------- */
-let tint = '';
+let tint = ''; const Sky = { pic: null, top: 0 };
 function draw(c) {
-  if (!R) return; if (R.scene) return drawMoon(c); const o = cam.off, z = cam.z, s = scale, S = sky(), up = clamp(o * .62, 0, SKYH - H);
-  if (bgCv.width > 2) bgCv.width = bgCv.height = 2; // the sky below covers the whole stage, so the engine's own backdrop is not needed
+  if (!R) return; if (R.t % 30 === 0 && (R.idle || R.st === 'nisan')) { const q = tiles[(R.t / 30) % tiles.length]; q.far(); q.mid(); q.field(); } // the later parts of the way are painted before they are needed
+  if (R.scene) return drawMoon(c); const o = cam.off, z = cam.z, s = scale, S = sky(), up = clamp(o * .62, 0, SKYH - H);
   const T = c.getTransform(), mx = Math.round(24 * s), X = Math.round(T.e), Y = Math.round(T.f); c.setTransform(1, 0, 0, 1, X, Y); c.imageSmoothingEnabled = false; // whole pixels: much quicker
-  { const h = Math.min(cv.height + 2 * mx, S.height), top = clamp(Math.round((SKYH - H - up) * s) - mx, 0, S.height - h); c.drawImage(S, 0, top, S.width, h, -mx, -mx, S.width, h); }
-  // clouds
-  for (let i = has('a-koy') ? 3 : 0; i < 6; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = 60 + (i * 97) % 200 - (i > 2 ? 420 : 0) + o * .5; if (y > -80 && y < GY - 90) c.drawImage(cloud()[i % 2], x, y, 200, 80); }
-  const gy = GY + o, n = temaAt(cam.x + 480 / z); if (n || !has('a-koy')) layer(c, 'far', .12, 330 + o * .55, 150, gy, n); layer(c, 'mid', .34, 296 + o * .8, 190, gy, n); c.setTransform(T); if (gy < H + 8) field(c, gy); c.imageSmoothingEnabled = true;
+  // the sky is the backdrop: its part of the tall picture is only copied again when the camera has really moved up or down
+  { const top = Math.round((SKYH - H - up) * s); if (Sky.pic !== S || Math.abs(top - Sky.top) > 1 && (Loop.tick % 2 || Math.abs(top - Sky.top) > 60)) { Sky.pic = S; Sky.top = top; const b = bgCv.getContext('2d', { alpha: false }); b.setTransform(1, 0, 0, 1, 0, 0); b.imageSmoothingEnabled = false; b.drawImage(S, mx, top, bgCv.width, bgCv.height, 0, 0, bgCv.width, bgCv.height); } }
+  if (has('bulut')) for (let i = 0; i < 4; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = -60 - (i * 97) % 300 + o * .5; if (y > -100 && y < GY - 160) c.drawImage(P.bulut(), x, y, 210, 100); }
+  const gy = GY + o, n = temaAt(cam.x + 480 / z); if (n) layer(c, 'far', .12, 262 + o * .55, gy, n); layer(c, 'mid', .34, 304 + o * .8, gy, n); c.setTransform(T); if (gy < H + 8) field(c, gy); c.imageSmoothingEnabled = true;
   c.save(); c.translate(0, gy); c.scale(z, z); c.translate(-cam.x, 0); const L = cam.x - 200, Rr = cam.x + W / z + 200, low = gy < H + 260;
   if (low) { if (L < 300) drawCatapult(c); for (const q of obs) if (q.x > L && q.x < Rr) drawThing(c, q); if (R.flag && R.flag > L && R.flag < Rr) flag(c, R.flag, 'REKOR', '#ffd23e'); for (const p of kids) if (p.x > L - 200 && p.x < Rr) drawKid(c, p); }
   for (const q of air) if (q.x > L && q.x < Rr) drawAir(c, q);
   if (!R.scene) { if (low) softShadow(c, C.x, 3, 46 * C.size * clamp(1 + C.y / 900, .3, 1), 8, .34); cue(c); drawCow(c, C.x, C.y); }
   c.restore(); if (R.st === 'ay' && R.t > 6) beam(c); drawFx(c); if (!R.idle) hud(c); Banner.draw(c, 118);
 }
-function layer(c, k, f, y, h, gy, n) { if (y > H) return; const p = tiles[n][k](), w = p.width - 1, x = -(Math.round(cam.x * f * scale) % w + w) % w, Y = Math.round(y * scale); for (let i = x - (x > -24 * scale ? w : 0); i < cv.width + 24; i += w) c.drawImage(p, i, Y); const b = Y + p.height - 1, e = Math.min(cv.height + 30, Math.round(gy * scale) + 2); if (b < e) { c.fillStyle = TEMA[n][k]; c.fillRect(-30, b, cv.width + 60, e - b); } }
+function layer(c, k, f, y, gy, n) { if (y > H) return; const p = tiles[n][k](), w = p.width - 1, x = -(Math.round(cam.x * f * scale) % w + w) % w, Y = Math.round(y * scale); for (let i = x - (x > -24 * scale ? w : 0); i < cv.width + 24; i += w) c.drawImage(p, i, Y); const b = Y + p.height - 1, e = Math.min(cv.height + 30, Math.round(gy * scale) + 2); if (b < e) { c.fillStyle = shade(TEMA[n].hill, -.75); c.fillRect(-30, b, cv.width + 60, e - b); } }
 function field(c, gy) { const w = 640 * cam.z, h = Math.max(H - gy + 6, 200 * cam.z); let k = Math.floor(cam.x / 640); for (let x = (k * 640 - cam.x) * cam.z; x < W + 24; x += w, k++) c.drawImage(tiles[temaAt((k + .5) * 640)].field(), x, gy - 5 * cam.z, w + 1.2, h); }
 /* the real catapult is two pictures: a frame and an arm that turns round a pin. PIN = the pin on the field, KK = size */
 const KK = .48, PIN = [-20, -58], ARMPIN = [425.6, 168.2], SPOON = [57.7, 22.9];
 const armTurn = () => { const p = R.st === 'nisan' ? R.arm || 0 : 1; return R.st === 'nisan' ? mix(.02, -.3, p) + (R.pull ? Math.sin(R.t) * .012 : 0) : mix(-.3, 1.28, clamp(R.swing / 6, 0, 1)) + (R.swing > 6 ? Math.sin(R.swing * .5) * .25 * Math.exp(-R.swing * .08) : 0); };
 const spoon = (a) => { const x = (SPOON[0] - ARMPIN[0]) * KK, y = (SPOON[1] - ARMPIN[1]) * KK, C1 = Math.cos(a), S1 = Math.sin(a); return [PIN[0] + x * C1 - y * S1, PIN[1] + x * S1 + y * C1]; };
 function drawCatapult(c) {
-  if (has('mancinik') && has('mancinik-kol')) { softShadow(c, -70, 3, 120, 9, .4); c.save(); c.translate(PIN[0], PIN[1]); c.rotate(armTurn()); c.drawImage(P.kol2(), -ARMPIN[0] * KK, -ARMPIN[1] * KK, 471 * KK, 198 * KK); c.restore(); c.drawImage(P.man2(), PIN[0] - 339 * KK, PIN[1] - 257.4 * KK, 477 * KK, 387 * KK); return; }
-  const p = R.st === 'nisan' ? (R.arm || 0) : 0, a = R.st === 'nisan' ? mix(-.32, -.62, p) + (R.pull ? Math.sin(R.t) * .012 : 0) : mix(-.62, 1.15, clamp(R.swing / 6, 0, 1)) + (R.swing > 6 ? Math.sin(R.swing * .5) * .3 * Math.exp(-R.swing * .08) : 0);
-  c.save(); c.translate(0, -104); c.rotate(a); c.drawImage(P.kol(), -118, -26, 176, 50); c.restore(); c.drawImage(P.mancinik(), -96, -124, 190, 130);
+  softShadow(c, -70, 3, 120, 9, .4); c.save(); c.translate(PIN[0], PIN[1]); c.rotate(armTurn()); c.drawImage(P.kol(), -ARMPIN[0] * KK, -ARMPIN[1] * KK, 471 * KK, 198 * KK); c.restore(); c.drawImage(P.mancinik(), PIN[0] - 339 * KK, PIN[1] - 257.4 * KK, 477 * KK, 387 * KK);
 }
 /* gauge above the catapult while aiming */
 const gauge = cache(() => stamp(250, 140, (c) => { const col = ['#e02a2a', '#ff7a2b', '#ffd23e', '#4cd964', '#ffd23e', '#ff7a2b', '#e02a2a'], at = [-1, -.72, -.42, -.17, .17, .42, .72, 1]; c.lineWidth = 34; c.strokeStyle = '#1b0d06'; c.beginPath(); c.arc(125, 125, 95, PI + .24, TAU - .24); c.stroke(); c.lineWidth = 25; col.forEach((q, i) => { c.strokeStyle = q; c.beginPath(); c.arc(125, 125, 95, -PI / 2 + at[i] * 1.27, -PI / 2 + at[i + 1] * 1.27 + (i < 6 ? .01 : 0)); c.stroke(); }); }));
@@ -266,20 +271,19 @@ const hint = cache(() => ['BASILI TUT', 'YEŞİLDE BIRAK!'].map((t, i) => textSt
 function drawThing(c, o) {
   const p = P[o.k](), k = o.a * .02, w = p.w, h = p.h;
   if (o.k === 'suru') { for (const s of o.sheep) { softShadow(c, o.x + s.x, 3, 32, 6, .3); put(c, p, o.x + s.x, s.y - 35 + Math.sin(R.t * .1 + s.x) * 1.5, s.a, s.x > 40 ? -1 : 1); } return; }
-  if (o.k === 'camur') { c.drawImage(p, o.x - w / 2, -14, w, h); return; }
+  if (o.k === 'camur') { c.drawImage(p, o.x - w / 2, -20, w, h); return; }
   if (o.k === 'ciftci' && (o.fly || o.down)) { put(c, p, o.x, o.down ? -40 : o.y - 62, o.down ? 1.5 : o.rot); return; }
   c.save(); c.translate(o.x, o.k === 'traktor' ? Math.sin(R.t * .8) * 1.3 : 0); if (o.k === 'kumes' && o.done) c.rotate(Math.min(.22, o.t * .02)); if (o.k === 'ciftci') c.translate(0, -Math.abs(Math.sin(R.t * .12 + o.s)) * 5); c.scale(1 + k, 1 - k); c.drawImage(p, -w / 2, -h + 4, w, h); c.restore();
   if (o.k === 'traktor' && R.t % 7 === 0) puff(sx(o.x + 44), sy(-116), 1, 'rgba(70,50,45,.5)'); if (o.k === 'gubre') for (let i = 0; i < 3; i++) { const t = R.t * .13 + i * 2.1; c.drawImage(P.sinek(), o.x + Math.cos(t) * 40, -72 + Math.sin(t * 1.7) * 14, 14, 10); }
-  if (o.hens) for (const q of o.hens) hen(c, q.x, q.y, q.vx < 0 ? -1 : 1);
+  if (o.hens) for (const q of o.hens) if (q.y > -1500) put(c, P.kaz(), q.x, q.y, -.35 + Math.sin(R.t * .5) * .1, 1, 1 + Math.sin(R.t * .9) * .15);
 }
-const henPic = stamp0(44, 42, (c) => { gBall(c, 19, 26, 16, '#fff3e0', 13); gBall(c, 33, 13, 9, '#fff3e0'); poly(c, '#ffb02e', 40, 11, 44, 14, 39, 17); c.fillStyle = '#e02a2a'; blob(c, 33, 4, 4, 4); c.fillStyle = '#111'; blob(c, 35, 11, 2, 2.4); line(c, '#ff9d2e', 3, 16, 37, 14, 41); line(c, '#ff9d2e', 3, 23, 37, 24, 41); });
-const hen = (c, x, y, d) => put(c, henPic(), x, y - 8 + Math.sin(R.t * .9) * 2, Math.sin(R.t * .7) * .15, d);
 function drawAir(c, o) {
   if (o.gone) return; const t = o.t; if (o.k === 'para') { const p = P.para(), k = Math.abs(Math.cos(t * .08)) * .8 + .2; c.drawImage(p, o.x - 13 * k, o.y - 13, 26 * k, 26); return; }
-  if (o.k === 'kaz' && has('kaz')) { put(c, P.kaz2(), o.x, o.y + Math.sin(t * .3) * 5, Math.sin(t * .3) * .1, 1, 1 + Math.sin(t * .6) * .12); return; } if (o.k === 'kaz') { const p = P.kaz(), q = P.kanat(), f = Math.sin(t * .35); c.drawImage(p, o.x - 37, o.y - 28 + f * 3, 74, 56); c.save(); c.translate(o.x - 6, o.y + 4 + f * 3); c.scale(1, f); c.drawImage(q, -20, -33, 40, 34); c.restore(); return; }
+  if (o.k === 'kaz') { put(c, P.kaz(), o.x, o.y + Math.sin(t * .3) * 5, Math.sin(t * .3) * .1, 1, 1 + Math.sin(t * .6) * .12); return; }
+  if (o.k === 'ari') { put(c, P.ari(), o.x + Math.sin(t * .21) * 9, o.y + Math.sin(t * .34) * 10, Math.sin(t * .4) * .16, 1, 1 + (t & 2 ? .05 : -.05)); return; }
   if (o.k === 'ufo') { c.save(); c.globalAlpha = .22; c.fillStyle = '#a6ff7a'; c.beginPath(); c.moveTo(o.x - 28, o.y + 20); c.lineTo(o.x + 28, o.y + 20); c.lineTo(o.x + 92, o.y + 190); c.lineTo(o.x - 92, o.y + 190); c.fill(); c.restore(); put(c, P.ufo(), o.x, o.y + Math.sin(t * .07) * 5, Math.sin(t * .05) * .07); return; }
-  const p = P[o.k](); if (o.k === 'ucak') { put(c, p, o.x, o.y); c.save(); c.translate(o.x + 104, o.y + 4); c.scale(1, Math.cos(t * 1.3)); c.fillStyle = 'rgba(255,240,220,.7)'; c.fillRect(-3, -40, 7, 80); c.restore(); return; }
-  put(c, p, o.x, o.y + Math.sin(t * .06) * 5, o.k === 'balya' ? t * .03 : o.k === 'uydu' ? t * .012 : Math.sin(t * .05) * .12);
+  const p = P[o.k](); 
+  put(c, p, o.x, o.y + Math.sin(t * .06) * 5, o.k === 'simit' ? t * .03 : o.k === 'roket' ? -.35 + Math.sin(t * .05) * .1 : o.k === 'uydu' ? t * .012 : Math.sin(t * .05) * .12);
 }
 const flagPics = {}; function flag(c, x, txt, col) { const p = (flagPics[txt + col] ||= stamp0(112, 40, (b) => { b.fillStyle = col; b.beginPath(); b.moveTo(0, 2); b.lineTo(110, 2); b.lineTo(96, 20); b.lineTo(110, 38); b.lineTo(0, 38); b.fill(); text(b, txt, 48, 21, 19, '#fff', 'center', '#3a1a08'); }))(); c.fillStyle = '#e9d2b4'; c.fillRect(x - 3, -172, 6, 172); c.save(); c.translate(x + 3, -170); c.transform(1, Math.sin(Loop.tick * .09) * .05, 0, 1, 0, 0); c.drawImage(p, 0, 0, 112, 40); c.restore(); }
 function drawKid(c, p) { const done = !R.idle && (Mine.gec || []).includes(p.i); flag(c, p.x + 44, p.m + ' m', done ? '#2fa04f' : '#e0451f'); if (!p.k) return; c.save(); c.translate(p.x - 480, -492); p.k.shadow(c, 492); p.k.back(c); p.k.front(c); c.restore(); }
@@ -288,21 +292,16 @@ function cue(c) { const T = C.cue, w = windowT(); if (R.st !== 'ucus' || C.ride 
 
 /* the animal: loose legs, tail, body, head with helmet */
 function drawCow(c, x, y) {
-  const k = skin(C.id), s = C.s, q = C.size, pose = C.rideK === 'roket' && C.ride ? 2 : C.face === 1 || C.face === 3 ? 1 : 0, whole = wholePic(C.id, pose); c.save(); c.translate(x, y); c.rotate(C.a); c.scale(q * (1 - C.sq), q * (1 + C.sq));
-  if (C.ride && C.rideK === 'roket' && !(whole && has('inek-roket') && s.udder)) { put(c, P.roket(), -4, 40, 0, 1.75); }
-  if (whole) { const f = Math.sin(R.t * .5) * clamp(Math.abs(C.vy) * .006, .01, .05), w = whole.w / 1.22, h = whole.h / 1.22; c.transform(1, f, -f * .6, 1, 0, 0); c.drawImage(whole, -w / 2, -h / 2, w, h); if (C.dirt > .02) { c.globalAlpha = Math.min(1, C.dirt * 1.6); c.fillStyle = '#5a3518'; blob(c, -34, 8, 17, 11); blob(c, 6, 24, 21, 10); blob(c, 22, -6, 9, 8); c.globalAlpha = 1; } const H = R.idle ? 2 : R.U.kask; if (H && s.udder && pose < 2) { const [X, Y, z] = HEADTOP[pose]; c.translate(X, Y); c.rotate(z + C.ear * .1); c.drawImage(helm()[H], -31, -24, 62, 38); } }
-  else {
-    const leg = (i, X, Y, dark) => { c.save(); c.translate(X, Y); c.rotate(-C.legs[i].a); c.drawImage(k.leg(), -13, -7, 26, 54); c.restore(); };
-    leg(0, 27, 18); leg(2, -30, 18); // tail
-    c.save(); c.translate(-54, -12); c.strokeStyle = shade(s.leg, -.2); c.lineWidth = 6; c.lineCap = 'round'; const t = C.tail; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-22, -8 + t * 14, -30, 8 + t * 34 - (C.vy > 3 ? 26 : 0)); c.stroke(); c.fillStyle = s.spot; blob(c, -31, 10 + t * 36 - (C.vy > 3 ? 27 : 0), 7, 10, t); c.restore();
-    c.drawImage(k.body(), -62, -44, 124, 84); if (C.dirt > .02) { c.globalAlpha = Math.min(1, C.dirt * 1.6); c.fillStyle = '#5a3518'; blob(c, -28, 12, 17, 12); blob(c, 14, 24, 21, 11); blob(c, 30, -8, 9, 8); c.globalAlpha = 1; } leg(1, 40, 20); leg(3, -40, 20);
-    c.save(); c.translate(52, -18); c.rotate(C.ha - C.a * .55); const f = C.face; c.drawImage(k.head[f](), -40, -62, 104, 100); const H = R.idle ? 2 : R.U.kask; if (H) { c.rotate(-.06 + C.ear * .1); c.drawImage(helm()[H], -25, -74, 66, 40); } c.restore();
-  }
+  const s = C.s, q = C.size, up = C.ride && C.rideK === 'roket', pose = up ? 2 : C.face === 1 || C.face === 3 ? 1 : 0, p = wholePic(C.id, pose), f = Math.sin(R.t * .5) * clamp(Math.abs(C.vy) * .006, .01, .05), w = p.w / 1.22, h = p.h / 1.22;
+  c.save(); c.translate(x, y); c.rotate(C.a); c.scale(q * (1 - C.sq), q * (1 + C.sq)); if (up && !s.cow) put(c, P.roket(), -4, 40, 0, 1.6);
+  if (!s.cow && C.face && !up) c.rotate(Math.sin(R.t * .9) * .07); c.transform(1, f, -f * .6, 1, 0, 0); c.drawImage(p, -w / 2, -h / 2, w, h);
+  if (C.dirt > .02) { c.globalAlpha = Math.min(1, C.dirt * 1.6); c.drawImage(P.camur(), -46, -6, 78, 26); c.drawImage(P.camur(), -14, 12, 62, 22); c.globalAlpha = 1; }
+  const H = helm()[R.idle ? 2 : R.U.kask]; if (H && s.cow && pose < 2) { const [X, Y, z] = HEADTOP[pose]; c.translate(X, Y); c.rotate(z + C.ear * .1); c.drawImage(H, -31, -30, 62, 43); }
   c.restore(); if (C.ride && C.rideK === 'balon') c.drawImage(P.balon(), x - 48, y - 168, 96, 150); if (C.face === 3 && R.st !== 'ay') for (let i = 0; i < 3; i++) { const a = R.t * .13 + i * TAU / 3; star(c, x + 40 * q + Math.cos(a) * 34, y - 78 * q + Math.sin(a) * 9, 8); }
   if (C.flies) for (let i = 0; i < 4; i++) { const a = R.t * .17 + i * 1.7; c.drawImage(P.sinek(), x + Math.cos(a) * 60, y - 30 + Math.sin(a * 1.6) * 34, 14, 10); }
 }
 function beam(c) { const x = sx(C.x), k = clamp(R.t / 30, 0, 1); c.globalAlpha = .28 * k; c.fillStyle = '#a6ff7a'; c.beginPath(); c.moveTo(x - 40, 40); c.lineTo(x + 40, 40); c.lineTo(x + 170, H); c.lineTo(x - 170, H); c.fill(); c.globalAlpha = 1; const p = P.ufo(); c.drawImage(p, x - 170, -80 + 80 * k, 340, 172); if (R.t > 140) { c.globalAlpha = clamp((R.t - 140) / 28, 0, 1); c.fillStyle = '#fff'; c.fillRect(-20, -20, W + 40, H + 40); c.globalAlpha = 1; } }
-function drawMoon(c) { c.drawImage(moonScene(), 0, 0, W, H); const x = W / 2; c.fillStyle = '#e9d2b4'; c.fillRect(x + 130, 210, 7, 180); c.fillStyle = '#e0451f'; c.fillRect(x + 137, 212, 120, 70); const h = skin('inek').head[2](); c.drawImage(h, x + 162, 214, 68, 65); softShadow(c, x, 388, 70, 12, .4); const q = C.size; C.size = 1.5; drawCow(c, x, R.my + 4); C.size = q; if (R.t < 200) { c.globalAlpha = (200 - R.t) / 30; c.fillStyle = '#fff'; c.fillRect(-20, -20, W + 40, H + 40); c.globalAlpha = 1; } drawFx(c); }
+function drawMoon(c) { c.drawImage(moonScene(), 0, 0, W, H); const x = W / 2; c.fillStyle = '#e9d2b4'; c.fillRect(x + 130, 210, 7, 180); c.fillStyle = '#e0451f'; c.fillRect(x + 137, 212, 120, 70); const h = wholePic('inek', 0); c.drawImage(h, x + 145, 222, 104, 48); softShadow(c, x, 388, 70, 12, .4); const q = C.size; C.size = 1.5; drawCow(c, x, R.my + 4); C.size = q; if (R.t < 200) { c.globalAlpha = (200 - R.t) / 30; c.fillStyle = '#fff'; c.fillRect(-20, -20, W + 40, H + 40); c.globalAlpha = 1; } drawFx(c); }
 
 /* ---------- distance, gas, coins, next rival ---------- */
 const DIG = cache(() => { const o = {}; for (const [k, z, col] of [['b', 54, '#fff'], ['s', 24, '#ffd23e'], ['n', 22, '#fff']]) { o[k] = {}; for (const d of '0123456789m') o[k][d] = textStamp(d, z, col); o[k].z = z; } return o; });
@@ -320,11 +319,11 @@ function hud(c) {
 Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
-const upIcon = { atis: () => P.kol(), gaz: () => P.fasulye(), yay: () => P.trambolin(), kask: () => helm()[Math.min(6, lvl('kask') + 1)], sans: () => P.para() }, animalPic = (id) => { const k = skin(id), q = wholePic(id, 0); if (q) return q; return stamp(120, 78, (c) => { c.scale(.62, .62); c.save(); c.translate(34, 66); c.rotate(.5); c.drawImage(k.leg(), 0, 0, 26, 54); c.restore(); c.drawImage(k.leg(), 96, 70, 26, 54); c.drawImage(k.leg(), 40, 72, 26, 54); c.drawImage(k.body(), 10, 22, 124, 84); c.drawImage(k.head[HAYVAN[id].fiyat ? 2 : 0](), 86, 0, 104, 100); }); };
+const upIcon = { atis: () => P.kol(), gaz: () => P.yastik(), yay: () => P.trambolin(), kask: () => helm()[Math.min(6, lvl('kask') + 1)] || P.camur(), sans: () => P.simit() }, animalPic = (id) => wholePic(id, 0);
 const canBuy = () => Object.keys(UPG).some((k) => lvl(k) < 6 && COST[lvl(k)] <= Common.coin), nextKid = () => RAKIP.find((_, i) => !(Mine.gec || []).includes(i));
 let icons = {}; const icon = (key, make) => (icons[key] ||= iconOf(make()));
 function boot() {
-  fit(); Solo({
+  fit(); background(() => { Sky.pic = null; }); Solo({
     id: 'ucan-inek', title: 'Uçan İnek', logo: 'Uçan<em>İnek</em>', unit: 'm', noKits: true, balls: Object.fromEntries(Object.entries(HAYVAN).map(([k, v]) => [k, [v.ad, v.fiyat]])),
     small: () => { const n = nextKid(); return Mine.best ? `Rekor: ${Mine.best} m` : n ? `İlk hedef: ${KISI[n[0]].ad}, ${n[1]} m` : ''; },
     keys: '<b>Boşluk</b> veya <b>W</b><br>Basılı tut, yeşilde bırak. Havada bas: gaz. Yere değmeden hemen önce bas: tam zıplama!',
@@ -337,9 +336,11 @@ function boot() {
   Mine.gec ||= []; Mine.up ||= {};
 }
 /* the shop: upgrades on top, animals below */
-V.dolap = () => { const s = Mine.stat; return `<div class="kutu"><h2>Dolap ${coinTag(Common.coin)}</h2><h3>Geliştir</h3><div class="esya">${Object.keys(UPG).map((k) => { const n = lvl(k), ok = n < 6 && COST[n] <= Common.coin; return `<button data-a="yuk:${k}" class="${ok ? 'secili' : ''}">${icon(k, upIcon[k])}<b>${UPG[k][0]}</b><small>${UPG[k][1]}</small><span class="yildiz">${'<b class="var">●</b>'.repeat(n)}${'<b>●</b>'.repeat(6 - n)}</span>${n < 6 ? coinTag(COST[n]) : '<small>Tamam</small>'}</button>`; }).join('')}</div><h3>Hayvanlar</h3><div class="esya">${Object.keys(HAYVAN).map((k) => { const h = HAYVAN[k], have = Mine.balls.includes(k), secret = h.fiyat < 0 && !have; return `<button data-a="top:${k}" ${secret ? 'disabled' : ''} class="${Mine.ball === k ? 'secili' : ''}">${secret ? '<span class="soru">?</span>' : icon('h' + k, () => animalPic(k))}<b>${secret ? '???' : h.ad}</b><small>${secret ? 'Çok uzakta' : h.not}</small>${secret ? '' : have ? `<small>${Mine.ball === k ? 'Seçili' : 'Seç'}</small>` : coinTag(h.fiyat)}</button>`; }).join('')}</div><h3>Rekorlar</h3><div class="rekor"><span>Rekor (m)<b>${Mine.best}</b></span>${Def.stats.map(([k, n]) => `<span>${n}<b>${s[k] || 0}</b></span>`).join('')}</div><div class="alt"><button data-a="ana" class="sade">Geri</button><button data-a="basla" class="git">Oyna</button></div></div>`; };
+V.dolap = () => { const s = Mine.stat; return `<div class="kutu"><h2>Dolap ${coinTag(Common.coin)}</h2><h3>Geliştir</h3><div class="esya">${Object.keys(UPG).map((k) => { const n = lvl(k), ok = n < 6 && COST[n] <= Common.coin; return `<button data-a="yuk:${k}" class="${ok ? 'secili' : ''}">${icon(k, upIcon[k])}<b>${UPG[k][0]}</b><small>${UPG[k][1]}</small><span class="yildiz">${'<b class="var">●</b>'.repeat(n)}${'<b>●</b>'.repeat(6 - n)}</span>${n < 6 ? coinTag(COST[n]) : '<small>Tamam</small>'}</button>`; }).join('')}</div><h3>Hayvanlar</h3><div class="esya">${Object.keys(HAYVAN).map((k) => { const h = HAYVAN[k], have = Mine.balls.includes(k), secret = h.fiyat < 0 && !have; return `<button data-a="top:${k}" ${secret ? 'disabled' : ''} class="${Mine.ball === k ? 'secili' : ''}">${secret ? '<span class="soru">?</span>' : icon('h' + k, () => animalPic(k))}<b>${secret ? '???' : h.ad}</b><small>${secret ? '4000 metrede' : h.not}</small>${secret ? '' : have ? `<small>${Mine.ball === k ? 'Seçili' : 'Seç'}</small>` : coinTag(h.fiyat)}</button>`; }).join('')}</div><h3>Rekorlar</h3><div class="rekor"><span>Rekor (m)<b>${Mine.best}</b></span>${Def.stats.map(([k, n]) => `<span>${n}<b>${s[k] || 0}</b></span>`).join('')}</div><div class="alt"><button data-a="ana" class="sade">Geri</button><button data-a="basla" class="git">Oyna</button></div></div>`; };
 load(PICS.concat(RAKIP.map((r) => 'o-' + r[0]), Object.keys(KITS).map((k) => 'f-' + k))).then(() => {
-  boot(); for (const k of ['basla', 'dolap']) { const f = Act[k]; Act[k] = () => { if (screenNow !== 'solo' || performance.now() - doneAt > 600) f(); }; } // the last press of a run must not press a button
+  for (const k in HAYVAN) if (!has(HAYVAN[k].pic[0])) delete HAYVAN[k];
+  boot(); if (!HAYVAN[Mine.ball]) Mine.ball = 'inek'; if (!has('kask')) UPG.kask = ['Çamurluk', 'Kötü iniş az acıtır'];
+  for (const k of ['basla', 'dolap']) { const f = Act[k]; Act[k] = () => { if (screenNow !== 'solo' || performance.now() - doneAt > 600) f(); }; } // the last press of a run must not press a button
   const solo = V.solo; // the result also shows new friends, the next rival and whether something can be bought
   V.solo = (r) => { const n = nextKid(), f = R.fresh.map((k) => `<div class="yeni">${headIcon(k, 54)}<span>Yeni oyuncu açıldı:<b>${KISI[k].ad}</b></span></div>`).slice(-1).join(''), g = Common.coin; let h = solo(r); h = h.replace(/(<p>)?<span class="para">/, (m) => (R.scene ? '<div class="yeni"><span>Yeni hayvan açıldı:<b>Uzaylı İnek</b></span></div>' : f) + (n ? `<p>Sıradaki: ${KISI[n[0]].ad}, ${n[1]} m</p>` : '') + m); if (canBuy()) h = h.replace('data-a="dolap">Dolap', 'data-a="dolap" class="git">Geliştir').replace('data-a="basla" class="git"', 'data-a="basla"'); return h; };
 });
