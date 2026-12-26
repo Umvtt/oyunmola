@@ -7,7 +7,7 @@ const RULES = [
   { id: 'uc', ad: 'Üç külah!', alt: 'Biri dondurma, ikisi şaka', cones: 3, amp: .7, loose: 4, drain: .65, T: .708 },
   { id: 'dev', ad: 'Dev top!', alt: 'Ağır, kolay düşer', big: 1.75, speed: .62, safe: 1.35, open: 10, loose: 2, T: 1.05 },
   { id: 'uzun', ad: 'Upuzun sopa!', alt: 'Yakından geçerken kap', amp: 1.75, speed: 1.45, near: -30, T: 1.02 },
-  { id: 'kedi', ad: 'Kedi de istiyor!', alt: 'Zıplayınca kaçır', loose: 4, open: 7, T: 1.15,
+  { id: 'kedi', ad: 'Kedi de istiyor!', alt: 'Zıplayınca kaçır', loose: 4, open: 6, T: 1.19,
     on(M) { M.cat = { x: W / 2, y: 0, t: 0, st: 0, n: 130, vy: 0, a: 0 }; },
     step(M) {
       const k = M.cat, c = M.cone; k.t++; if (k.st === 0) { k.x += clamp(clamp(c.x, 330, 630) - k.x, -1.6, 1.6); if (k.t > k.n) { k.st = 1; k.t = 0; } }
@@ -16,7 +16,7 @@ const RULES = [
         if (M.ph === 'oyna') { const kx = k.x, ky = CART - 60 + k.y, p = M.cu; if (!inTrick() && k.vy > -5 && k.vy < 4 && hyp(c.x - kx, c.y - ky) < 50) { k.got = 1; k.t = 0; win(M.c, 'kedi'); } else if (p.G && p.G.kind < 3 && p.G.t > 8 && hyp(p.h[0].x - kx, p.h[0].y - ky) < 52) { say('TIRMIK!', 42, '#ffb14a'); miss('kedi'); } } }
     } },
   { id: 'dil', ad: 'Kurbağa dili!', alt: 'El yok, dil var', tongue: 1, T: .92, reach: 1.25, amp: 1.15 },
-  { id: 'ari', ad: 'Arı geldi!', alt: 'Arı konunca dokunma', loose: 4, T: .95,
+  { id: 'ari', ad: 'Arı geldi!', alt: 'Arı konunca dokunma', loose: 4, T: .92,
     on(M) { M.bee = { x: W / 2, y: 60, on: 0, t: 0, n: 80, a: 0 }; },
     step(M) { const b = M.bee, c = M.cone, p = M.cu; b.t++; b.a += .11; let tx = c.x + Math.cos(b.a) * 95, ty = c.y - 20 + Math.sin(b.a * 1.7) * 60, k = .12; if (b.on === 1) { tx = c.x; ty = c.y - 66; k = .5; if (b.t > b.n) { b.on = 0; b.t = 0; b.n = rnd(60, 110); } if (inTrick()) { b.on = 2; b.t = 0; ses('vizz'); say('VIZZZ!', 40); } } else if (b.on === 2) { const f = p.face('n'); tx = f[0]; ty = f[1] - 10; k = .22; p.ha += Math.sin(b.t * .9) * .05; if (b.t > 55) { b.on = 0; b.t = 0; b.n = rnd(50, 90); } } else if (b.t > b.n && !M.trick) { b.on = 1; b.t = 0; b.n = rnd(60, 95); ses('vizz'); } b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; },
     touch(M) { return M.bee.on === 1 ? 'ari' : ''; }, busy(M) { return M.bee.on === 2; } },

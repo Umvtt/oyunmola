@@ -57,7 +57,7 @@ const fanPic = (kim, kit, h, tall, dark, up, flip) => { const s = KISI[kim], w =
   c.drawImage(o, 0, 0, Math.round(s.w * 2), s.h * 2, m - w / 2, 0, w, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(30,12,8,${dark})`; c.fillRect(0, 0, 200, 200); }); };
 function place(name, crowd = []) {
   const n = 'a-' + name, need = crowd.flatMap((q) => ['o-' + q[0], 'f-' + q[1]]); load([n, ...need]).then(() => background((c) => {
-    const i = IMG[n]; if (has(n)) c.drawImage(i, 0, 0, W, H);
+    wall = null; const i = IMG[n]; if (has(n)) c.drawImage(i, 0, 0, W, H);
     crowd.forEach(([kim, kit], q) => { const x = [18, 84, 152, 222, 292, 668, 738, 808, 876, 942][q], h = 44, y = poolY(x) - 78 - (q % 2) * 5, p = fanPic(kim, kit, h, poolY(x) - y + 3, .5, q % 3 !== 1), d = x < W / 2 ? 1 : -1; c.save(); c.translate(x, y); c.scale(d, 1); c.drawImage(p, -p.w / 2, 0, p.w, p.h); c.restore(); });
     pool(c, i); c.drawImage(IMG['tepsi-ayak'], 0, 0, 158, 260, PV.x - 38, PV.y + 10, 76, 125); foot(c);
   }));

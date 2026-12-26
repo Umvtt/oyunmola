@@ -337,7 +337,8 @@ Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
 const looks = Object.fromEntries(Object.entries(LOOK).filter(([k]) => k !== 'karga').map(([k, v]) => [k, [v.ad, v.price]]));
-const gullIcon = (k) => iconOf(stamp(124, 104, (c) => { c.translate(56, 76); c.scale(.72, .72); paintGull(c, k, Common.me[0], KITCOL.turuncu, .55, -.6, false, false); }));
+/* opened straight from a disk the browser does not hand out painted pictures: then the plain head is shown */
+const gullIcon = (k) => { try { return iconOf(stamp(124, 104, (c) => { c.translate(56, 76); c.scale(.72, .72); paintGull(c, k, Common.me[0], KITCOL.turuncu, .55, -.6, false, false); })); } catch (e) { return '<img src="resim/marti-kafa-kapali.webp" alt="" style="height:46px">'; } };
 const R = (kim, kit, look, level, note, rule) => ({ kim: [kim, 'samet'], kit, look, place: null, level, note, rule });
 function boot() {
   fit(); scenery(['#ff7a2b', '#25b5bd']); const team = V.kadro; V.kadro = () => team().replace('Zıplama', 'Dönüş').replace('Takımını seç', 'Oyuncunu seç').replace('Takımları seç', 'Oyuncuları seç'); Menu({

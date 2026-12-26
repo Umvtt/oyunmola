@@ -39,7 +39,7 @@ class Pehlivan {
   make() { const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, k = 1.42 * s * this.headS * (st.w > 80 ? 1.12 : 1), w = st.w * k, h = st.h * k, head = cut(o, 0, 0, Math.round(st.w * 2), st.h * 2, w, h), belly = bellyPic(this.kim, this.kit, this.kemer), H2 = st.h, B = [belly], D = redOf(head, .5); for (let i = 1; i <= REDS; i++) { let q; Object.defineProperty(B, i, { get: () => q || (q = bellyPic(this.kim, this.kit, this.kemer, i / REDS)) }); } belly.ox = belly.oy = BEL / 2; D[0].ox = w / 2; D[0].oy = h * .9; const shoe = cut(f, 128, 0, 80, 48, 54 * s, 32 * s), shorts = cut(f, 0, 194, 124, 62, 98 * s, 42 * s); shoe.ox = 25 * s; shoe.oy = 30 * s; shorts.ox = 49 * s; shorts.oy = 0; const rest = stamp(R0 * 2 * s, R0 * 2 * s, (c) => c.drawImage(belly, 0, 0, R0 * 2 * s, R0 * 2 * s)); rest.ox = rest.oy = R0 * s; return { rest, head: D, shorts, shoe, belly: B, arm: [armPic(o, H2, s, .15), armPic(o, H2, s, .6)] }; }
   get leg() { return LEGH * this.s * (1 - this.sq * .5); }
   get base() { return R0 * this.s * this.fat * (this.flat ? .8 : 1); }
-  get mass() { return (.85 + this.st.guc * .05) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
+  get mass() { return (.88 + this.st.guc * .04) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
   get free() { return !this.ko && !this.rise && !this.stun; }
   headAt() { const h = this.r * .86 + this.st.h * .52 * this.s * this.headS - this.hy, a = this.a; return { x: this.x + Math.sin(a) * h, y: this.y - Math.cos(a) * h, r: this.st.h * .58 * this.s * this.headS }; }
   /* a push that shakes the belly like jelly */
@@ -58,7 +58,7 @@ function newMatch(o, idle) {
   FX.length = WORDS.length = 0; newRound(true); if (!idle) { Efe.basla(); Snd.hall(true); } Ses.music(idle ? 'menu' : 'action');
 }
 function newRound(first) {
-  const r = M.rule = first && !M.rule0 ? RULES[0] : M.force ? RULES.find((q) => q.id === M.force) : M.next(first && M.rule0); M.round++; M.t = 0; M.wait = 0; M.items = []; M.th = M.w = 0; M.L = r.L || L0; M.L1 = M.L; M.mad = 0; M.near = 0; M.big = 0; M.first = null; WORDS.length = 0;
+  const r = M.rule = first && !M.rule0 ? RULES[0] : M.force ? RULES.find((q) => q.id === M.force) : M.next(first && M.rule0); M.round++; M.t = 0; M.wait = 0; M.items = []; M.th = M.w = 0; M.L = r.L || L0; M.L1 = M.L; M.mad = 0; M.near = 0; M.press = M.springs = 0; M.big = 0; M.first = null; WORDS.length = 0;
   const old = M.men; M.men = []; if (r.on) r.on(M);
   M.teams.forEach((t, k) => { const s = (r.size ? r.size[k === M.big ? 0 : 1] : 1) * (M.boss && k ? 1.14 : 1), p = new Pehlivan({ team: k, kim: t.kim[0], kit: t.kit, kemer: t.kemer || 'beyaz', s, headS: r.head || 1, dir: k ? -1 : 1, x: PV.x + (k ? 1 : -1) * Math.min(r.rope ? 100 : 178, M.L * .62), y: -90, lumps: Math.min(3, M.lost[k]), syrup: M.last === 1 - k ? 260 : 0, hat: M.last === 1 - k ? 1 : 0, heavy: k && M.lv[1] < .1 ? .8 : 1 /* the first rival is a light one */ }), q = old.find((z) => z.team === k); if (q && q.kim === p.kim && q.s === s && q.headS === p.headS && q.kit === p.kit) p.pic = q.pic; M.men.push(p); });
   if (!first || r.alt) Banner.show(r.ad, r.alt); else Banner.show('Başla!'); if (!first && !M.idle) Ses.pop(.9, .8);
@@ -71,10 +71,10 @@ function sank(p) {
   p.mode = 'serbet'; p.up = Math.random() < .55; p.vx *= .2; p.vy *= .45; p.t = 0; p.ch = p.q = 0; p.pop = 60; splash(p.x); Efe.cumb(); quake(13); freeze(4);
   if (p.team === 2) { word('AMCA GİTTİ!', p.x, 400, 30, '#ffd23e', 60); return; }
   if (M.wait || M.over) { if (M.first !== null && M.first !== p.team) { word('İKİSİ DE GİTTİ!', W / 2, 250, 38, '#ffd23e', 70); if (!M.over) M.wait = Math.min(M.wait, 75); } return; }
-  const t = 1 - p.team, n = Math.min(M.rule.worth || 1, GOAL - M.sc[t]), w = M.men.find((q) => q.team === t); M.first = p.team; M.sc[t] += n; M.last = t; M.lost[p.team]++; M.wait = 108; if (t === 0) { count('serbet'); if (M.humans === 1) M.coins++; }
+  const t = 1 - p.team, n = Math.min(M.rule.worth || 1, GOAL - M.sc[t]), w = M.men.find((q) => q.team === t); M.first = p.team; M.sc[t] += n; M.last = t; M.lost[p.team]++; M.wait = 92; if (t === 0) { count('serbet'); if (M.humans === 1) M.coins++; }
   word(pick(['CUMBURLOP!', 'ŞLAP!', 'ŞERBET OLDU!', 'BANDI GİTTİ!', 'TATLI OLDU!']), p.x, 348, 46, '#ffd23e', 80); if (n > 1) word('+2', W / 2, 270, 60, '#fff', 80); Efe.seyirci(M.sc[t] >= GOAL ? 1.4 : .9); for (const f of M.fans) f.vj = -rnd(4, 8);
   bits(w.x, w.y - 80, 28, [KITCOL[M.teams[t].kit], '#ffd23e', '#fff', '#ff5d8f', '#4cd964'], 10, .17, 9, 95); w.joy = 1;
-  if (M.sc[t] >= GOAL) { M.over = 1; M.wait = 190; slow(50, .35); if (!M.idle) { Efe.son(); Efe.zurna(); } } else if (M.sc[0] === GOAL - 1 && M.sc[1] === GOAL - 1) setTimeout(() => M && !M.idle && word('SON SAYI!', W / 2, 220, 44, '#ff9d3c', 70), 900);
+  if (M.sc[t] >= GOAL) { M.over = 1; M.wait = 165; slow(50, .35); if (!M.idle) { Efe.son(); Efe.zurna(); } } else if (M.sc[0] === GOAL - 1 && M.sc[1] === GOAL - 1) setTimeout(() => M && !M.idle && word('SON SAYI!', W / 2, 220, 44, '#ff9d3c', 70), 900);
 }
 
 /* ---------- one tick ---------- */
@@ -83,7 +83,7 @@ function step() {
   if (!M.idle && !M.over && !Ses.state.music) { const n = M.near > 0 || M.t > 540 ? 6 : 9; if (M.t % n === 0) Efe.davul((M.t / n) | 0); } if (M.near) M.near--;
   // (who moves first changes every tick, so that neither side has an edge)
   if (M.t % 2) for (const p of M.men) one(p); else for (let i = M.men.length; i--;) one(M.men[i]);
-  for (let i = 0; i < M.men.length; i++) for (let j = i + 1; j < M.men.length; j++) meet(M.men[i], M.men[j]);
+  M.press = Math.max(0, M.press - .3); for (let i = 0; i < M.men.length; i++) for (let j = i + 1; j < M.men.length; j++) meet(M.men[i], M.men[j]);
   if (r.rope && !M.wait) rope(r.rope); items(); tip();
   // nobody fell for a while: the tray goes mad and gets smaller
   if (M.t === 540 && !M.wait) { M.mad = pick([-1, 1]); word('TEPSİ KÜÇÜLÜYOR!', W / 2, 180, 38, '#ff9d3c', 90); Efe.tin(1.5); quake(8); } if (M.mad && !M.wait) M.L = Math.max(80, M.L - .65);
@@ -102,7 +102,7 @@ function tip() {
 const spot = (x, y) => { const c = Math.cos(M.th), s = Math.sin(M.th), dx = x - PV.x, dy = y - PV.y; return [dx * c + dy * s, dx * s - dy * c]; };
 const setOn = (p) => { const c = Math.cos(M.th), s = Math.sin(M.th), h = p.leg + p.r * .96; p.x = PV.x + p.u * c + s * h; p.y = PV.y + p.u * s - c * h; };
 
-function hop(p, k = 1) { const r = M.rule; k *= 1 - .5 * p.wind; if (p.wind > .5) { const h = p.headAt(); word('UFF!', h.x, h.y - 60, 24, '#a6e4ff', 30); } p.wind = Math.min(1, p.wind + .55); /* hopping all the time gets lower and lower */ leave(p, p.want * 4.4 * (r.stick ? .9 : 1), -(10.7 + p.st.zip * .28) * k * (r.stick ? .94 : 1) * (r.g ? .62 : 1) * (r.float ? .8 : 1) * (p.s < .8 ? 1.1 : 1)); p.hopT = 1; p.vsq = -.13; Efe.zipla(); }
+function hop(p, k = 1) { const r = M.rule; k *= 1 - .5 * p.wind; if (p.wind > .5) { const h = p.headAt(); word('UFF!', h.x, h.y - 60, 24, '#a6e4ff', 30); } p.wind = Math.min(1, p.wind + .55); /* hopping all the time gets lower and lower */ leave(p, p.want * 4.4 * (r.stick ? .9 : 1), -(11.2 + p.st.zip * .12) * k * (r.stick ? .94 : 1) * (r.g ? .62 : 1) * (r.float ? .8 : 1) * (p.s < .8 ? 1.1 : 1)); p.hopT = 1; p.vsq = -.13; Efe.zipla(); }
 function launch(p) {
   const q = p.q, r = M.rule, on = p.mode === 'yer', v = (3.9 + 8.9 * q) * (p.s < .8 ? 1.12 : 1) * (.88 + p.st.zip * .04) * (r.stick ? 1.2 : 1) * (r.g ? .85 : 1); p.ch = 0; p.q = 0; p.at = Math.max(.12, q); p.atT = 40;
   if (on) leave(p, p.want * v, -(3 + 2.5 * q) * (r.g ? .6 : 1)); else { p.vx = p.want * Math.max(Math.abs(p.vx), v * .8); p.vy = Math.min(p.vy, -1); }
@@ -207,7 +207,8 @@ function meet(a, b) {
   const vel = (p) => (p.mode === 'yer' ? [p.vu * Math.cos(M.th), p.vu * Math.sin(M.th)] : [p.vx, p.vy]), [ax, ay] = vel(a), [bx, by] = vel(b), va = ax * nx + ay * ny, vb = -(bx * nx + by * ny), rel = va + vb, rising = (p) => p.hopT && p.vy < 0;
   // two round things cannot be in the same place
   const push = (p, k, s) => { const m = ov * k * .5; if (p.mode === 'yer') { p.u += s * m * sgn(nx) * Math.max(.5, Math.abs(nx)); } else { p.x += s * nx * m; p.y += s * ny * m * .6; } }; push(a, mb / (ma + mb), -1); push(b, ma / (ma + mb), 1);
-  if (rel < 2.7 || a.cool > 0 || b.cool > 0 || (rising(a) && Math.abs(vb) < 4) || (rising(b) && Math.abs(va) < 4) || M.wait) { // leaning on each other
+  if (rel < 2.7 || a.cool > 0 || b.cool > 0 || (rising(a) && Math.abs(vb) < 4) || (rising(b) && Math.abs(va) < 4) || M.wait) { // leaning on each other. Two bellies pressed together for a while go off like springs, now this one stronger, now that one
+    if (a.team + b.team === 1 && !M.wait && a.free && b.free && a.mode !== 'balon' && b.mode !== 'balon') { M.press += 1; if (a.q > .12 || b.q > .12) M.press = Math.min(M.press, 30); if (M.press > 38) { const k = rnd(-2.6, 2.6), v = 7.4 + Math.min(4, M.springs++); M.press = 0; a.hopT = b.hopT = 0; a.cool = b.cool = 9; return hit(a, b, nx, ny, (v + k) * mb / ma, (v - k) * ma / mb); } }
     if (a.mode === 'yer' && b.mode === 'yer') { const v = (a.vu * ma + b.vu * mb) / (ma + mb); a.vu = mix(a.vu, v, .5); b.vu = mix(b.vu, v, .5); if (M.t % 9 === 0) { a.bump(-.02, .02); b.bump(-.02, -.02); } } if (a.mode !== b.mode) { const t = a.mode === 'hava' ? a : b, o = t === a ? b : a; if (!t.at && !t.ko && t.mode === 'hava' && t.y < o.y - o.r * .5) t.vx += sgn(t.x - o.x) * .7; } return; }
   a.cool = b.cool = 9; hit(a, b, nx, ny, Math.max(0, va), Math.max(0, vb));
 }
@@ -298,6 +299,7 @@ const snap = (v) => Math.round(v * scale) / scale;
 function draw(c) {
   if (!M || !M.men.length) return; const r = M.rule, t = Loop.tick;
   shX = shY = 0; if (shake > .4) { const m = c.getTransform(); c.setTransform(scale, 0, 0, scale, (shX = m.e | 0), (shY = m.f | 0)); } // whole points, or every straight copy turns into a smoothed one
+  if (!M.idle) scoreOnWall();
   for (const f of M.fans) { const p = f.p(), y = Math.round((f.y + f.j * 1.6) * scale), h = Math.min(p.height, Math.round(f.end * scale) - y); c.drawImage(p, 0, 0, p.width, h, snap(f.x - p.w / 2), y / scale, p.width / scale, h / scale); }
   c.save(); if (scale > 1 && Math.abs(M.zoom - 1) > .002) { // (no zoom at low sharpness: it would smooth every picture again)
     const x = M.at || W / 2; c.translate(x, 330); c.scale(M.zoom, M.zoom); c.translate(-x, -330); }
@@ -307,9 +309,15 @@ function draw(c) {
   for (const w of M.waves) { const q = w.t / 40, h = Math.sin(Math.min(1, q * 1.5) * PI) * 150 * w.k; if (h > 2) c.drawImage(P.sicrama(), w.x - 130 * w.k * (1 + q * .3), SY + 10 - h, 260 * w.k * (1 + q * .3), 162 * w.k * (1 + q * .3)); }
   { const p = wave(); c.drawImage(p, snap(-145 + ((t * .8) % 140)), snap(SY - 7), p.width / scale, p.height / scale); } for (const w of M.waves) { c.strokeStyle = 'rgba(255,245,200,.8)'; c.globalAlpha = 1 - w.t / 40; c.lineWidth = 3; c.beginPath(); c.ellipse(w.x, SY + 9, 40 + w.t * 5 * w.k, 5 + w.t * .22, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.restore();
   if (M.round === 1 && !M.idle && !M.wait) for (const p of M.men) if (p.team < humans && !p.used && p.mode === 'yer') { const h = p.headAt(), k = KEYCAP[p.team](), y = h.y - h.r - 40 + Math.sin(t * .14) * 5; c.drawImage(k, h.x - k.w / 2, y - k.h / 2, k.w, k.h); }
-  { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { c.save(); { const kx = Math.ceil(380 * scale) / (380 * scale), ky = Math.ceil(66 * scale) / (66 * scale); c.translate(snap(290) - 290 * kx, snap(2) - 2 * ky); c.scale(kx, ky); } Bar.draw(c, M.teams, M.sc); c.restore(); { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
+  { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
   // quiet moment: turn one more picture for the next tumble
-  if (scale <= 1 && t !== warmT && t % 2 === 0 && FX.length < 12 && !WORDS.length && M.men.every((p) => !p.ko)) { warmT = t; warmTray(); }
+  if (scale <= 1 && t !== warmT && (M.t < 70 || (t % 2 === 0 && FX.length < 12 && !WORDS.length && M.men.every((p) => !p.ko)))) { warmT = t; warmTray(); }
+}
+/* the score bar is painted into the backdrop and only again when it changes: one big see-through picture less in every frame */
+let wall = null, wallKey = '';
+function scoreOnWall() {
+  const key = sizeNo + M.sc.join() + M.teams.map((q) => q.kim[0] + q.kit + q.ad).join(), b = bgCv.getContext('2d'), x = Math.floor(288 * scale), w = Math.ceil(384 * scale), h = Math.ceil(70 * scale); if (wall && wallKey === key) return;
+  b.setTransform(1, 0, 0, 1, 0, 0); if (!wall) { wall = document.createElement('canvas'); wall.width = w; wall.height = h; wall.getContext('2d').drawImage(bgCv, x, 0, w, h, 0, 0, w, h); } else b.drawImage(wall, x, 0); b.setTransform(scale, 0, 0, scale, 0, 0); Bar.draw(b, M.teams, M.sc); b.setTransform(scale, 0, 0, scale, 0, 0); wallKey = key;
 }
 const item = (c, f) => (f.k === 'koyun' ? put(c, P.koyun(), f.x, f.y, f.a, f.d) : put(c, P[f.k](), f.x, f.y, f.a));
 function ropeDraw(c) { const a = M.men.find((p) => p.team === 0), b = M.men.find((p) => p.team === 1), dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), n = 8, sag = Math.max(0, 1 - d / M.rule.rope) * 70, pt = (t) => [a.x + dx * t, a.y + 24 + dy * t + Math.sin(t * PI) * sag], p = P.ip(); for (let i = 0; i < n; i++) { const [x, y] = pt(i / n), [x2, y2] = pt((i + 1) / n), l = hyp(x2 - x, y2 - y); c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); c.drawImage(p, 0, -6, l + 2, 13); c.restore(); } }
