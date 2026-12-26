@@ -1,7 +1,8 @@
-body{background:var(--tag);display:flex;flex-direction:column;overflow:hidden}
+html,body{height:100%}
+body{background:var(--bar);display:flex;flex-direction:column;overflow:hidden}
 header{flex:none;display:flex;align-items:center;gap:12px;height:52px;padding:0 10px}
-header a,header button{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 15px;border-radius:20px}
-header a:hover,header button:hover,header a:focus-visible,header button:focus-visible{color:var(--on);background:linear-gradient(100deg,var(--c1),var(--c2))}
+header a,header button{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 15px;border-radius:10px}
+header a:hover,header button:hover,header a:focus-visible,header button:focus-visible{color:#fff;background:var(--fill)}
 header svg{width:18px;height:18px}
 h1{margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .by{margin-left:auto;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

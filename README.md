@@ -15,6 +15,7 @@ A small, fast game site for school breaks. Plain HTML, CSS and JavaScript, serve
    ```
 
    Categories: `2-kisilik`, `yaris`, `spor`, `bulmaca`, `aksiyon`. `by` and `license` are shown on the game page as the credit.
+   The first line in the list is the big card on the home page. The last two lines are shown under "Yeni", so add new games at the end.
 3. Run `npm run build`. It stops and tells you what to fix if a file is missing or too big.
 
 ## How it stays fast
@@ -24,6 +25,15 @@ A small, fast game site for school breaks. Plain HTML, CSS and JavaScript, serve
 - Pictures and games are kept by the browser for a year. Their address changes when they change, so updates still arrive. Pages are kept for 10 minutes.
 - Games cannot contact other sites, so they cannot show ads or track anyone.
 - No code runs on the server. Cloudflare serves files for free with no request limit.
+
+## Pictures
+
+The card pictures are 3D scenes made with [Blender](https://www.blender.org) (free) as a Python package. It needs Python 3.13:
+
+    pip install -r art/requirements.txt
+    python art/scenes.py basket
+
+`art/kit.py` has the building blocks (players, cars, balls, tanks), `art/scenes.py` has one function per picture. The result is in `art/out/`.
 
 ## Commands
 

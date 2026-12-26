@@ -4,3 +4,5 @@ dist/
 .wrangler/
 .dev.vars*
 .env*
+art/out/
+__pycache__/

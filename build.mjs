@@ -53,24 +53,49 @@ if (problems.length) { console.error("Fix these first:\n  " + problems.join("\n 
 rmSync(out, { recursive: true, force: true });
 for (const d of ["", "k", "g", "oyun"]) mkdirSync(join(out, d), { recursive: true });
 
+// The dim picture behind the home page.
+const bg = readFileSync(join(root, "src/bg.webp"));
+const bgPath = `/k/bg-${sha(bg).slice(0, 10)}.webp`;
+writeFileSync(join(out, bgPath), bg);
+
 const hashes = new Set();
 function page(file, title, style, body, script) {
   const code = script && js(src(script));
   if (code) hashes.add(`'sha256-${sha(code, "base64")}'`);
-  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.svg"><style>${css(src("base.css") + src(style))}</style></head><body>${body}${code ? `<script type="module">${code}</script>` : ""}</body></html>`;
+  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.svg"><style>${css(src("base.css") + src(style)).replace("BG", bgPath)}</style></head><body>${body}${code ? `<script type="module">${code}</script>` : ""}</body></html>`;
   writeFileSync(join(out, file), html);
   return Buffer.byteLength(html);
 }
 
-const lens = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8L18 18"/></g></svg>';
-const back = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3L5 10l7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
-const fullIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+const icon = (inner) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const lens = icon('<circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8L18 18"/>');
+const back = icon('<path d="M12 3L5 10l7 7"/>');
+const fullIcon = icon('<path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/>');
+const arrow = icon('<path d="M3 10h14M11 4l6 6-6 6"/>');
+const dice = icon('<rect x="2" y="2" width="16" height="16" rx="4"/><path d="M6.5 6.5h.01M13.5 6.5h.01M10 10h.01M6.5 13.5h.01M13.5 13.5h.01"/>');
+const play = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11a.8.8 0 0 0 1.2.7l8.6-5.5a.8.8 0 0 0 0-1.4L4.2.8A.8.8 0 0 0 3 1.5z" fill="currentColor"/></svg>';
+const TAB_ICONS = {
+  "": icon('<path d="M2 9.5L10 3l8 6.5M4.5 8v9h11V8"/>'),
+  "2-kisilik": icon('<circle cx="7" cy="6" r="3"/><path d="M1.5 17c0-3.5 2.5-5 5.5-5s5.5 1.5 5.5 5M13 3.3a3 3 0 0 1 0 5.4M15 12.3c2.2.6 3.5 2.2 3.5 4.7"/>'),
+  yaris: icon('<path d="M4 18V3M4 3.5c4-2 7 2 12 0v8c-5 2-8-2-12 0"/>'),
+  spor: icon('<circle cx="10" cy="10" r="8"/><path d="M10 2v16M2 10h16M4.5 4.5c3 3 3 8 0 11M15.5 4.5c-3 3-3 8 0 11"/>'),
+  bulmaca: icon('<path d="M3 6h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H3z"/>'),
+  aksiyon: icon('<path d="M11 1.5L4 11h5l-1 7.5L16 8h-5.5z"/>'),
+};
 
-const tabs = [["", "Tümü"], ...Object.entries(CATS).filter(([c]) => list.some((g) => g.cat.includes(c)))];
-const cards = list.map((g) => `<li data-c="${g.cat.join(" ")}"><a class="card" href="/oyun/${g.id}"><span class="pic"><img src="${g.pic}" width="480" height="360" alt="" loading="lazy" decoding="async"></span><span class="name">${esc(g.name)}</span></a></li>`).join("");
+// The first line of the list is the big card. The last two lines are the newest games.
+const tabs = [["", "Ana sayfa"], ...Object.entries(CATS).filter(([c]) => list.some((g) => g.cat.includes(c)))];
+const img = (g, lazy = true) => `<img src="${g.pic}" width="480" height="360" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async">`;
+const card = (g, lazy) => `<a class="card" href="/oyun/${g.id}">${img(g, lazy)}<span class="name"><b>${esc(g.name)}</b><span class="go">${play}</span></span></a>`;
+const big = (g) => `<a class="card big" href="/oyun/${g.id}">${img(g, false)}<div><b>${esc(g.name)}</b><span class="play">${play}Oyna</span></div></a>`;
+const newest = list.slice(1).slice(-2).reverse();
+const duo = list.filter((g) => g.cat.includes("2-kisilik")).slice(0, 8);
+const top = list.length > 2 ? `<section class="top"><h2>Öne çıkan</h2><h2>Yeni</h2>${big(list[0])}${newest.map((g) => card(g, false)).join("")}</section>` : "";
+const strip = duo.length > 2 ? `<section class="duo"><h2>2 kişilik</h2><button type="button" aria-label="Tüm 2 kişilik oyunlar">${arrow}</button><ul>${duo.map((g) => `<li><a href="/oyun/${g.id}">${img(g)}<span>${esc(g.name)}</span></a></li>`).join("")}</ul></section>` : "";
+const logo = `<a class="logo" href="/">${src("logo.svg").trim()}</a>`;
 const home = page("index.html", "OyunMola", "home.css",
-  `<header><a class="logo" href="/">${src("logo.svg").trim()}</a><nav>${tabs.map(([c, n], i) => `<button type="button" data-c="${c}" aria-pressed="${!i}">${n}</button>`).join("")}</nav><label class="find">${lens}<input type="search" placeholder="Oyun ara" aria-label="Oyun ara"></label></header><main><ul>${cards}</ul><p id="none" hidden>Oyun bulunamadı</p></main>`,
-  "home.js");
+  `<header>${logo}<nav>${tabs.map(([c, n], i) => `<button type="button" data-c="${c}" aria-pressed="${!i}">${TAB_ICONS[c]}${n}</button>`).join("")}</nav><label class="find">${lens}<input type="search" placeholder="Oyun ara" aria-label="Oyun ara"></label></header><main>${top}${strip}<h2 id="title">Tüm oyunlar</h2><ul id="all">${list.map((g) => `<li data-c="${g.cat.join(" ")}">${card(g)}</li>`).join("")}</ul><p id="none" hidden>Oyun bulunamadı</p></main><footer><button type="button">${dice}Rastgele</button></footer>`,
+  "home.js") + bg.length;
 if (home > MAX_HOME) { console.error(`Home page is ${home} bytes, the limit is 100 KB`); process.exit(1); }
 
 for (const g of list) {
@@ -83,7 +108,7 @@ for (const g of list) {
   rmSync(join(out, g.path, "kapak.webp"));
   cpSync(join(gamesDir, g.id, "kapak.webp"), join(out, g.pic));
 }
-page("404.html", "OyunMola", "home.css", `<header><a class="logo" href="/">${src("logo.svg").trim()}</a></header><p id="none">Sayfa bulunamadı</p>`);
+page("404.html", "OyunMola", "home.css", `<header>${logo}</header><p id="none">Sayfa bulunamadı</p>`);
 cpSync(join(root, "src/favicon.svg"), join(out, "favicon.svg"));
 
 // ---- caching and safety rules ----
