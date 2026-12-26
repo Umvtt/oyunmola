@@ -182,7 +182,7 @@ function wasted() {
 }
 
 /* ---------- the customer's hand ---------- */
-function grabTime() { const q = M.trick, c = q ? { x: q.ex, y: q.ey } : M.cone, d = hyp(c.x - U(SHX), c.y - SHY); return Math.round((22 + Math.max(0, d - 190) * .05 - (M.cu.st.hiz - 3) * .5) * (M.rule.T || 1)); }
+function grabTime() { const q = M.trick, c = q ? { x: q.ex, y: q.ey } : M.cone, d = hyp(c.x - U(SHX), c.y - SHY); return Math.round((22.8 + Math.max(0, d - 190) * .05 - (M.cu.st.hiz - 3) * .5) * (M.rule.T || 1)); }
 function startGrab(kind = 0) { const p = M.cu; p.G = { t: 0, kind, T: grabTime(), n: 0 }; if (!kind) ses('uzan'); p.vsq -= .05; }
 const ease = (k) => k * .35 + k * k * (3 - 2 * k) * .65;
 function grabStep() {

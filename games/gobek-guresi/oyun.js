@@ -36,7 +36,7 @@ class Pehlivan {
     Object.assign(this, { team: 0, kim: 'samet', kit: 'turuncu', kemer: 'beyaz', s: 1, x: 0, y: 0, vx: 0, vy: 0, u: 0, vu: 0, a: 0, va: 0, dir: 1, mode: 'hava', ch: 0, q: 0, lim: 95, at: 0, ko: 0, rise: 0, edge: 0, onEdge: 0, saves: 0, need: 1, fat: 1, ph: rnd(0, 6), sq: 0, vsq: 0, w1: 0, vw1: 0, w2: 0, vw2: 0, ha: 0, vha: 0, hy: 0, vhy: 0, pop: 0, dizzy: 0, stun: 0, flat: 0, joy: 0, hik: rnd(80, 160), burst: 0, grip: 1, t: 0, headS: 1, arms: [2.6, -2.6].map((a) => ({ a, v: 0 })), ai: {}, by: null, lumps: 0, syrup: 0, wind: 0, lost: 0 }, o);
     this.st = KISI[this.kim]; this.r = R0 * this.s; this.vr = 0; this.pic = cache(() => this.make());
   }
-  make() { const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, k = 1.42 * s * this.headS * (st.w > 80 ? 1.12 : 1), w = st.w * k, h = st.h * k, head = cut(o, 0, 0, Math.round(st.w * 2), st.h * 2, w, h), belly = bellyPic(this.kim, this.kit, this.kemer), H2 = st.h, B = redOf(belly, .27), D = redOf(head, .5); for (const p of B) { p.ox = p.oy = BEL / 2; p.round = 1; } D[0].ox = w / 2; D[0].oy = h * .9; const shoe = cut(f, 128, 0, 80, 48, 54 * s, 32 * s), shorts = cut(f, 0, 194, 124, 62, 98 * s, 42 * s); shoe.ox = 25 * s; shoe.oy = 30 * s; shorts.ox = 49 * s; shorts.oy = 0; const rest = stamp(R0 * 2 * s, R0 * 2 * s, (c) => c.drawImage(belly, 0, 0, R0 * 2 * s, R0 * 2 * s)); rest.ox = rest.oy = R0 * s; return { rest, head: D, shorts, shoe, belly: B, arm: [armPic(o, H2, s, .15), armPic(o, H2, s, .6)] }; }
+  make() { const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, k = 1.42 * s * this.headS * (st.w > 80 ? 1.12 : 1), w = st.w * k, h = st.h * k, head = cut(o, 0, 0, Math.round(st.w * 2), st.h * 2, w, h), belly = bellyPic(this.kim, this.kit, this.kemer), H2 = st.h, B = [belly], D = redOf(head, .5); for (let i = 1; i <= REDS; i++) { let q; Object.defineProperty(B, i, { get: () => q || (q = bellyPic(this.kim, this.kit, this.kemer, i / REDS)) }); } belly.ox = belly.oy = BEL / 2; belly.round = 1; D[0].ox = w / 2; D[0].oy = h * .9; const shoe = cut(f, 128, 0, 80, 48, 54 * s, 32 * s), shorts = cut(f, 0, 194, 124, 62, 98 * s, 42 * s); shoe.ox = 25 * s; shoe.oy = 30 * s; shorts.ox = 49 * s; shorts.oy = 0; const rest = stamp(R0 * 2 * s, R0 * 2 * s, (c) => c.drawImage(belly, 0, 0, R0 * 2 * s, R0 * 2 * s)); rest.ox = rest.oy = R0 * s; return { rest, head: D, shorts, shoe, belly: B, arm: [armPic(o, H2, s, .15), armPic(o, H2, s, .6)] }; }
   get leg() { return LEGH * this.s * (1 - this.sq * .5); }
   get base() { return R0 * this.s * this.fat * (this.flat ? .8 : 1); }
   get mass() { return (.85 + this.st.guc * .05) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
@@ -267,13 +267,13 @@ function brain(p, f, L) {
 
 /* ---------- drawing ---------- */
 const KEYCAP = ['W', '↑'].map((k, i) => cache(() => stamp(50, 54, (c) => { gBox(c, 2, 6, 46, 46, 11, i ? '#1f8f96' : '#c65310'); gBox(c, 5, 3, 40, 40, 9, i ? '#48cbd2' : '#ff9a52'); text(c, k, 25, 24, 26, '#fff', 'center', '#0007'); })));
-let shX = 0, shY = 0; // where the shaking has moved the stage
+let warmT = 0, shX = 0, shY = 0; // where the shaking has moved the stage
 const redness = (p) => (p.q > .18 ? Math.min(REDS, Math.round(p.q * REDS)) : 0);
 function drawMan(c, p) {
   const k = p.pic(), s = p.s, d = p.dir, r = p.r, leg = p.leg, air = p.mode !== 'yer', t = Loop.tick, sh = p.q > .72 ? (p.q - .6) * 5 + (p.lim - p.ch < 15 ? 3 : 0) : 0, ox = p.x + (sh ? rnd(-sh, sh) : 0), oy = p.y + (sh ? rnd(-sh, sh) : 0), ca = Math.cos(p.a), sa = Math.sin(p.a); arm(c, p, k, 1, d, r);
   const sx = (r * 2 / BEL) * (1 - p.w1), sy = (r * 2 / BEL) * (1 + p.w1), low = r * .96 * (1 + p.w1 * .6) + leg;
   // legs, shorts (the far arm is already there)
-  const kick = p.mode === 'serbet' || p.ko || p.mode === 'dus' || p.mode === 'balon' || p.onEdge; for (const i of [1, 0]) { const f = kick ? Math.sin(t * .55 + i * PI) : air ? (i ? .7 : -.7) : Math.sin(p.ph + i * PI), lift = kick ? 6 + f * 7 : air ? 2 : Math.max(0, f) * 9 * (Math.abs(p.vu) > .3 || !p.ch ? 1 : 0), fx = (i ? 20 : -20) * s * (p.ch > 9 ? 1.2 : 1) + (air || kick ? f * 7 : Math.cos(p.ph + i * PI) * 7) * s * d; { const an = (kick ? f * .5 : air ? .35 * d : Math.max(0, f) * -.3 * d), y = low - lift * s + (air ? 6 * s : 0), q = turned(k.shoe, p.a + an, d < 0); flat(c, q, fx * ca - y * sa + ox + q.x0, fx * sa + y * ca + oy + q.y0); } if (!i) { const y = low - 48 * s, q = turned(k.shorts, p.a, d < 0); flat(c, q, -y * sa + ox + q.x0, y * ca + oy + q.y0); } }
+  const kick = p.mode === 'serbet' || p.ko || p.mode === 'dus' || p.mode === 'balon' || p.onEdge; for (const i of [1, 0]) { const f = kick ? Math.sin(t * .55 + i * PI) : air ? (i ? .7 : -.7) : Math.sin(p.ph + i * PI), lift = kick ? 6 + f * 7 : air ? 2 : Math.max(0, f) * 9 * (Math.abs(p.vu) > .3 || !p.ch ? 1 : 0), fx = (i ? 20 : -20) * s * (p.ch > 9 ? 1.2 : 1) + (air || kick ? f * 7 : Math.cos(p.ph + i * PI) * 7) * s * d; { const an = (kick ? f * .5 : air ? .35 * d : Math.max(0, f) * -.3 * d), y = low - lift * s + (air ? 6 * s : 0); drawAt(c, k.shoe, fx * ca - y * sa + ox, fx * sa + y * ca + oy, p.a + an, d); } if (!i) { const y = low - 48 * s; drawAt(c, k.shorts, -y * sa + ox, y * ca + oy, p.a, d); } }
   c.save(); c.translate(ox, oy); c.rotate(p.a);
   // belly
   // (small leans are left out: an upright picture is much quicker to paint than a turned one)
@@ -290,7 +290,7 @@ function drawMan(c, p) {
   if ((p.dizzy || p.ko > 8) && p.mode !== 'dus') { const h = p.headAt(); for (let i = 0; i < 3; i++) { const a = t * .15 + i * TAU / 3; star(c, h.x + Math.cos(a) * 34 * s, h.y - h.r * .9 + Math.sin(a) * 9, 7); } }
 }
 /* i 0 = near arm at the back, 1 = far arm in front of the face */
-function arm(c, p, k, i, d, r) { const side = (i ? 1 : -1) * d, z = p.arms[i].a, g = k.arm[z > .5 || z < -.7 ? 1 : 0], q = turned(g, p.a - z * side, side < 0), lx = side * r * .72 - p.w2 * r * .4, ly = -r * .42 * (1 + p.w1), cs = Math.cos(p.a), sn = Math.sin(p.a); c.drawImage(q, snap(p.x + lx * cs - ly * sn + q.x0), snap(p.y + lx * sn + ly * cs + q.y0), q.width / scale, q.height / scale); }
+function arm(c, p, k, i, d, r) { const side = (i ? 1 : -1) * d, z = p.arms[i].a, g = k.arm[z > .5 || z < -.7 ? 1 : 0], lx = side * r * .72 - p.w2 * r * .4, ly = -r * .42 * (1 + p.w1), cs = Math.cos(p.a), sn = Math.sin(p.a); drawAt(c, g, p.x + lx * cs - ly * sn, p.y + lx * sn + ly * cs, p.a - z * side, side); }
 function shadowOf(c, p) { if (!alive(p)) return; const [u, h] = spot(p.x, p.y); if (Math.abs(u) > M.L || h < 0) return; const k = clamp(1 - (h - p.r) / 320, .3, 1); c.globalAlpha = .4 * k; c.fillStyle = '#2a0d02'; c.beginPath(); c.ellipse(u, 4, p.r * .85 * k + 8, 9 * k, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }
 /* same as in the engine, but words that stand still are copied straight */
 function drawWords(c) { for (const w of WORDS) { const k = w.t < 7 ? .5 + w.t / 10 + (w.t < 5 ? .15 : 0) : 1, i = w.img, y = w.y - w.t * .35; c.globalAlpha = w.t > w.m - 10 ? (w.m - w.t) / 10 : 1; if (k !== 1) c.drawImage(i, w.x - (i.w * k) / 2, y - (i.h * k) / 2, i.w * k, i.h * k); else c.drawImage(i, snap(w.x - i.w / 2), snap(y - i.h / 2), i.width / scale, i.height / scale); } c.globalAlpha = 1; }
@@ -302,7 +302,7 @@ function draw(c) {
   for (const f of M.fans) { const p = f.p(), y = Math.round((f.y + f.j * 1.6) * scale), h = Math.min(p.height, Math.round(f.end * scale) - y); c.drawImage(p, 0, 0, p.width, h, snap(f.x - p.w / 2), y / scale, p.width / scale, h / scale); }
   c.save(); if (scale > 1 && Math.abs(M.zoom - 1) > .002) { // (no zoom at low sharpness: it would smooth every picture again)
     const x = M.at || W / 2; c.translate(x, 330); c.scale(M.zoom, M.zoom); c.translate(-x, -330); }
-  trayAt(c, M.L / L0, M.tray + (r.stick ? 'bal' : r.slip ? 'yag' : '')); c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); for (const p of M.men) shadowOf(c, p); c.restore();
+  trayAt(c, M.L / L0, (r.worth ? 'altin' : M.tray) + (r.stick ? 'bal' : r.slip ? 'yag' : '')); c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); for (const p of M.men) shadowOf(c, p); c.restore();
   for (const f of M.items) if (!f.off) item(c, f); const men = M.men.slice().sort((a, b) => (a.mode === 'yer' ? 0 : 1) - (b.mode === 'yer' ? 0 : 1)); if (r.rope) ropeDraw(c);
   for (const p of men) drawMan(c, p); for (const f of M.items) if (f.off) item(c, f);
   for (const w of M.waves) { const q = w.t / 40, h = Math.sin(Math.min(1, q * 1.5) * PI) * 150 * w.k; if (h > 2) c.drawImage(P.sicrama(), w.x - 130 * w.k * (1 + q * .3), SY + 10 - h, 260 * w.k * (1 + q * .3), 162 * w.k * (1 + q * .3)); }
@@ -310,18 +310,19 @@ function draw(c) {
   if (M.round === 1 && !M.idle && !M.wait) for (const p of M.men) if (p.team < humans && !p.used && p.mode === 'yer') { const h = p.headAt(), k = KEYCAP[p.team](), y = h.y - h.r - 40 + Math.sin(t * .14) * 5; c.drawImage(k, h.x - k.w / 2, y - k.h / 2, k.w, k.h); }
   { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { c.save(); { const kx = Math.ceil(380 * scale) / (380 * scale), ky = Math.ceil(66 * scale) / (66 * scale); c.translate(snap(290) - 290 * kx, snap(2) - 2 * ky); c.scale(kx, ky); } Bar.draw(c, M.teams, M.sc); c.restore(); { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
   // quiet moment: turn one more picture for the next tumble
-  if (t % 2 === 0 && FX.length < 12 && !WORDS.length) { const p = M.men[(t >> 1) % M.men.length], k = p.pic(), n = k.warm = (k.warm || 0) + 1; if (n <= TURNS * 2) turned(n % 2 ? k.belly[0] : k.head[0], ((n >> 1) / TURNS) * TAU, p.dir < 0); }
+  if (scale <= 1 && t !== warmT && t % 2 === 0 && FX.length < 12 && !WORDS.length && M.men.every((p) => !p.ko)) { warmT = t; const p = M.men[(t >> 2) % M.men.length], k = p.pic(); if (t % 4 || !warmTray()) { const n = k.warm = (k.warm || 0) + 1; if (n <= TURNS * 2) turned(n % 2 ? k.belly[0] : k.head[0], ((n >> 1) / TURNS) * TAU, p.dir < 0); } }
 }
 const item = (c, f) => (f.k === 'koyun' ? put(c, P.koyun(), f.x, f.y, f.a, f.d) : put(c, P[f.k](), f.x, f.y, f.a));
 function ropeDraw(c) { const a = M.men.find((p) => p.team === 0), b = M.men.find((p) => p.team === 1), dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), n = 8, sag = Math.max(0, 1 - d / M.rule.rope) * 70, pt = (t) => [a.x + dx * t, a.y + 24 + dy * t + Math.sin(t * PI) * sag], p = P.ip(); for (let i = 0; i < n; i++) { const [x, y] = pt(i / n), [x2, y2] = pt((i + 1) / n), l = hyp(x2 - x, y2 - y); c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); c.drawImage(p, 0, -6, l + 2, 13); c.restore(); } }
 Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu data ---------- */
+const small = (p, w, h) => { const k = document.createElement('canvas'); k.width = w * 1.5; k.height = h * 1.5; k.getContext('2d').drawImage(p, 0, 0, w * 1.5, h * 1.5); return `<img src="${k.toDataURL()}" alt="" style="height:46px;width:${w > 90 ? 92 : 74}px;object-fit:contain">`; };
 const RV = (kim, kit, place, level, note, kemer = 'beyaz') => ({ kim: [kim], kit, place, level, note, kemer });
 function boot() {
   fit(); const kad = V.kadro; V.kadro = () => kad().replace('Takımları seç', 'Güreşçileri seç').replace('Takımını seç', 'Güreşçini seç');
   Menu({
-    id: 'gobek-guresi', title: 'Göbek Güreşi', logo: 'Göbek<em>Güreşi</em>', team: 1, act: {}, balls: KEMER, ballsName: 'Kemerler', icon: (k) => iconOf(belt[k]()), extra: [{ name: 'Tepsiler', list: TEPSI, icon: (k) => iconOf(tray[k]()) }],
+    id: 'gobek-guresi', title: 'Göbek Güreşi', logo: 'Göbek<em>Güreşi</em>', team: 1, act: {}, balls: KEMER, ballsName: 'Kemerler', icon: (k) => small(belt[k](), 74, 28), extra: [{ name: 'Tepsiler', list: TEPSI, icon: (k) => small(tray[k](), 100, 11) }],
     keys: '<b>W</b> veya <b>Boşluk</b> Turuncu &nbsp; <b>↑</b> veya <b>Enter</b> Turkuaz<br>Basılı tut: şiş. Bırak: fırla. Kısa bas: zıpla. Çok şişersen patlarsın!',
     daily: [['serbet', 10, 'Rakibi 10 kez şerbete düşür'], ['kontra', 5, '5 saldırıyı göbeğinle sektir'], ['ezme', 6, '6 kez kafasına otur'], ['tam', 6, '6 kez kıpkırmızıyken fırla'], ['kurtul', 3, 'Kenardan 3 kez kurtul'], ['tahta', 3, 'Rakibi 3 kez tepsiyle fırlat']],
     stats: [['serbet', 'Şerbete düşen'], ['kontra', 'Sektirme'], ['ezme', 'Kafaya oturma'], ['tahta', 'Tahterevalli'], ['kurtul', 'Son anda'], ['pat', 'Patlama']],

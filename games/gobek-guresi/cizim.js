@@ -19,7 +19,7 @@ const P = {
   ip: cache(() => stamp(60, 14, (c) => { c.fillStyle = '#7a4a1c'; c.fillRect(0, 1, 60, 12); for (let x = -6; x < 60; x += 10) { c.fillStyle = '#e2b06a'; c.beginPath(); c.moveTo(x, 13); c.quadraticCurveTo(x + 4, 1, x + 13, 1); c.lineTo(x + 9, 13); c.fill(); } }))
 };
 /* ---------- trays: one picture in several metals. 777 x 87, feet stand on the line TF below its top ---------- */
-const TW = 777, TT = 87, TF = 30, TEPSI = { tepsi: ['Bakır', 0], cini: ['Mavi', 40, '#1f74d8', 1, .25], gumus: ['Gümüş', 60, '#aab6c6', 1, .8], zumrut: ['Zümrüt', 90, '#0f9a62', 1, .2], gul: ['Pembe', 120, '#f0559c', 1, .5], altin: ['Altın', 250, '#ffb914', 1, .75] };
+const TW = 777, TT = 87, TF = 30, TEPSI = { tepsi: ['Bakır', 0], cini: ['Mavi', 40, '#1f74d8', 1, .25], gumus: ['Gümüş', 60, '#aab6c6', 1, .8], zumrut: ['Zümrüt', 90, '#0f9a62', 1, .2], gul: ['Pembe', 120, '#f0559c', 1, .5], altin: ['Altın', 250, '#f59a10', 1, .7] };
 function paintTray(c, k, over) {
   const i = IMG.tepsi, q = TW / 1400; c.drawImage(i, 0, 0, TW, TT); const t = TEPSI[k];
   if (t[2]) { dye(c, TW, TT, t[2], t[3], t[4]); masked(c, i, 0, 0, TW, TT); if (k !== 'gumus') for (const x of [0, 1296]) c.drawImage(i, x, 0, 104, 78, x * q, 0, 104 * q, 78 * TT / 157); }
@@ -34,15 +34,15 @@ const belt = {}; for (const k in KEMER) belt[k] = cache(() => stamp(150, 56, (c)
 /* ---------- belly of one wrestler: the bare ball in the colour of the head, a shirt that rode up, a champion belt. Painted once ---------- */
 const TEN = { samet: '#c27a58', kaan: '#bd7350', tosun: '#e6a17b', panik: '#e3a57e', koca: '#e29b71', kaleci: '#e9a97d', tarik: '#dc9371', kirpi: '#eaaf8d', cem: '#e4a177', elif: '#e9a476', pilot: '#d3996a', bilgin: '#e29d76', portakal: '#ff9a1e', limon: '#ffe23a', yilan: '#3fb0ee', tahta: '#b67c46' }, lum = (h) => { const n = parseInt(h.slice(1), 16); return (.3 * (n >> 16) + .59 * ((n >> 8) & 255) + .11 * (n & 255)) / 172; };
 const BEL = 160;
-function bellyPic(kim, kit, kemer) {
+function bellyPic(kim, kit, kemer, red = 0) { // red 0 to 1: only the skin turns red, the shirt keeps its colour
   return stamp(BEL, BEL, (c) => {
-    const f = IMG['f-' + kit], o = IMG['o-' + kim], g = IMG.gobek, st = KISI[kim]; if (!has('gobek')) return; c.drawImage(g, 0, 0, BEL, BEL); dye(c, BEL, BEL, TEN[kim], Math.min(1, lum(TEN[kim])), lum(TEN[kim]) > 1.1 ? .8 : 0); if (lum(TEN[kim]) > 1.1) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .3; c.fillStyle = TEN[kim]; c.fillRect(0, 0, BEL, BEL); c.globalAlpha = 1; } masked(c, g, 0, 0, BEL, BEL); c.globalCompositeOperation = 'source-atop';
+    const f = IMG['f-' + kit], o = IMG['o-' + kim], g = IMG.gobek, st = KISI[kim]; if (!has('gobek')) return; c.drawImage(g, 0, 0, BEL, BEL); dye(c, BEL, BEL, TEN[kim], Math.min(1, lum(TEN[kim])), lum(TEN[kim]) > 1.1 ? .8 : 0); if (lum(TEN[kim]) > 1.1) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .3; c.fillStyle = TEN[kim]; c.fillRect(0, 0, BEL, BEL); c.globalAlpha = 1; } masked(c, g, 0, 0, BEL, BEL); c.globalCompositeOperation = 'source-atop'; if (red) { c.fillStyle = `rgba(232,28,12,${red * .5})`; c.fillRect(0, 0, BEL, BEL); }
     // the shirt ends high in front, over the belly button, and lower at the back
     const hem = (dy) => { c.beginPath(); c.moveTo(-6, 92 + dy); c.quadraticCurveTo(40, 92 + dy, 92, 66 + dy); c.quadraticCurveTo(128, 48 + dy, 168, 44 + dy); c.lineTo(168, -10); c.lineTo(-6, -10); c.closePath(); };
     for (const [d, a] of [[11, .13], [7, .16], [3.5, .25]]) { c.fillStyle = `rgba(60,15,5,${a})`; hem(d); c.fill(); }
     c.save(); hem(0); c.clip(); if (f && f.width) { const at = (i, sx, sw, sh) => c.drawImage(i, sx, 0, sw, sh, -46, -30, 222 * sw / 124, 150 * sh / 132); at(f, 0, 124, 132); if (o && o.width) at(o, Math.round(st.w * 2) + 4, 124, 66); }
     if (kit === 'turuncu') { c.globalAlpha = .75; dye(c, BEL, BEL, '#ff7d12', 1, .5); c.globalAlpha = 1; }
-    c.globalCompositeOperation = 'source-atop'; c.strokeStyle = 'rgba(40,10,0,.35)'; c.lineWidth = 12; hem(1); c.stroke(); c.strokeStyle = kit === 'siyah' ? '#7d8296' : shade(KITCOL[kit], .3); c.lineWidth = 7; hem(0); c.stroke(); c.restore();
+    c.globalCompositeOperation = 'source-atop'; c.strokeStyle = 'rgba(40,10,0,.35)'; c.lineWidth = 12; hem(1); c.stroke(); c.strokeStyle = kit === 'siyah' ? '#7d8296' : shade(KITCOL[kit], .62); c.lineWidth = 7; hem(0); c.stroke(); c.restore();
     c.drawImage(belt[kemer](), 17, 103, 150, 56);
     const l = c.createRadialGradient(58, 40, 10, 80, 80, 84); l.addColorStop(0, 'rgba(255,255,255,.3)'); l.addColorStop(.35, 'rgba(255,255,255,.04)'); l.addColorStop(.75, 'rgba(60,15,0,0)'); l.addColorStop(1, 'rgba(50,10,0,.4)'); c.fillStyle = l; c.fillRect(0, 0, BEL, BEL); masked(c, g, 0, 0, BEL, BEL);
   });
@@ -88,13 +88,16 @@ const TURNS = 40; function turned(p, a, flip) {
   const an = (n / TURNS) * TAU, c = Math.cos(an), s = Math.sin(an), f = flip ? -1 : 1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [[-p.ox, -p.oy], [p.w - p.ox, -p.oy], [-p.ox, p.h - p.oy], [p.w - p.ox, p.h - p.oy]]) { const u = x * f, X = u * c - y * s, Y = u * s + y * c; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
   if (p.round) { x0 = y0 = -p.ox; x1 = y1 = p.ox; } const q = stamp(x1 - x0, y1 - y0, (b) => { b.translate(-x0, -y0); b.rotate(an); b.scale(f, 1); b.drawImage(p, -p.ox, -p.oy, p.w, p.h); }); q.x0 = x0; q.y0 = y0; return (box[key] = q);
 }
+/* a small picture turned on the spot around its point ox, oy: cheaper than keeping every angle of it. d -1 = mirrored */
+const drawAt = (c, p, x, y, a, d) => { c.save(); c.translate(x, y); c.rotate(a); if (d < 0) c.scale(-1, 1); c.drawImage(p, -p.ox, -p.oy, p.w, p.h); c.restore(); };
 /* a picture drawn straight on whole screen points: copied, not smoothed */
 const flat = (c, p, x, y) => c.drawImage(p, Math.round(x * scale) / scale, Math.round(y * scale) / scale, p.width / scale, p.height / scale);
-/* the tray at every small step of its angle, kept for a while: at low sharpness a copy costs a third of turning it. */
-const TILT = .005; let trays = new Map(), traysNo = '';
+/* the tray at every small step of its angle: at low sharpness a copy costs a third of turning it. The copies are made in quiet moments (warm) */
+const TILT = .0075, SIDE = Math.ceil(.29 / TILT); let trays = [], traysNo = '';
 function trayAt(c, k, name) {
-  const p = tray[name](), a = Math.round(M.th / TILT), no = sizeNo + name + k; if (scale > 1 || (M.mad && !M.wait)) { c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.drawImage(p, -TW * k / 2, -TF * k, TW * k, TT * k); c.restore(); return; }
-  if (traysNo !== no) { trays = new Map(); traysNo = no; } let q = trays.get(a);
-  if (!q) { const an = a * TILT, cs = Math.cos(an), sn = Math.abs(Math.sin(an)), hw = TW * k / 2, w = hw * cs + TT * k * sn + 2, up = hw * sn + TF * k + 2, dn = hw * sn + (TT - TF) * k + 2; if (trays.size > 44) trays.delete(trays.keys().next().value); q = stamp(w * 2, up + dn, (b) => { b.imageSmoothingQuality = 'low'; b.translate(w, up); b.rotate(an); b.drawImage(p, -hw, -TF * k, TW * k, TT * k); }); q.x0 = -w; q.y0 = -up; trays.set(a, q); }
-  flat(c, q, PV.x + q.x0, PV.y + q.y0);
+  const p = tray[name](), a = Math.round(M.th / TILT), no = sizeNo + name + k; let q = null; if (scale <= 1 && !(M.mad && !M.wait)) { if (traysNo !== no) { trays = []; traysNo = no; trays.make = (n) => turnTray(p, k, n * TILT); } q = trays[a + SIDE]; }
+  if (q) return flat(c, q, PV.x + q.x0, PV.y + q.y0); c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.drawImage(p, -TW * k / 2, -TF * k, TW * k, TT * k); c.restore();
 }
+function turnTray(p, k, an) { const cs = Math.cos(an), sn = Math.abs(Math.sin(an)), hw = TW * k / 2, w = hw * cs + TT * k * sn + 2, up = hw * sn + TF * k + 2, dn = hw * sn + (TT - TF) * k + 2, q = stamp(w * 2, up + dn, (b) => { b.imageSmoothingQuality = 'low'; b.translate(w, up); b.rotate(an); b.drawImage(p, -hw, -TF * k, TW * k, TT * k); }); q.x0 = -w; q.y0 = -up; return q; }
+/* one more tray: the one needed now first, then its neighbours. Answers false when all are there */
+function warmTray() { if (!trays.make) return false; const a = Math.round(M.th / TILT); for (let d = 0; d <= SIDE * 2; d++) for (const n of [a + d, a - d]) if (Math.abs(n) <= SIDE && !trays[n + SIDE]) { trays[n + SIDE] = trays.make(n); return true; } return false; }

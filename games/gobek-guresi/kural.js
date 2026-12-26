@@ -15,7 +15,7 @@ const RULES = [
   { id: 'karpuz', ad: 'Karpuz yağmuru!', alt: 'Kafanı koru', step(M) { if (M.t % 48 === 30 && !M.wait) drop('karpuz', PV.x + rnd(-1, 1) * M.L * .95); } },
   { id: 'ip', ad: 'Göbek göbeğe bağlı!', alt: 'Uçan geri gelir', rope: 215 },
   { id: 'balon', ad: 'Balon günü!', alt: 'Basılı tut, uç', float: 1, fuse: [130, 160], g: .4 },
-  { id: 'kisa', ad: 'Küçük tepsi!', alt: 'Tek vuruş yeter', L: 205 },
+  { id: 'kisa', ad: 'Küçük tepsi!', alt: 'Kenar çok yakın', L: 205 },
   { id: 'tahta', ad: 'Tahterevalli!', alt: 'Zıpla, onu fırlat', tip: 1.5, throw: 2.1 },
   { id: 'hik', ad: 'Hıçkırık tuttu!', alt: 'Zamansız zıplarsın', step(M) { if (M.wait) return; for (const p of M.men) if (p.team < 2 && --p.hik < 0) hiccup(p); } },
   { id: 'kafa', ad: 'Koca kafalar!', alt: 'Kafa da vurur', head: 1.7 },

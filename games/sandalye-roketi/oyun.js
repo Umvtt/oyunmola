@@ -136,21 +136,23 @@ let bag = null;
 function newMatch(o, idle) {
   const any = (no) => pick(Object.keys(CHAIRS).filter((k) => k !== no && k !== 'taht' && k !== 'koyun')), mine = CHAIRS[Mine.ball] ? Mine.ball : 'ofis';
   M = { ...o, idle, worn: [0, 0], sc: [0, 0], coins: 0, men: [], t: 0, wait: 0, over: 0, round: 0, run: [0, 0], big: Math.random() < .5 ? 1 : 0, rule: RULES[0], chairs: idle ? [any(), any()] : [mine, o.chair || any(mine)] };
-  bag = Bag(RULES); FX.length = WORDS.length = 0; newRound(true); if (!idle) SES.dudut(); Ses.music(idle ? 'menu' : 'action');
+  bag = Bag(RULES); FX.length = WORDS.length = 0; newRound(true); if (!idle) { warm(); SES.dudut(); } Ses.music(idle ? 'menu' : 'action');
 }
+/* paint every size of both players before the whistle, so that nothing has to be made in the middle of a crash */
+function warm() { const lo = step32(BASE * near(-FULL.B)), hi = step32(BASE * near(FULL.B)); for (const p of M.men) { const P = p.pic(); for (let q = lo; q <= hi; q += 1 / 32) { for (const f of [0, 1]) { chairPic[p.chair](q, f); P.body(q, f); P.head(q, f); P.leg(q, f); } ringShadow(q); ringFull(q); } for (let z = Math.round(lo * 6); z <= Math.round(hi * 6); z++) for (let n = 0; n < DIRS; n++) P.hold(n / DIRS * TAU, z / 6); } }
 function newRound(first) {
   const r = M.rule = first && !M.idle ? bag(M.rule0 || 'normal') : bag(M.force); M.round++; M.t = 0; M.wait = 0; M.tl = 0; M.side = 0; M.wind = 0; M.rail = null; M.robot = M.peng = M.bomb = null; M.gulls = []; JET.length = POOL.length = ROCKS.length = GAG.length = 0; CAM.z = CAM.to = 1;
   const g = r.g || 1; setRoof(g); M.roof = { A: FULL.A * g, B: FULL.B * g, hole: r.hole || 0, n: 0, g }; M.fallAt = r.rails ? 720 : 900; M.crack = 0; M.broke = -99;
   const X = Math.min(220, M.roof.A * .55), turn = rnd(.7, 1.5) * pick([-1, 1]), wc = [0, 1].map((k) => M.sc[1 - k] - M.sc[k] >= 3 && !M.idle);
   M.men = []; for (const k of [0, 1]) { const d = k ? -1 : 1; M.men.push(new Rider({ team: k, kim: M.teams[k].kim[0], kit: M.teams[k].kit, x: -d * X, y: 8, z: 330, a: k ? turn : PI - turn, sd: d * sgn(turn), kx: d, lock: 26, dmg: M.sc[1 - k], worn: M.worn[k], wc: wc[k], chair: wc[k] ? 'koyun' : M.chairs[k], headS: r.head || 1 })); }
-  if (r.on) r.on(M); paintBack(); Banner.show(r.ad, r.alt); if (!first) Snd.click();
+  if (r.on) r.on(M); bgCv = HOME; freeLeans(); M.lean = null; paintBack(); Banner.show(r.ad, r.alt); if (!first) Snd.click();
   const later = (f, ms) => setTimeout(() => M && !M.over && screenNow === 'oyun' && f(), ms); if (!M.idle && Math.max(...M.sc) === GOAL - 1) later(() => say('MAÇ SAYISI!', null, 34, '#ff9d3c', 80, 2), 1300); else wc.forEach((v, k) => v && later(() => !M.men[k].fall && say('KOYUN CEZASI!', M.men[k], 28, '#fff', 80, 2), 700));
 }
 /* the picture behind everything: city, roof and what the round paints on it. Made once per round, and again when the roof breaks */
 function paintBack() {
   const F = { ...M.roof }, r = M.rule, whole = F.g === 1 && !F.n && !F.hole, roof = (c) => { if (whole) c.drawImage(wholeRoof(), 0, 0, W, H); else paintRoof(c, F); if (r.back && !F.n) r.back(c); };
   M.slab = r.tilt ? cache(() => { const y = GEO.top - 8, p = stamp(W - 112, H + 30 - y, (c) => { c.translate(-56, -y); roof(c); }); p.top = y; return p; }) : null;
-  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.86)'; c.fillRect(0, 0, W, H); roof(c); c.fillStyle = 'rgba(4,3,8,.8)'; c.fillRect(0, 0, W, H); } else if (!r.tilt) roof(c); if (F.crack) cracks(c, F); /* the score is part of the background, so faces are never hidden behind it */ if (!M.idle) Bar.draw(c, M.teams, M.sc); });
+  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.86)'; c.fillRect(0, 0, W, H); roof(c); c.fillStyle = 'rgba(4,3,8,.8)'; c.fillRect(0, 0, W, H); } else if (!r.tilt) roof(c); else { const s = M.slab(), q = skew(M.lean || 0); c.save(); c.transform(1, q, 0, 1, 0, -CX * q); c.drawImage(s, 56, s.top, s.width / scale, s.height / scale); c.restore(); } if (F.crack) cracks(c, F); /* the score is part of the background, so faces are never hidden behind it */ if (!M.idle) Bar.draw(c, M.teams, M.sc); });
 }
 /* where the next pieces will break off */
 const less = (F) => ({ ...F, A: Math.max(60, F.A - (F.A > 240 ? 78 : 46)), B: Math.max(46, F.B - (F.A > 240 ? 40 : 26)), n: F.n + 1 });
@@ -203,7 +205,7 @@ function crumble() {
 /* ---------- computer player ---------- */
 const AI = [{}, {}];
 robot = (team, was) => {
-  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .045 + .955 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
+  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .03 + .97 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
   if (s.pause > 0 && !p.tee) { s.pause--; return 0; } const f = p.f, c = Math.cos(f), n = Math.sin(f);
   if (p.tee) { const inw = -(c * p.nx + n * p.ny); if (was) return 1; s.see++; return s.see > 6 + (1 - L) * 26 && inw > (L > .5 ? .62 : .45) && Math.random() < .03 + L * .6 ? 1 : 0; }
   const v = hyp(p.vx, p.vy), hz = r.fr ? 42 : 27, wind = (M.wind || 0) * 14 + (M.tl || 0) * 22, ex = p.x + p.vx * hz + wind, ey = p.y + p.vy * hz; edge(ex, ey); const risk = ED.d > -18 - L * 14, nx = ED.nx, ny = ED.ny; edge(p.x, p.y); const near = ED.d; s.see = risk ? s.see + 1 : 0; const danger = s.see > (1 - L) * 30;
@@ -216,7 +218,7 @@ robot = (team, was) => {
   if (M.bomb && M.bomb.own !== team && L > .4 && D < 230) { if (off > 2 && p.tank > .5 && near < -110) { s.mode = 'kac'; s.max = 14; return 1; } }
   // somebody comes flying: slip out of the way
   const close = D < 230 ? ((p.x - q.x) * q.vx + (p.y - q.y) * q.vy) / D : 0; if (L > .45 && close > 4.2 && Math.abs(Math.sin(diff(f, Math.atan2(q.vy, q.vx)))) > .8 && p.tank > .35 && Math.random() < L * .22) { edge(p.x + c * 130, p.y + n * 130); if (ED.d < -10) { s.mode = 'kac'; s.max = 10; return 1; } }
-  if (off > 1) s.skip = Math.random() < (1 - L) * .62 ? 1 : 0; if (L < .3 && p.tank > .5 && Math.random() < (.3 - L) * .075) { s.mode = 'kac'; s.max = rnd(16, 46); return 1; } if (s.skip) return 0;
+  if (off > 1) s.skip = Math.random() < (1 - L) * .45 ? 1 : 0; if (L < .3 && p.tank > .5 && Math.random() < (.3 - L) * .075) { s.mode = 'kac'; s.max = rnd(16, 46); return 1; } if (s.skip) return 0;
   if (q.fall && near < -60) return 0; if (off < wide && p.tank > (D < 170 ? .4 : .62)) { s.mode = 'vur'; if (round) { s.max = 5; return 1; } edge(q.x, q.y); const roomy = ED.d < -120 ? 1 : .7; s.max = L < .3 ? rnd(8, 60) : (12 + D * .085) * roomy * rnd(.85, 1.15); return 1; }
   return 0;
 };
@@ -277,7 +279,7 @@ function drawGag(c, q) {
 function draw(c) {
   if (!M || !M.men.length) return; const r = M.rule; CAM.z += (CAM.to - CAM.z) * (CAM.to > CAM.z ? .3 : .14); const zed = CAM.z > 1.012 && cap > .75; c.save(); /* shake by whole dots, that is quicker */ if (shake > .4) { const t = c.getTransform(); c.setTransform(scale, 0, 0, scale, Math.round(t.e), Math.round(t.f)); }
   if (zed) { c.translate(CAM.x, CAM.y); c.scale(CAM.z, CAM.z); c.translate(-CAM.x, -CAM.y); c.imageSmoothingEnabled = false; c.drawImage(bgCv, 0, 0, W, H); c.imageSmoothingEnabled = true; }
-  if (r.tilt) { const q = Math.tan(M.tl * LEAN); c.transform(1, q, 0, 1, 0, -CX * q); leanRoof(c); }
+  if (r.tilt) { const q = skew(M.lean || 0); c.transform(1, q, 0, 1, 0, -CX * q); }
   // those who fell off the far side are hidden by the roof
   const yb = sy(-M.roof.B) + 2, far = M.men.filter((p) => p.fall && p.behind && !p.gone && p.fall >= p.hang); if (far.length) { c.save(); c.beginPath(); c.rect(-80, -200, W + 160, yb + 200); c.clip(); for (const p of far) drawRider(c, p); c.restore(); }
   for (const q of ROCKS) if (q.back && q.y < yb + 20) rock(c, q); if (r.dark) torches(c);
@@ -296,8 +298,14 @@ function foam(c, top) { for (const f of JET) { if ((f.vy > 0 ? 1 : 0) !== top) c
 /* lights out: the roof lies there almost black, and a lamp under each player makes it bright again. One picture with a blend mode, quicker than cutting out a hole */
 const lampPic = cache(() => stamp(330, 220, (c) => { c.translate(165, 110); c.scale(1, .66); const g = c.createRadialGradient(0, 0, 40, 0, 0, 164); g.addColorStop(0, 'rgb(212,205,196)'); g.addColorStop(.6, 'rgb(196,186,176)'); g.addColorStop(.82, 'rgb(110,102,96)'); g.addColorStop(1, 'rgb(0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 164, 0, TAU); c.fill(); }));
 function torches(c) { c.globalCompositeOperation = 'color-dodge'; for (const p of M.men) if (!p.fall) { const k = p.lock ? 0 : 42; blit(c, lampPic(), p.X + Math.cos(p.f) * k - 165, p.Y + Math.sin(p.f) * k * .66 - 110); } c.globalCompositeOperation = 'source-over'; }
-/* the leaning roof, without smoothing: that is much quicker */
-function leanRoof(c) { const s = M.slab(); c.imageSmoothingEnabled = false; c.drawImage(s, 56, s.top, s.width / scale, s.height / scale); c.imageSmoothingEnabled = true; }
+/* the leaning roof belongs to the background, one ready picture for each of 41 positions, so it costs nothing while playing.
+   Where the picture is sharp the PC is quick and the memory is better saved: there one canvas is painted again and again */
+const LEANS = new Map(), SPARE = [], HOME = bgCv, skew = (v) => Math.tan(v / 20 * LEAN);
+const freeLeans = () => { SPARE.push(...LEANS.values()); LEANS.clear(); };
+function leanRoof() {
+  const n = Math.round(M.tl * 20); if (bgOld || bgPaint.no !== sizeNo) { freeLeans(); bgPaint.no = sizeNo; } else if (n === M.lean) return; M.lean = n; const keep = cap <= .75; let k = keep && LEANS.get(n);
+  if (!k) { k = keep ? SPARE.pop() || document.createElement('canvas') : HOME; if (k.width !== cv.width || k.height !== cv.height) { k.width = cv.width; k.height = cv.height; } const b = k.getContext('2d', { alpha: false }); b.setTransform(scale, 0, 0, scale, 0, 0); bgPaint(b); if (keep) LEANS.set(n, k); } bgCv = k; bgOld = false;
+}
 /* ---------- soft particles: snow, splinters and dust are small round dots, painted once per colour and used again ---------- */
 { const DOT = new Map();
   const dot = (col, soft) => { const key = soft + col; let p = DOT.get(key); if (p) return p; if (DOT.size > 90) DOT.clear(); const z = soft ? 28 : 16; p = document.createElement('canvas'); p.width = p.height = z; const c = p.getContext('2d'), r = z / 2; c.fillStyle = col; c.beginPath(); c.arc(r, r, r, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, '#000'); g.addColorStop(soft ? .35 : .62, soft ? 'rgba(0,0,0,.8)' : '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, z, z); DOT.set(key, p); return p; };
@@ -316,6 +324,7 @@ function leanRoof(c) { const s = M.slab(); c.imageSmoothingEnabled = false; c.dr
 /* ---------- a finished match counts once: the old match keeps moving behind the menu until the next one is there ---------- */
 { const m = matchOver, s = soloOver; matchOver = (...a) => { if (screenNow === 'oyun') m(...a); }; soloOver = (...a) => { if (screenNow === 'oyun') s(...a); }; }
 
+{ const p = paint; paint = () => { if (M && M.rule.tilt && M.slab) leanRoof(); p(); }; }
 Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
