@@ -102,7 +102,7 @@ const wah = (d, f, n) => { const e = hold(d, .035, .07), s = buf(d); for (const 
 S.lose = { b: 30, level: -15, j: 0, m: 1, p: 8, d: .6, k: [
   () => { luck(151); const o = buf(2.35), sc = (n) => bend([0, note(n) * .94], [.05, note(n)], [.3, note(n) * .985]); add(o, wah(.27, sc('A#3'), 1), 0); add(o, wah(.27, sc('A3'), 1), .32); add(o, wah(.27, sc('G#3'), 1), .64); const l = bend([0, note('G3') * .95], [.06, note('G3')], [.55, note('G3') * .97], [.95, note('C#3')]); add(o, wah(.95, (t) => l(t) * (1 + .035 * Math.sin(TAU * 5.5 * t)), 4.5), .96, 1.15); add(o, raspberry(.34, bend([0, 92], [.12, 120], [.34, 58])), 1.96, .75); return small(o, .2, .3); },
 ] };
-S.boom = { level: -9.5, j: .06, m: 2, p: 8, d: .6, st: 1, k: [0, 1].map((v) => () => {
+S.boom = { level: -8.5, j: .06, m: 2, p: 8, d: .6, st: 1, k: [0, 1].map((v) => () => {
   luck(161 + v); const d = 1.5, body = buf(d); add(body, thud(v ? 260 : 210, v ? 40 : 34, .34, 1.4, 6), 0, .9); add(body, filt(noise(d, (t) => hit(.2, .002)(t) + .35 * hit(.5, .05)(t)), 'lp', bend([0, 9000], [.05, 3200], [.3, 900], [1.3, 180]), .9), 0, 2); add(body, filt(noise(.05, hit(.008, .0003)), 'hp', 2200), 0, 1); sat(norm(body), 4);
   const LR = room(body, { size: 1.7, tail: .7, wet: .3, extra: 0 }); for (let i = 0; i < 26; i++) { const at = .12 + rnd() ** 1.6 * 1, g = .5 * (1.15 - at); both(LR, rnd() < .55 ? crack(.06, rnd(700, 3800), 1.6, rnd(.004, .012)) : bonk(rnd(260, 900), .1, .014), at, g * rnd(.4, 1), rnd(-.8, .8)); } return glue(LR.map((x) => mul(x, line([0, 1], [.9, 1], [1.49, 0]))), 1.6);
 }) };

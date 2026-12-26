@@ -22,7 +22,7 @@ var Ses = (() => {
       lid.curve = curve; lid.connect(out); bus = ac.createGain(); bus.gain.value = .5; bus.connect(lid);
       tune = ac.createGain(); tune.gain.value = 1; tune.connect(bus);
       wokeAt = Date.now();
-    } catch (e) { dead = true; ac = null; return; }
+    } catch (e) { dead = true; ac = out = null; return; }
     if (ac.state === 'suspended') { wokeAt = Date.now(); const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
     waiting.forEach((l) => l.go()); applyMusic();
   }
@@ -47,7 +47,7 @@ var Ses = (() => {
     if (all.skid) api.skid.loop = (v = 1) => loop('skid', v, (x) => .9 + .2 * x, () => 1, .5);
     const go = () => setTimeout(next, 150); document.readyState === 'complete' ? go() : addEventListener('load', go); bridge();
   }
-  const ready = (n) => !!(clips[n] && clips[n].k.some((c) => c.buf || c.b64));
+  const ready = (n) => !dead && !!(clips[n] && clips[n].k.some((c) => c.buf || c.b64));
 
   /* ---------- playing ---------- */
   const voices = [];
