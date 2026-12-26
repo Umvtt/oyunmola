@@ -26,13 +26,13 @@ function outline(p) {
 }
 const SPUN = new Map(), SEEN = new Set(); let spunNo = -1, spunPx = 0;
 function spin(c, img, id, a, sy, px, py, X, Y, N = 96, kx = 1, second = false) {
-  if (spunNo !== sizeNo) { SPUN.clear(); SEEN.clear(); spunNo = sizeNo; spunPx = 0; } const n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + '/' + n / N + '/' + Math.round(kx * 40) + '/' + Math.round(sy * 40); let s = SPUN.get(key);
+  if (spunNo !== sizeNo) { SPUN.clear(); SEEN.clear(); spunNo = sizeNo; spunPx = 0; } const n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + '/' + n / N + '/' + Math.round(kx * 48) + '/' + Math.round(sy * 48); let s = SPUN.get(key);
   if (!s) {
     const t = n * TAU / N, C = Math.cos(t), K = Math.sin(t); if (second && !SEEN.has(key)) { if (SEEN.size > 3000) SEEN.clear(); SEEN.add(key); c.save(); c.translate(X, Y); c.rotate(t); c.scale(kx, sy); c.drawImage(img, -px, -py, img.w, img.h); c.restore(); return; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of outline(img)) { const u = (q[0] - px) * kx, v = (q[1] - py) * sy, x = u * C - v * K, y = u * K + v * C; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } x0 -= 1; y0 -= 1;
     s = { x: x0, y: y0, p: stamp(x1 - x0 + 1, y1 - y0 + 1, (b) => { b.imageSmoothingQuality = 'low'; b.translate(-x0, -y0); b.rotate(t); b.scale(kx, sy); b.drawImage(img, -px, -py, img.w, img.h); }) }; SPUN.set(key, s); spunPx += s.p.width * s.p.height;
-    for (const [k, o] of SPUN) { if (spunPx < 8e6 * Math.max(1, scale * scale)) break; SPUN.delete(k); spunPx -= o.p.width * o.p.height; }
-  }
+    for (const [k, o] of SPUN) { if (spunPx < 12e6 * Math.max(1, scale)) break; SPUN.delete(k); spunPx -= o.p.width * o.p.height; }
+  } else { SPUN.delete(key); SPUN.set(key, s); }
   blit(c, s.p, X + s.x, Y + s.y);
 }
 
@@ -51,7 +51,7 @@ const HATP = { fes: pic('sapka-fes', 122, 94), turkuaz: pic('sapka-turkuaz', 122
 const heartPic = [0, 1].map((k) => cache(() => stamp(38, 36, (c) => { c.beginPath(); c.moveTo(19, 33); c.bezierCurveTo(-8, 14, 6, -4, 19, 9); c.bezierCurveTo(32, -4, 46, 14, 19, 33); c.fillStyle = k ? '#ff3b4e' : 'rgba(20,8,5,.75)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#2a0c08'; c.stroke(); if (k) { c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(11, 11, 5, 3.4, -.7, 0, TAU); c.fill(); } }))), glowPic = cache(() => stamp(150, 150, (c) => { const g = c.createRadialGradient(75, 75, 12, 75, 75, 75); g.addColorStop(0, 'rgba(255,224,140,.75)'); g.addColorStop(1, 'rgba(255,180,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 150, 150); }));
 const lumpPic = cache(() => stamp(64, 60, (c) => { gBall(c, 32, 31, 28, '#ff5a45', 26); c.fillStyle = '#fff9'; c.beginPath(); c.ellipse(23, 19, 8, 5, -.6, 0, TAU); c.fill(); })), icePic = cache(() => stamp(200, 74, (c) => { c.fillStyle = '#d6f4ff'; c.strokeStyle = '#8fd4f2'; c.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = 10 + i * 20, h = [30, 52, 38, 66, 44, 70, 36, 54, 28][i]; c.beginPath(); c.moveTo(x - 10, 4); c.lineTo(x + 12, 4); c.lineTo(x, h); c.closePath(); c.fill(); c.stroke(); } }));
 const words = {}, tagPic = (s, size, col) => { const k = s + size + col; if (!words[k]) words[k] = cache(() => textStamp(s, size, col, '#3a1206')); return words[k](); };
-const eyeHole = cache(() => { const k = document.createElement('canvas'); k.width = k.height = 340; const c = k.getContext('2d'), g = c.createRadialGradient(170, 170, 70, 170, 170, 168); g.addColorStop(0, 'rgba(6,3,8,0)'); g.addColorStop(1, 'rgb(6,3,8)'); c.fillStyle = g; c.fillRect(0, 0, 340, 340); return k; });
+const eyeHole = cache(() => stamp(340, 340, (c) => { const g = c.createRadialGradient(170, 170, 70, 170, 170, 168); g.addColorStop(0, 'rgba(6,3,8,0)'); g.addColorStop(1, 'rgb(6,3,8)'); c.fillStyle = g; c.fillRect(0, 0, 340, 340); }));
 
 const HATY = { fes: 18, turkuaz: 18, altin: 18, hasir: 26, ordek: 12, peruk: 46, kulah: 18 }, HAT2 = {}, hatPic = (k, m) => (HAT2[k + m] ||= mirror(HATP[k], m))();
 
@@ -88,15 +88,14 @@ class Adam {
   /* the arm bends at the elbow and stretches like rubber when the hand is far. h = where the palm is */
   arm(c, i, wavy) {
     const p = this.pic(), s = S * this.z, h = this.h[i], [sx, sy] = this.at(i ? 17 : -13, 38), A = 34 * s, B = 50 * s, dx = h.x - sx, dy = h.y - sy, d = hyp(dx, dy) || 1, q = Math.max(1, d / ((A + B) * .985)), a = A * q, b = B * q, D = clamp(d, Math.abs(a - b) + 1, a + b - .5), t = Math.atan2(dy, dx), e = Math.acos(clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1)) * this.dir, a1 = t + e, ex = sx + Math.cos(a1) * a, ey = sy + Math.sin(a1) * a, a2 = Math.atan2(h.y - ey, h.x - ex), f = this.dir * (i ? 1 : -1) * (this.flip ? -1 : 1), th = clamp(1.08 - (q - 1) * .3, .7, 1.1);
-    if (q < 1.015 && this.z === 1) { const id = this.kim + this.k; spin(c, p.up, id + 'u', a1, f * 1.08, 9 * s, 10.5 * s, sx, sy, 90, 1, true); return spin(c, p.fore, id + 'f', a2, f * 1.1, 58 * s, 16 * s, h.x, h.y, 90, 1, true); }
-    c.save(); c.translate(sx, sy); c.rotate(a1); c.scale(q, f * th); c.drawImage(p.up, -9 * s, -10.5 * s, 46 * s, 21 * s); c.restore(); c.save(); c.translate(ex, ey); c.rotate(a2); c.scale(mix(q, 1, .15), f * mix(th, 1.12, .5)); c.drawImage(p.fore, -8 * s, -16 * s, 75 * s, 32 * s); c.restore();
+    const Q = Math.round(q * 12) / 12, z = this.z, id = this.kim + this.k, th2 = Math.round(mix(th, 1.12, .5) * 12) / 12; spin(c, p.up, id + 'u', a1, f * Math.round(th * 12) / 12 * z, 9 * S, 10.5 * S, sx, sy, 90, Q * z, true); spin(c, p.fore, id + 'f', a2, f * th2 * z, 58 * S, 16 * S, h.x, h.y, 90, Math.round(mix(q, 1, .15) * 12) / 12 * z, true);
   }
   body(c) {
     const p = this.pic().b, s = S * this.z; if (this.fly && this.y > 900) return; this.arm(c, 1);
     spin(c, p, 'b' + this.kim + this.kit + this.k, this.a, this.z, 31 * S, 57 * S, this.x, this.y, Math.abs(this.va) > .01 ? 120 : 240, this.z, true); this.headDraw(c);
   }
   headDraw(c) {
-    const p = this.pic(), z = this.z, d = this.dir, w = this.st.w * this.q, h = this.st.h * this.q, [x, y] = this.neck(), F = this.f, X = (u) => (u - .5) * w * d, Y = (v) => (v - .93) * h, t = this.tint || (this.red > .7 ? 'r2' : this.red > .3 ? 'r1' : ''), an = this.a + this.ha, kx = (1 - this.sq) * z, ky = (1 + this.sq) * z, fast = Math.abs(this.hva) + Math.abs(this.vsq) > .022, qs = fast ? 16 : 40, C = Math.cos(an), K = Math.sin(an), at = (u, v) => [x + u * kx * C - v * ky * K, y + u * kx * K + v * ky * C];
+    const p = this.pic(), z = this.z, d = this.dir, w = this.st.w * this.q, h = this.st.h * this.q, [x, y] = this.neck(), F = this.f, X = (u) => (u - .5) * w * d, Y = (v) => (v - .93) * h, t = this.tint || (this.red > .5 ? 'r2' : ''), an = this.a + this.ha, kx = (1 - this.sq) * z, ky = (1 + this.sq) * z, fast = Math.abs(this.hva) + Math.abs(this.vsq) > .022, qs = fast ? 16 : 40, C = Math.cos(an), K = Math.sin(an), at = (u, v) => [x + u * kx * C - v * ky * K, y + u * kx * K + v * ky * C];
     spin(c, p.tint(t), 'h' + this.kim + this.k + t, an, Math.round(ky * qs) / qs, w / 2, h * .93, x, y, fast ? 90 : 240, Math.round(kx * qs) / qs, true);
     for (const m of this.mess) { const [u, v] = at(X(m.x), Y(m.y)), q = splatOf(m.f || M.flav, m.s, Math.round(m.a * 3) & 7), k = Math.min(1, .4 + m.t * .12); if (k < 1) c.drawImage(q, u - q.w * k / 2, v - q.h * k / 2, q.w * k, q.h * k); else blit(c, q, u - q.w / 2, v - q.h / 2); }
     if (this.lump || this.ice || this.wide) {
@@ -309,10 +308,10 @@ robot = (team, was) => {
 
 /* ---------- drawing ---------- */
 /* cone and scoop from turned stamps, 1.5 degrees apart. (x, y) is the middle of the rim. a = turn of the cone, sa = extra lean of the scoop, z = size of the scoop */
-function drawScoop(c, k, x, y, a, z) { if (z <= 0) return; if (z > 1.2) spin(c, BIG[k](), 'S' + k, a, z / 1.75, 86.5, 112, x, y, 240, z / 1.75); else spin(c, SCOOP[k](), 's' + k, a, z, 49.5, 64, x, y, 240, z); }
-function drawCone(c, x, y, a, sa, z, k, q = 1) { spin(c, conePic(), 'c', a, q, 31, 14, x, y, 240, q); drawScoop(c, k, x, y, a + sa, z); }
+function drawScoop(c, k, x, y, a, z) { if (z <= 0) return; if (z > 1.2) spin(c, BIG[k](), 'S' + k, a, z / 1.75, 86.5, 112, x, y, inTrick() ? 60 : 180, z / 1.75, true); else spin(c, SCOOP[k](), 's' + k, a, z, 49.5, 64, x, y, inTrick() ? 60 : 180, z, true); }
+function drawCone(c, x, y, a, sa, z, k, q = 1) { spin(c, conePic(), 'c', a, q, 31, 14, x, y, inTrick() ? 60 : 180, q, true); drawScoop(c, k, x, y, a + sa, z); }
 /* the stick keeps its shape: seen from further away it is smaller as a whole */
-function drawStick(c, h, tip) { const dx = tip.x - h.x, dy = tip.y - h.y, k = Math.round(clamp((hyp(dx, dy) + 56) / 340, .3, 1.35) * 10) / 10; spin(c, stickPic(), 'q', Math.atan2(dy, dx), Math.max(k, .8), 318, 10, tip.x, tip.y, 240, k, true); }
+function drawStick(c, h, tip) { const dx = tip.x - h.x, dy = tip.y - h.y, k = Math.round(clamp((hyp(dx, dy) + 56) / 340, .3, 1.35) * 10) / 10; spin(c, stickPic(), 'q', Math.atan2(dy, dx), Math.max(k, .8), 318, 10, tip.x, tip.y, inTrick() ? 90 : 180, k, true); }
 /* paints a picture that stands behind the counter: everything under the edge is cut off */
 function behind(c, p, x, y) { const n = Math.min(p.height, Math.round((CART + 1 - y) * scale)); if (n > 0) c.drawImage(p, 0, 0, p.width, n, Math.round((x - p.w / 2) * scale) / scale, Math.round((CART + 1) * scale - n) / scale, p.width / scale, n / scale); }
 const FULL = {}, fullPic = (k) => (FULL[k] ||= cache(() => stamp(99, 176, (c) => { c.drawImage(conePic(), 18, 50, 62.5, 125); c.drawImage(SCOOP[k](), 0, 0, 99, 89.5); })))();
@@ -349,7 +348,7 @@ function drawCat(c, k) {
 function drawBee(c, b) { blit(c, (b.x < M.cone.x ? beeR : beeL)(), b.x - 46, b.y - 46 + (Loop.tick & 2)); if (b.on === 1) { c.strokeStyle = '#ff4b3a'; c.lineWidth = 6; c.beginPath(); c.arc(M.cone.x, M.cone.y - 10, 76, 0, TAU); c.stroke(); } }
 /* only the cone is lit: solid black around it is quicker to paint than see-through black. Eyes shine in the dark */
 function dark(c) {
-  const x = clamp(M.cone.x, 0, W), y = clamp(M.cone.y - 10, 40, H), y0 = Math.max(0, y - 170), hh = Math.min(H, y + 170) - y0; c.fillStyle = '#060308'; c.fillRect(-30, -30, W + 60, Math.max(0, y - 169) + 30); c.fillRect(-30, y + 169, W + 60, H); c.fillRect(-30, y0, Math.max(0, x - 169) + 30, hh); c.fillRect(x + 169, y0, W, hh); c.drawImage(eyeHole(), 0, y0 - y + 170, 340, hh, x - 170, y0, 340, hh);
+  const x = Math.round(clamp(M.cone.x, 0, W) * scale) / scale, y = Math.round(clamp(M.cone.y - 10, 40, H) * scale) / scale, e = eyeHole(), n = Math.round(168 * scale) / scale; c.fillStyle = '#060308'; c.fillRect(-30, -30, W + 60, y - n + 30); c.fillRect(-30, y + n, W + 60, H); c.fillRect(-30, y - n, x - n + 30, 2 * n); c.fillRect(x + n, y - n, W, 2 * n); const o = Math.round(170 * scale) - Math.round(168 * scale), q = 2 * Math.round(168 * scale); c.drawImage(e, o, o, q, q, x - n, y - n, 2 * n, 2 * n);
   for (const p of M.men) for (const j of [0, 2]) { const [ex, ey] = p.spot(p.f.e[j], p.f.e[j + 1]), g = p.G ? 1.3 : 1, b = (Loop.tick + p.blink) % 150 < 6 ? .1 : 1; if (hyp(ex - x, ey - y) < 100) continue; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 15 * g, 18 * g * b, 0, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(ex + clamp((x - ex) * .02, -6, 6), ey + clamp((y - ey) * .03, -5, 5), 7, 0, TAU); c.fill(); }
 }
 /* hearts = patience of the customer, small scoops over the seller = what still can fall on them */

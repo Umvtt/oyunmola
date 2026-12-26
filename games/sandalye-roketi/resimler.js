@@ -26,9 +26,9 @@ const heap = (c, list) => { for (const [x, y, s] of list) c.drawImage(IMG.kopuk,
 /* foam lying on the roof */
 const poolPic = [.8, 1, 1.25].map((k) => cache(() => stamp(84 * k, 44 * k, (c) => { c.scale(k, k); oval(c, 'rgba(30,20,16,.28)', 42, 27, 40, 15); heap(c, [[16, 24, 22], [68, 24, 22], [30, 18, 26], [52, 17, 27], [42, 27, 30], [26, 30, 20], [60, 30, 20]]); })));
 const beardPic = cache(() => stamp(84, 70, (c) => heap(c, [[18, 22, 34], [64, 22, 34], [28, 40, 38], [56, 40, 38], [42, 52, 34], [42, 26, 36]])));
-/* the robot: 32 directions, painted once at the size it is used in */
-const ROBO = 150, roboPic = cache(() => stamp(ROBO * 8, ROBO * 4, (c) => has('robot-supurge-32') && c.drawImage(IMG['robot-supurge-32'], 0, 0, ROBO * 8, ROBO * 4)));
-const pengPic = art('penguen-sisman', 132), boxPic = [1, .93].map((k) => art('hoparlor', 74 * k)), yastikPic = art('osuruk-yastigi', 84, 0, 1.5), kazPic = [0, 1].map((f) => art('kaz', 104, f));
+/* the robot: 32 directions on one sheet, each painted in its own size when it is needed */
+const ROBO = 150, roboPic = Array.from({ length: 32 }, (_, n) => sized(ROBO, ROBO, (c) => { const i = IMG['robot-supurge-32'], q = i && i.width / 8; if (has('robot-supurge-32')) c.drawImage(i, (n % 8) * q, (n >> 3) * q, q, q, 0, 0, ROBO, ROBO); }));
+const pengPic = art('penguen-sisman', 146), boxPic = [1, .93].map((k) => art('hoparlor', 74 * k)), yastikPic = art('osuruk-yastigi', 84, 0, 1.5), kazPic = [0, 1].map((f) => art('kaz', 104, f));
 
 /* what comes up from below after a fall: file, width. Some of it stays on the head */
 const gagPics = { kedi: art('kedi', 150), ordek: art('ordek', 96, 1), inek: art('inek-saskin', 190), peruk: art('peruk', 120), fes: art('fes', 104), simit: art('simit', 58), kulah: art('kulah', 66), terlik: art('terlik', 92), trambolin: art('trambolin', 200) };

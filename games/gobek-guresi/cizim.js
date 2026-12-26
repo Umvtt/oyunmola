@@ -52,7 +52,7 @@ const REDS = 5, redOf = (p, o) => [p, ...Array.from({ length: REDS }, (_, i) => 
 /* ---------- the place: backdrop, spectators, a pool of syrup in the floor ---------- */
 const PLACES = ['pazar', 'sahil', 'vapur'], poolY = (x) => 566 - 104 * Math.sqrt(1 - ((x - W / 2) / 632) ** 2);
 /* somebody who watches: head, shirt and arms, cut off where the pool begins. h = height of the head, dark = how far back, up = one arm in the air */
-const fanPic = (kim, kit, h, tall, dark, up) => { const s = KISI[kim], w = s.w * h / s.h, q = h / 66, all = 116 * q; return stamp(all, tall, (c) => { const m = all / 2, o = IMG['o-' + kim], f = IMG['f-' + kit], sy = h * .82; if (!o || !o.width || !f || !f.width) return; const Y = s.h * 2 + 4, limb = (x, a, b, k) => { c.save(); c.translate(x, sy + 17 * q); c.rotate(a); c.scale(1, k); c.drawImage(o, 154, Y, 92, 42, -8 * q, -10 * q, 46 * q, 21 * q); c.translate(27 * q, 0); c.rotate(b); c.drawImage(o, 0, Y, 150, 64, -7 * q, -15 * q, 68 * q, 29 * q); c.restore(); };
+const fanPic = (kim, kit, h, tall, dark, up, flip) => { const s = KISI[kim], w = s.w * h / s.h, q = h / 66, all = 116 * q; return stamp(all, tall, (c) => { if (flip) { c.translate(all, 0); c.scale(-1, 1); } const m = all / 2, o = IMG['o-' + kim], f = IMG['f-' + kit], sy = h * .82; if (!o || !o.width || !f || !f.width) return; const Y = s.h * 2 + 4, limb = (x, a, b, k) => { c.save(); c.translate(x, sy + 17 * q); c.rotate(a); c.scale(1, k); c.drawImage(o, 154, Y, 92, 42, -8 * q, -10 * q, 46 * q, 21 * q); c.translate(27 * q, 0); c.rotate(b); c.drawImage(o, 0, Y, 150, 64, -7 * q, -15 * q, 68 * q, 29 * q); c.restore(); };
   if (up) limb(m + 17 * q, -.7, -1, 1); else limb(m + 16 * q, 1.2, -.6, 1); c.drawImage(f, 0, 0, 124, 132, m - 31 * q, sy, 62 * q, 66 * q); c.drawImage(o, Math.round(s.w * 2) + 4, 0, 124, 66, m - 31 * q, sy, 62 * q, 33 * q); if (up) limb(m - 17 * q, PI + .7, -1, -1); else limb(m - 16 * q, PI - 1.2, -.6, -1);
   c.drawImage(o, 0, 0, Math.round(s.w * 2), s.h * 2, m - w / 2, 0, w, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(30,12,8,${dark})`; c.fillRect(0, 0, 200, 200); }); };
 function place(name, crowd = []) {
@@ -87,4 +87,14 @@ const TURNS = 40; function turned(p, a, flip) {
   const n = ((Math.round((a / TAU) * TURNS) % TURNS) + TURNS) % TURNS, key = n + (flip ? TURNS : 0), box = p.turns || (p.turns = []); if (box[key]) return box[key];
   const an = (n / TURNS) * TAU, c = Math.cos(an), s = Math.sin(an), f = flip ? -1 : 1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [[-p.ox, -p.oy], [p.w - p.ox, -p.oy], [-p.ox, p.h - p.oy], [p.w - p.ox, p.h - p.oy]]) { const u = x * f, X = u * c - y * s, Y = u * s + y * c; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
   if (p.round) { x0 = y0 = -p.ox; x1 = y1 = p.ox; } const q = stamp(x1 - x0, y1 - y0, (b) => { b.translate(-x0, -y0); b.rotate(an); b.scale(f, 1); b.drawImage(p, -p.ox, -p.oy, p.w, p.h); }); q.x0 = x0; q.y0 = y0; return (box[key] = q);
+}
+/* a picture drawn straight on whole screen points: copied, not smoothed */
+const flat = (c, p, x, y) => c.drawImage(p, Math.round(x * scale) / scale, Math.round(y * scale) / scale, p.width / scale, p.height / scale);
+/* the tray at every small step of its angle, kept for a while: at low sharpness a copy costs a third of turning it. */
+const TILT = .005; let trays = new Map(), traysNo = '';
+function trayAt(c, k, name) {
+  const p = tray[name](), a = Math.round(M.th / TILT), no = sizeNo + name + k; if (scale > 1 || (M.mad && !M.wait)) { c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.drawImage(p, -TW * k / 2, -TF * k, TW * k, TT * k); c.restore(); return; }
+  if (traysNo !== no) { trays = new Map(); traysNo = no; } let q = trays.get(a);
+  if (!q) { const an = a * TILT, cs = Math.cos(an), sn = Math.abs(Math.sin(an)), hw = TW * k / 2, w = hw * cs + TT * k * sn + 2, up = hw * sn + TF * k + 2, dn = hw * sn + (TT - TF) * k + 2; if (trays.size > 44) trays.delete(trays.keys().next().value); q = stamp(w * 2, up + dn, (b) => { b.imageSmoothingQuality = 'low'; b.translate(w, up); b.rotate(an); b.drawImage(p, -hw, -TF * k, TW * k, TT * k); }); q.x0 = -w; q.y0 = -up; trays.set(a, q); }
+  flat(c, q, PV.x + q.x0, PV.y + q.y0);
 }

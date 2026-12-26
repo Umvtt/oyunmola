@@ -1,7 +1,7 @@
 /* Martı Baskını. Two greedy seagulls over a ferry, one button each: hold to dive, let go to swoop up, tap to drop a poop.
    Stolen things pile up in the beak and only count at your own nest: 5, 15, 30, 50... A hit makes the whole tower fall.
    RY is the floor for everything that falls. People stand close to the camera, the screen cuts them at the waist. */
-const RY = 520, CY = 148, BANY = 236, PT = 5, MESS = 2, CALM = 600, TIME = 75 * 60, PARTS = [0, 15 * 60, 35 * 60, 55 * 60], LAST = 65 * 60, SLOT = [158, 290, 418, 542, 670, 802];
+const RY = 520, CY = 148, BANY = 236, PT = 5, MESS = 1, CALM = 600, TIME = 75 * 60, PARTS = [0, 15 * 60, 35 * 60, 55 * 60], LAST = 65 * 60, SLOT = [158, 290, 418, 542, 670, 802];
 const MAD = ['kaan', 'tosun', 'koca', 'kaleci', 'tahta', 'yilan', 'tarik'], SHY = ['samet', 'panik', 'kirpi'], KITNAMES = Object.keys(KITS), manPics = {};
 let M = null;
 
@@ -36,16 +36,17 @@ function newGull(p, t, look) {
   return { p, kit: t.kit, kim: t.kim[0], look, L, s: L.s || 1, base: L.s || 1, cr: 5.5 + (L.cr || 0) + (st.hiz - 3) * .1, tr: .078 + (L.tr || 0) + (st.zip - 3) * .002, pow: (L.pow || 0) + (st.guc - 3) * .22, x: p ? W - 90 : 90, y: CY + 10, sp: 5, a: 0, dir: p ? -1 : 1, face: p ? -1 : 1, ex: 0, ey: 0, stack: [], ko: 0, safe: 0, blind: 0, big: 0, heat: 0, flap: p * 2, wing: 0, sq: 0, vsq: 0, spin: 0, held: 0, belly: 60, gak: 0, pay: null, bot: null, tail: [0, 0, 0, 0], joy: 0 };
 }
 function newMatch(o, idle) {
-  tiles = null; M = { ...o, idle, sc: [0, 0], show: [0, 0], coins: 0, t: 0, part: -1, over: 0, rule: RULES[0], men: [], items: [], shoes: [], poops: [], fly: [], loot: [[], []], owner: [{ j: 0, a: 0, goo: 0 }, { j: 0, a: 0, goo: 0 }], wind: 0, tilt: 0, slide: 0, waveT: -1, clash: 0, dbl: 1, draw2: 0, bag: null };
+  tiles = null; M = { ...o, idle, sc: [0, 0], show: [0, 0], coins: 0, t: 0, part: -1, over: 0, rule: RULES[0], mir: Math.random() < .5, men: [], items: [], shoes: [], poops: [], fly: [], loot: [[], []], owner: [{ j: 0, a: 0, goo: 0 }, { j: 0, a: 0, goo: 0 }], wind: 0, tilt: 0, slide: 0, waveT: -1, clash: 0, dbl: 1, draw2: 0, bag: null };
   const mine = LOOK[Mine.ball] ? Mine.ball : 'klasik', all = Object.keys(LOOK).filter((k) => k !== 'karga'); M.gulls = [newGull(0, o.teams[0], idle ? pick(all) : mine), newGull(1, o.teams[1], idle ? pick(all) : o.look || (o.humans === 2 ? pick(all.filter((k) => k !== mine)) : pick(all)))];
-  for (const p of [0, 1]) M['own' + p] = headPic(M.teams[p].kim[0], 86); scenery(M.teams.map((t) => KITCOL[t.kit])); M.bagOf = Bag(RULES); if (o.rule0 && !idle) { const b = M.bagOf; let n = 0; M.bagOf = () => (n++ ? b() : b(o.rule0)); } FX.length = SAY.length = 0; const granny = 2 + (Math.random() * 2 | 0); SLOT.forEach((x, i) => { const p = { i, x0: x, x, hot: 0, k: null }; M.men.push(p); reborn(p, i === granny); p.dk = 1; p.t = 14 + i * 9; if (p.nine) p.throwT = CALM + 60; });
+  for (const p of [0, 1]) M['own' + p] = headPic(M.teams[p].kim[0], 86); scenery(M.teams.map((t) => KITCOL[t.kit])); M.bagOf = Bag(RULES); if (o.rule0 && !idle) { const b = M.bagOf; let n = 0; M.bagOf = () => (n++ ? b() : b(o.rule0)); } FX.length = SAY.length = 0; const granny = 2 + (Math.random() * 2 | 0); SLOT.forEach((x, i) => { const p = { i, x0: x, x, hot: 0, k: null }; M.men.push(p); reborn(p, i === granny); p.dk = 1; p.t = 14 + (M.mir ? 5 - i : i) * 9; if (p.nine) p.throwT = CALM + 60; });
   startPart(0); if (!idle) { SES.kornaKisa(); SES.gak(); Ses.music('action'); }
 }
 function startPart(n) {
+  M.mir = !M.mir;
   const old = M.rule; M.part = n; if (old.off) old.off(M); const r = n === 0 ? (M.idle && RULES.find((q) => q.id === M.rule0)) || RULES[0] : M.bagOf(); M.rule = r; if (n && old.dark) M.items.length = Math.min(M.items.length, 6);
   if (r.on) r.on(M); if (n || r !== RULES[0] || !M.idle) Banner.show(r.ad, r.alt); if (n && !M.idle) { SES.korna(); slow(26, .45); quake(6); }
   // everybody ducks and comes back with what the surprise needs
-  if (n || r !== RULES[0]) { const want = r.nine === undefined ? 1 : r.nine, seats = want > 2 ? [0, 3, 5] : want ? [2 + (Math.random() * 2 | 0)] : []; M.men.forEach((p, i) => { const nine = seats.includes(i); if (nine !== !!p.nine || r.all || r.head || old.head || old.all) { p.next = nine; setMan(p, 'git', 26 + i * 4); } }); }
+  if (n || r !== RULES[0]) { const want = r.nine === undefined ? 1 : r.nine, seats = want > 2 ? (M.mir ? [0, 3, 5] : [0, 2, 5]) : want ? [2 + (Math.random() * 2 | 0)] : []; M.men.forEach((p, i) => { const nine = seats.includes(i); if (nine !== !!p.nine || r.all || r.head || old.head || old.all) { p.next = nine; setMan(p, 'git', 26 + (M.mir ? 5 - i : i) * 4); } }); }
 }
 /* everybody always wears the same shirt, so each picture is made only once */
 const kitOf = (kim) => KITNAMES[(Object.keys(KISI).indexOf(kim) * 5 + 2) % KITNAMES.length];
@@ -54,7 +55,7 @@ const kitPic = (kim, kit, s, headS) => { const key = kim + kit + s + headS; if (
 function reborn(p, nine) {
   const r = M.rule, used = M.men.map((q) => q.kim).concat(M.teams.map((t) => t.kim[0])), item = nine ? 'terlik' : !M.t && !r.all ? ['simit', 'sapka', 'cay', 'cay', 'peruk', 'telefon'][p.i] : pick(r.all || ['simit', 'simit', 'cay', 'sapka', 'sapka', 'telefon', 'balik', 'peruk', 'peruk2', 'peruk3']), pool = Object.keys(KISI).filter((k) => !used.includes(k)), skin = pool.filter((k) => SKIN.includes(k)), headS = r.head || 1.25;
   p.nine = nine; p.kim = nine ? 'bilgin' : isWig(item) && skin.length && Math.random() < .85 ? pick(skin) : pick(pool.length ? pool : Object.keys(KISI)); p.kit = nine ? 'mor' : kitOf(p.kim); const s = 1.38; p.k = new Kukla({ kim: p.kim, kit: p.kit, s, headS, x: p.x, y: RY + 230, dir: pick([-1, 1]) }); p.k.pic = kitPic(p.kim, p.kit, s, headS); p.temper = MAD.includes(p.kim) ? 'mad' : SHY.includes(p.kim) ? 'shy' : 'ok';
-  p.bald = isWig(item) && !!BALD[p.kim]; p.item = item ? newItem(item, p.x, RY) : null; p.goo = 0; p.st = 'bak'; p.t = 0; p.dk = 1; p.vsq = 0; p.sq = 0; p.jolt = 0; p.seen = 0; p.robbed = 0; p.throwT = rnd(90, 200); p.next = undefined; p.aim = null; p.phase = rnd(0, TAU); p.shk = 0; p.lump = 0;
+  p.bald = isWig(item) && !!BALD[p.kim]; p.item = item ? newItem(item, p.x, RY) : null; p.goo = p.wet = 0; p.st = 'bak'; p.t = 0; p.dk = 1; p.vsq = 0; p.sq = 0; p.jolt = 0; p.seen = 0; p.robbed = 0; p.throwT = rnd(90, 200); p.next = undefined; p.aim = null; p.phase = rnd(0, TAU); p.shk = 0; p.lump = 0;
 }
 const setMan = (p, st, t) => { if (p.st === 'git' && st !== 'git') return; p.st = st; p.t = t; };
 const feathers = (x, y, n, cols = ['#fff', '#e8e4da', '#cfd4de']) => bits(x, y, n, cols, 8, .05, 10, 80);
@@ -110,12 +111,12 @@ function meet() {
 
 /* ---------- poop ---------- */
 function poop(g, sick) {
-  if (g.ko || M.over) return; if (g.belly && !sick) { if (g.belly < 80) { SES.pirt(); puff(g.x - g.face * 44, g.y + 10, 3, 'rgba(190,200,120,.6)', 1); } return; } if (!sick) g.belly = 92; g.vsq = .09; if (sick && M.t % 24 < 12) SES.pirt(); else SES.kaka(); M.poops.push({ p: g.p, x: g.x - g.face * 24, y: g.y + 18, vx: g.face * Math.cos(g.a) * g.sp * .55 + M.wind * .4, vy: 1.5, s: g.big ? 1.8 : 1 });
+  if (g.ko || M.over) return; if (g.belly && !sick) { if (g.belly < 80) { SES.pirt(); puff(g.x - g.face * 44, g.y + 10, 3, 'rgba(190,200,120,.6)', 1); } return; } if (!sick) g.belly = 100; g.vsq = .09; if (sick && M.t % 36 < 18) SES.pirt(); else SES.kaka(); M.poops.push({ p: g.p, x: g.x - g.face * 24, y: g.y + 18, vx: g.face * Math.cos(g.a) * g.sp * .55 + M.wind * .4, vy: 1.5, s: g.big ? 1.8 : 1 });
 }
 function poopStep() {
   for (let n = M.poops.length; n--;) {
     const o = M.poops[n]; o.vy += .3; o.x += o.vx; o.y += o.vy; let hit = false;
-    for (const p of M.men) { if (p.dk > .5 || hit) continue; const h = headOf(p); if (hyp(h.x - o.x, h.y - 8 - o.y) < h.r + 7 * o.s) { hit = true; if (p.goo < 30) { p.goo = 150; points(o.p, MESS * M.dbl); word(pick(['IYYY', 'ŞLAP', 'BÖĞK']) + ' +' + MESS * M.dbl, p.x, h.y - 70, 26, '#d6e07a', 40); setMan(p, 'igren', 120); p.vsq = -.16; freeze(3); quake(5); SES.ciglik(.7); if (o.p === 0) { count('kaka'); } } } }
+    for (const p of M.men) { if (p.dk > .5 || hit) continue; const h = headOf(p); if (hyp(h.x - o.x, h.y - 8 - o.y) < h.r + 7 * o.s) { hit = true; if (!p.wet) { p.wet = 210; p.goo = 110; points(o.p, MESS * M.dbl); word(pick(['IYYY', 'ŞLAP', 'BÖĞK']) + ' +' + MESS * M.dbl, p.x, h.y - 70, 26, '#d6e07a', 40); setMan(p, 'igren', 90); p.vsq = -.16; freeze(3); quake(5); SES.ciglik(.7); if (o.p === 0) { count('kaka'); } } } }
     const u = M.gulls[1 - o.p]; if (!hit && !u.ko && !u.safe && hyp(u.x - o.x, u.y - o.y) < 32 * u.s) { hit = true; u.blind = 85; u.vsq = -.2; word('GÖZÜME!', u.x, u.y - 70, 32, '#d6e07a'); points(o.p, MESS * M.dbl); freeze(4); if (o.p === 0) count('kaka'); }
     const q = nestAt(1 - o.p), w = M.owner[1 - o.p]; if (!hit && hyp(q.x - o.x, q.y - 40 - o.y) < 42) { hit = true; if (!w.goo) { w.goo = 170; w.j = 20; points(o.p, MESS * M.dbl); word('ŞLAP +' + MESS * M.dbl, q.x, q.y - 100, 26, '#d6e07a'); freeze(3); if (o.p === 0) count('kaka'); } }
     if (hit) { SES.sap(); bits(o.x, o.y, 6, ['#fffdf4', '#e8e0c4', '#a9b85a'], 6, .3, 7, 26); } else if (o.y > RY + 4 + deck(o.x)) { hit = true; bits(o.x, RY, 4, ['#fffdf4', '#e8e0c4'], 3, .3, 6, 18); Snd.noise(.05, .08, 900); } if (hit) M.poops.splice(n, 1);
@@ -124,9 +125,9 @@ function poopStep() {
 
 /* ---------- the people ---------- */
 function launch(p, vx, vy) { const i = p.item; if (!i) return; p.item = null; Object.assign(i, { vx, vy, va: rnd(-.14, .14), age: 0, not: -1, loose: 1 }); M.items.push(i); }
-function near(p, up) { let best = null, bd = 1e9; for (const g of M.gulls) { const d = hyp(g.x - p.x, (g.y - 392) * .7); if (d < bd && (!up || !g.ko)) { bd = d; best = g; } } return [best, bd]; }
+function near(p, up) { let best = null, bd = 1e9; for (const g of M.t & 1 ? M.gulls : [M.gulls[1], M.gulls[0]]) { const d = hyp(g.x - p.x, (g.y - 392) * .7); if (d < bd && (!up || !g.ko)) { bd = d; best = g; } } return [best, bd]; }
 function manStep(p) {
-  const k = p.k, r = M.rule; p.x = clamp(p.x0 + M.slide, 60, W - 60); const [g, gd] = near(p); if (p.t > 0) p.t--; if (p.goo) p.goo--; if (p.just) p.just--; if (p.jolt) p.jolt--; if (p.lump) p.lump--; p.vsq += -p.sq * .2; p.vsq *= .8; p.sq = clamp(p.sq + p.vsq, -.35, .35);
+  const k = p.k, r = M.rule; p.x = clamp(p.x0 + M.slide, 60, W - 60); const [g, gd] = near(p); if (p.t > 0) p.t--; if (p.goo) p.goo--; if (p.wet) p.wet--; if (p.just) p.just--; if (p.jolt) p.jolt--; if (p.lump) p.lump--; p.vsq += -p.sq * .2; p.vsq *= .8; p.sq = clamp(p.sq + p.vsq, -.35, .35);
   let low = 0, h0 = [-22, 8], h1 = [51, 78], lean = Math.sin(M.t * .04 + p.phase) * .022 + (M.waveT >= 0 ? M.tilt * 2 : 0) + M.wind * .05, tilt = 0, shakeX = 0; const T = M.t + p.i * 17;
   if (g && Math.abs(g.x - p.x) > 34 && p.st !== 'vur' && p.st !== 'kur') k.dir = g.x > p.x ? 1 : -1; if (g && gd < 420) tilt = -clamp((340 - g.y) / 420, -.1, .42) * k.dir;
   if (p.item && KIND[p.item.k].top) h1 = [26, 6]; if (p.item && p.item.k === 'telefon') h1 = [52, 64]; if (p.item?.k === 'yastik') h1 = [48, 66]; if (p.nine) h1 = p.item ? [46, 66] : [30, -2];
@@ -218,8 +219,8 @@ function think(g, L, was) {
   const q = (g.bot ||= { h: 0, w: 20 }); if (g.ko || M.over) { q.h = 0; q.w = 12 * (1 - L) + 4; return 0; } if (q.h > 0) { q.h--; return 1; } if (was) return 0; if (q.w > 0) { q.w--; return 0; }
   const n = nestAt(g.p), home = (n.x - g.x) * g.face, k = g.stack.length; if (k && home > 0 && home < 150 + k * 34 && L > .15) return 0; if (g.y > 280 && g.a < -.2 && L < .8) return 0;
   // a poop when somebody is right below
-  if (!g.belly && Math.random() < (L < .1 ? .02 : .1) + L * .25) { const T = Math.sqrt(2 * (392 - g.y) / .3), px = g.x - g.face * 24 + g.face * Math.cos(g.a) * g.sp * .55 * T; if (M.men.some((p) => p.dk < .3 && p.goo < 30 && Math.abs(p.x - px) < 20 + (1 - L) * 26)) { q.h = 3; q.w = 12; return 1; } }
-  const t = plan(g, L); if (!t) { q.w = 3 + (1 - L) * 12; return 0; } if (Math.random() > (L < .1 ? .1 : .2 + L * .8)) { q.w = rnd(10, 46); return 0; } const z = 1 - L, e = z * z * 16 + 1; q.h = Math.max(4, Math.round(t + rnd(-e, e * .8))); q.w = 5 + z * z * rnd(30, 170) * (L < .1 ? 3.4 : 1); return 1;
+  if (!g.belly && Math.random() < (L < .1 ? .02 : .1) + L * .25) { const T = Math.sqrt(2 * (392 - g.y) / .3), px = g.x - g.face * 24 + g.face * Math.cos(g.a) * g.sp * .55 * T; if (M.men.some((p) => p.dk < .3 && !p.wet && Math.abs(p.x - px) < 20 + (1 - L) * 26)) { q.h = 3; q.w = 12; return 1; } }
+  const t = plan(g, L); if (!t) { q.w = 3 + (1 - L) * 12; return 0; } if (Math.random() > (L < .1 ? .1 : .2 + L * .8)) { q.w = rnd(10, 46); return 0; } const z = 1 - L, e = z * z * 16 + 1; q.h = Math.max(4, Math.round(t + rnd(-e, e * .8))); q.w = 5 + z * z * rnd(30, 170) * (L < .1 ? 3.8 : 1); return 1;
 }
 robot = (p, was) => (M ? think(M.gulls[p], M.idle ? .75 : M.level, was) : 0);
 
@@ -253,16 +254,16 @@ function drawMan(c, p) {
 const tear = cache(() => stamp(10, 15, (c) => oval(c, 5, 7.5, 4, 6.5, '#8fdcff'))), starPic = cache(() => stamp(20, 20, (c) => star(c, 10, 10, 9))), dizzy = (c, x, y, r) => { for (let n = 0; n < 3; n++) { const a = M.t * .13 + n * TAU / 3; blit(c, starPic(), x + Math.cos(a) * r - 10, y + Math.sin(a) * 8 - 10); } };
 function paintMan(c, p) {
   const k = p.k, q = k.pic(), s = k.s, i = p.item, K = i && KIND[i.k], top = i && K.top && !p.nine;
-  if (p.nine) { c.save(); c.translate(k.x, Math.max(k.y, RY - 8) + 34); c.rotate(k.a); c.scale(k.dir * (1 - p.sq), 1 + p.sq); at0(c, i ? ninePic() : nineFree(), -NINEW / 2, -NINEH); if (p.goo) goo(c, 36, -122, 1.2, p.goo); c.restore(); return; }
+  if (p.nine) { c.save(); c.translate(k.x, Math.max(k.y, RY - 8) + 34); c.rotate(k.a); c.scale(k.dir * (1 - p.sq), 1 + p.sq); at0(c, i ? ninePic() : nineFree(), -NINEW / 2, -NINEH); if (p.goo) goo(c, 30, -152, 1.2, p.goo); c.restore(); return; }
   if (k.y < RY - 3) { c.save(); c.translate(k.x, k.y); c.scale(k.dir, 1); c.drawImage(q.shorts, -31 * s, -10 * s, 62 * s, 62 * s); c.restore(); }
   k.arm(c, 1); const [nx, ny] = k.neck(), hq = s * k.headS, hw = k.st.w * hq, hh = k.st.h * hq; c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.scale(k.dir, 1); c.drawImage(q.shirt, -31 * s, -57 * s, 62 * s, 66 * s); c.restore();
   c.save(); c.translate(nx, ny); c.rotate(k.a + k.ha); c.scale(k.dir * (1 - k.sq), 1 + k.sq); if (p.bald) { const b = baldPic(p.kim, hq), up = TOPROOM * hq; c.drawImage(b, -hw / 2, -hh * .93 - up, hw, hh + up); } else c.drawImage(q.head, -hw / 2, -hh * .93, hw, hh); c.restore();
   const h = k.head(); if (top) { const z = K.wear * k.headS / 1.25; c.save(); c.translate(i.x, i.y); c.rotate(i.a); c.scale(k.dir * z, z); c.drawImage(IMG[p.wear = WEAR[i.k]], -K.w / 2 + K.dx / z, -K.h / 2 + K.dy / z, K.w, K.h); c.restore(); } else if (i) { const P = turned(i.k, i.a, 0); at0(c, P, i.x - P.w / 2, i.y - P.h / 2); }
-  k.arm(c, 0); if (p.lump && !top) at0(c, lumpPic(), h.x - k.dir * 8 - 13, h.y - h.r * .95 - 14); if (p.goo) goo(c, h.x, h.y - h.r * .25, k.headS, p.goo);
+  k.arm(c, 0); if (p.lump && !top) at0(c, lumpPic(), h.x - k.dir * 8 - 13, h.y - h.r * .95 - 14); if (p.goo) goo(c, h.x + 6 * k.dir, h.y - h.r * .55, k.headS, p.goo);
 }
 const WEAR = { sapka: 'sapka', peruk: 'peruk', peruk2: 'peruk-pembe', peruk3: 'peruk-sari' };
 const lumpPic = cache(() => stamp(26, 24, (c) => { gBall(c, 13, 14, 11.5, '#ff6a5a'); oval(c, 10, 9, 3.5, 2.5, 'rgba(255,255,255,.7)'); }));
-const goo = (c, x, y, k, t) => { const z = 82 * k, d = Math.min(14, (170 - t) * .14); c.globalAlpha = Math.min(1, t / 20); c.drawImage(messPic(), x - z / 2, y - z * .5 + d * .4, z, z * 1.05 + d); c.globalAlpha = 1; };
+const goo = (c, x, y, k, t) => { const z = 62 * k, d = Math.min(14, (120 - t) * .14); c.globalAlpha = Math.min(1, t / 20); c.drawImage(messPic(), x - z / 2, y - z * .5 + d * .4, z, z * 1.05 + d); c.globalAlpha = 1; };
 const markPic = cache(() => textStamp('!', 40, '#ff4a3a', '#fff')), mark = (c, x, y) => { const p = markPic(); blit(c, p, x - p.w / 2, y - p.h / 2 + Math.sin(M.t * .7) * 3); };
 /* a gull from its parts: far wing, body, scarf, head, near wing. Poses are painted once and kept, cut close, because empty pixels cost time too */
 const gullSpr = new Map(); let gullNo = -1; const BEATS = 5;
@@ -283,7 +284,7 @@ function paintGull(c, look, kim, col, wk, wa, dive, open) {
 /* painted before the start, so that nothing has to be painted for the first time in the middle of a dive */
 function warmUp() {
   for (const g of M.gulls) { const f = (...a) => pose(g.look, g.kim, KITCOL[g.kit], g.base, ...a); for (const d of [1, -1]) { for (let A = -4; A < 3; A++) for (let B = 0; B < BEATS; B++) f(A, B, false, false, false, d); for (let A = 3; A < 6; A++) for (const B of [0, 1]) for (const open of [false, true]) f(A, B, false, true, open, d); } for (let A = 0; A < 8; A++) for (const B of [0, 1]) f(A, B, true, false, true, 1); }
-  for (const [z, k, l] of [[34, '#ff9ad0', 'PERUĞUM! TERLİĞİM!'], [44, '#ff9ccb', 'TERLİK!'], [44, '#7fe3ff', 'ÇALDI!'], [44, '#ff9d3c', 'ŞLAK! GÜM! TOK! ÇAKTI!'], [30, '#ffd23e', 'ÇAT! PAT! KÜT!'], [28, '#ffd23e', 'BONK! KAFAMA! TONK!'], [44, '#ffd23e', 'TOS!'], [26, '#ff9ccb', 'AL_SANA! EDEPSİZ! KIŞŞT! BANA_MI?!'], [26, '#d6e07a', 'IYYY_+2 ŞLAP_+2 BÖĞK_+2'], [34, '#7fe3ff', 'KAPTI!'], [32, '#d6e07a', 'GÖZÜME!'], [27, '#ffd23e', '+5'], [32, '#ffd23e', '+15'], [37, '#ffd23e', '+30']]) for (const s of l.split(' ')) textStamp(s.replace('_', ' '), z, k); for (const g of M.gulls) for (const v of [5, 15, 30, 50]) tag(g.kit, String(v), 1)(); for (let n = 0; n < 10; n++) digit(n);
+  for (const [z, k, l] of [[34, '#ff9ad0', 'PERUĞUM! TERLİĞİM!'], [44, '#ff9ccb', 'TERLİK!'], [44, '#7fe3ff', 'ÇALDI!'], [44, '#ff9d3c', 'ŞLAK! GÜM! TOK! ÇAKTI!'], [30, '#ffd23e', 'ÇAT! PAT! KÜT!'], [28, '#ffd23e', 'BONK! KAFAMA! TONK!'], [44, '#ffd23e', 'TOS!'], [26, '#ff9ccb', 'AL_SANA! EDEPSİZ! KIŞŞT! BANA_MI?!'], [26, '#d6e07a', 'IYYY_+1 ŞLAP_+1 BÖĞK_+1'], [34, '#7fe3ff', 'KAPTI!'], [32, '#d6e07a', 'GÖZÜME!'], [27, '#ffd23e', '+5'], [32, '#ffd23e', '+15'], [37, '#ffd23e', '+30']]) for (const s of l.split(' ')) textStamp(s.replace('_', ' '), z, k); for (const g of M.gulls) for (const v of [5, 15, 30, 50]) tag(g.kit, String(v), 1)(); for (let n = 0; n < 10; n++) digit(n);
 }
 function drawGull(c, g, look = g.look, col = KITCOL[g.kit]) {
   if (g.safe && !M.over && g.safe % 10 < 4) return; const ko = g.ko > 0, dive = !ko && g.a > .5, A = ko ? ((Math.round((g.spin + g.a * .8 * g.face) / TAU * 8) % 8) + 8) % 8 : clamp(Math.round(g.a * 5), dive ? 3 : -4, dive ? 5 : 2), B = ko ? g.ko >> 3 & 1 : dive ? M.t >> 2 & 1 : ((Math.round(g.flap / TAU * BEATS) % BEATS) + BEATS) % BEATS, open = ko || (dive && !(g.stack && g.stack.length)), f = ko ? 1 : clamp(Math.abs(g.face), .2, 1), z = g.base || 1, q = (g.s || 1) / z, sq = Math.abs(g.sq || 0) < .09 ? 0 : g.sq, s = pose(look, g.kim, col, z, A, B, ko, dive, open, g.face < 0 && !ko ? -1 : 1);
@@ -307,7 +308,7 @@ const digits = {}, digit = (n) => (digits[n] ||= cache(() => stamp(26, 34, (c) =
 let panel = null, panelKey = '';
 function drawScore(c) {
   const left = Math.max(0, Math.ceil((TIME - M.t) / 60)), hot = M.t > LAST, key = M.show.join() + sizeNo + (M.over ? '' : M.draw2 ? 'x' : left) + M.teams.map((t) => t.kim[0] + t.kit).join(); if (!panel || panel.no !== sizeNo) { panel = stamp(380, 106, () => {}); panel.no = sizeNo; panelKey = ''; }
-  if (key !== panelKey) { panelKey = key; const b = panel.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, panel.width, panel.height); b.setTransform(scale, 0, 0, scale, (190 - W / 2) * scale, 0); Bar.draw(b, M.teams, NONE); M.show.forEach((v, p) => { const s = String(v), d = s.length > 2 ? 15.5 : 17; for (let i = 0; i < s.length; i++) at0(b, digit(s[i]), 290 + (p ? 225 : 155) + (i - (s.length - 1) / 2) * d - 13, 20); }); if (!M.over) { at0(b, clockBase[+hot](), W / 2 - 37, 64); if (M.draw2) at0(b, golPic(), W / 2 - golPic().w / 2, 65); else { const s = String(left); for (let i = 0; i < s.length; i++) at0(b, digit(s[i]), W / 2 + (i - (s.length - 1) / 2) * 16 - 13, 66); } } }
+  if (key !== panelKey) { panelKey = key; const b = panel.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, panel.width, panel.height); b.setTransform(scale, 0, 0, scale, (190 - W / 2) * scale, 0); Bar.draw(b, M.teams, NONE); M.show.forEach((v, p) => { const s = String(v), d = s.length > 3 ? 12.5 : s.length > 2 ? 15.5 : 17; for (let i = 0; i < s.length; i++) at0(b, digit(s[i]), 290 + (p ? 225 : 155) + (i - (s.length - 1) / 2) * d - 13, 20); }); if (!M.over) { at0(b, clockBase[+hot](), W / 2 - 37, 64); if (M.draw2) at0(b, golPic(), W / 2 - golPic().w / 2, 65); else { const s = String(left); for (let i = 0; i < s.length; i++) at0(b, digit(s[i]), W / 2 + (i - (s.length - 1) / 2) * 16 - 13, 66); } } }
   blit(c, panel, W / 2 - 190, 0);
 }
 const BEAM = 182, nightPic = cache(() => stamp(BEAM * 2, BEAM * 2, (c) => { const g = c.createRadialGradient(BEAM, BEAM, 74, BEAM, BEAM, BEAM - 3); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgb(8,5,16)'); c.fillStyle = g; c.fillRect(0, 0, BEAM * 2, BEAM * 2); }));

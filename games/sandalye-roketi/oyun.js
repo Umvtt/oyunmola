@@ -149,8 +149,8 @@ function newRound(first) {
 /* the picture behind everything: city, roof and what the round paints on it. Made once per round, and again when the roof breaks */
 function paintBack() {
   const F = { ...M.roof }, r = M.rule, whole = F.g === 1 && !F.n && !F.hole, roof = (c) => { if (whole) c.drawImage(wholeRoof(), 0, 0, W, H); else paintRoof(c, F); if (r.back && !F.n) r.back(c); };
-  M.slab = r.tilt || r.dark ? cache(() => stamp(W, H, roof)) : null;
-  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.8)'; c.fillRect(0, 0, W, H); c.globalAlpha = .13; roof(c); c.globalAlpha = 1; } else if (!r.tilt) roof(c); if (F.crack) cracks(c, F); /* the score is part of the background, so faces are never hidden behind it */ if (!M.idle) Bar.draw(c, M.teams, M.sc); });
+  M.slab = r.tilt ? cache(() => { const y = GEO.top - 8, p = stamp(W - 112, H + 30 - y, (c) => { c.translate(-56, -y); roof(c); }); p.top = y; return p; }) : null;
+  background((c) => { c.drawImage(cityPic(), 0, 0, W, H); if (r.dark) { c.fillStyle = 'rgba(5,3,8,.86)'; c.fillRect(0, 0, W, H); roof(c); c.fillStyle = 'rgba(4,3,8,.8)'; c.fillRect(0, 0, W, H); } else if (!r.tilt) roof(c); if (F.crack) cracks(c, F); /* the score is part of the background, so faces are never hidden behind it */ if (!M.idle) Bar.draw(c, M.teams, M.sc); });
 }
 /* where the next pieces will break off */
 const less = (F) => ({ ...F, A: Math.max(60, F.A - (F.A > 240 ? 78 : 46)), B: Math.max(46, F.B - (F.A > 240 ? 40 : 26)), n: F.n + 1 });
@@ -203,7 +203,7 @@ function crumble() {
 /* ---------- computer player ---------- */
 const AI = [{}, {}];
 robot = (team, was) => {
-  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .09 + .91 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
+  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .045 + .955 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
   if (s.pause > 0 && !p.tee) { s.pause--; return 0; } const f = p.f, c = Math.cos(f), n = Math.sin(f);
   if (p.tee) { const inw = -(c * p.nx + n * p.ny); if (was) return 1; s.see++; return s.see > 6 + (1 - L) * 26 && inw > (L > .5 ? .62 : .45) && Math.random() < .03 + L * .6 ? 1 : 0; }
   const v = hyp(p.vx, p.vy), hz = r.fr ? 42 : 27, wind = (M.wind || 0) * 14 + (M.tl || 0) * 22, ex = p.x + p.vx * hz + wind, ey = p.y + p.vy * hz; edge(ex, ey); const risk = ED.d > -18 - L * 14, nx = ED.nx, ny = ED.ny; edge(p.x, p.y); const near = ED.d; s.see = risk ? s.see + 1 : 0; const danger = s.see > (1 - L) * 30;
@@ -277,7 +277,7 @@ function drawGag(c, q) {
 function draw(c) {
   if (!M || !M.men.length) return; const r = M.rule; CAM.z += (CAM.to - CAM.z) * (CAM.to > CAM.z ? .3 : .14); const zed = CAM.z > 1.012 && cap > .75; c.save(); /* shake by whole dots, that is quicker */ if (shake > .4) { const t = c.getTransform(); c.setTransform(scale, 0, 0, scale, Math.round(t.e), Math.round(t.f)); }
   if (zed) { c.translate(CAM.x, CAM.y); c.scale(CAM.z, CAM.z); c.translate(-CAM.x, -CAM.y); c.imageSmoothingEnabled = false; c.drawImage(bgCv, 0, 0, W, H); c.imageSmoothingEnabled = true; }
-  if (r.tilt) { const q = Math.tan(M.tl * LEAN); leanRoof(c, q); c.transform(1, q, 0, 1, 0, -CX * q); }
+  if (r.tilt) { const q = Math.tan(M.tl * LEAN); c.transform(1, q, 0, 1, 0, -CX * q); leanRoof(c); }
   // those who fell off the far side are hidden by the roof
   const yb = sy(-M.roof.B) + 2, far = M.men.filter((p) => p.fall && p.behind && !p.gone && p.fall >= p.hang); if (far.length) { c.save(); c.beginPath(); c.rect(-80, -200, W + 160, yb + 200); c.clip(); for (const p of far) drawRider(c, p); c.restore(); }
   for (const q of ROCKS) if (q.back && q.y < yb + 20) rock(c, q); if (r.dark) torches(c);
@@ -293,11 +293,11 @@ const keyPic = ['W', '↑'].map((k) => cache(() => stamp(46, 46, (c) => { gBox(c
 function rock(c, q) { put(c, chunk[q.p](), q.x, q.y, q.a, q.s); }
 /* foam: ready-made sizes on whole dots, nothing is scaled */
 function foam(c, top) { for (const f of JET) { if ((f.vy > 0 ? 1 : 0) !== top) continue; const k = f.t / f.m, q = near(f.y), s = (14 + k * 42) * f.s * q; let i = 0; while (i < PUFF.length - 1 && PUFF[i + 1] < s + 4) i++; c.globalAlpha = k > .6 ? (1 - k) / .4 : 1; const z = PUFF[i] / 2; blit(c, puffPic[i](), sx(f.x, f.y) - z, sy(f.y) - f.z * q - z); } c.globalAlpha = 1; }
-/* lights out: only a soft round patch of roof under each player can be seen. Cut out on a small side canvas, which is quicker than a clip */
-const LAMP = cache(() => { const mask = stamp(320, 220, (c) => { c.translate(160, 110); c.scale(1, .68); const g = c.createRadialGradient(0, 0, 70, 0, 0, 158); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-160, -162, 320, 324); }); return { mask, side: [0, 1].map(() => stamp(320, 220, () => {})) }; });
-function torches(c) { const s = M.slab(), L = LAMP(); for (const p of M.men) { if (p.fall) continue; const f = p.f, o = L.side[p.team], b = o.getContext('2d'), x = Math.round((p.X + Math.cos(f) * 42 - 160) * scale), y = Math.round((p.Y + Math.sin(f) * 28 - 110) * scale); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(s, -x, -y); b.globalCompositeOperation = 'destination-in'; b.drawImage(L.mask, 0, 0); c.drawImage(o, x / scale, y / scale, o.width / scale, o.height / scale); } }
-/* the leaning roof: upright strips on whole dots, much quicker than a slanted picture */
-function leanRoof(c, q) { const s = M.slab(), w = 12, y0 = Math.floor((GEO.top - 12) * scale), h = s.height - y0; for (let x = Math.floor(50 * scale); x < 912 * scale; x += w) c.drawImage(s, x, y0, w, h, x / scale, dot(y0 / scale + ((x + w / 2) / scale - CX) * q), w / scale, h / scale); }
+/* lights out: the roof lies there almost black, and a lamp under each player makes it bright again. One picture with a blend mode, quicker than cutting out a hole */
+const lampPic = cache(() => stamp(330, 220, (c) => { c.translate(165, 110); c.scale(1, .66); const g = c.createRadialGradient(0, 0, 40, 0, 0, 164); g.addColorStop(0, 'rgb(212,205,196)'); g.addColorStop(.6, 'rgb(196,186,176)'); g.addColorStop(.82, 'rgb(110,102,96)'); g.addColorStop(1, 'rgb(0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 164, 0, TAU); c.fill(); }));
+function torches(c) { c.globalCompositeOperation = 'color-dodge'; for (const p of M.men) if (!p.fall) { const k = p.lock ? 0 : 42; blit(c, lampPic(), p.X + Math.cos(p.f) * k - 165, p.Y + Math.sin(p.f) * k * .66 - 110); } c.globalCompositeOperation = 'source-over'; }
+/* the leaning roof, without smoothing: that is much quicker */
+function leanRoof(c) { const s = M.slab(); c.imageSmoothingEnabled = false; c.drawImage(s, 56, s.top, s.width / scale, s.height / scale); c.imageSmoothingEnabled = true; }
 /* ---------- soft particles: snow, splinters and dust are small round dots, painted once per colour and used again ---------- */
 { const DOT = new Map();
   const dot = (col, soft) => { const key = soft + col; let p = DOT.get(key); if (p) return p; if (DOT.size > 90) DOT.clear(); const z = soft ? 28 : 16; p = document.createElement('canvas'); p.width = p.height = z; const c = p.getContext('2d'), r = z / 2; c.fillStyle = col; c.beginPath(); c.arc(r, r, r, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, '#000'); g.addColorStop(soft ? .35 : .62, soft ? 'rgba(0,0,0,.8)' : '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, z, z); DOT.set(key, p); return p; };
