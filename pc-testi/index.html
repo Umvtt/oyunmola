@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PC testi</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#120805;color:#fff;font:bold 26px Arial,sans-serif;text-align:center}
+canvas{position:absolute;left:0;top:0;display:block}
+</style>
+</head>
+<body>
+<canvas id="c">Bu tarayıcı çok eski, test açılamadı.</canvas>
+<noscript>JavaScript kapalı, test açılamadı.</noscript>
+<script>
+/* School PC check for OyunMola. One file, old-style JavaScript on purpose, so that old browsers can run it.
+   It saves nothing, sends nothing and loads nothing (the rule in the head blocks every request).
+   Everything on the screen is drawn on one canvas.
+
+   The 20 seconds:
+   1 s     empty screen, to learn the speed of the monitor
+   3.5 s   the load of a normal game, at the sharpness a game starts with
+   3.5 s   the same load at sharpness 0.75, which the games drop to by themselves on a slow PC
+   12 s    sharpness 0.75, more and more objects, to find how many still run smoothly
+   One object is a turned and scaled picture of about 48 x 48 stage units; every fourth one is a drawn dot instead.
+   Measured: 55 objects cost the same as a match of Çılgın Basket, at both sharpnesses. */
+(function () {
+'use strict';
+function showError(m) { document.body.innerHTML = '<p style="padding:40px">Test hata verdi:<br>' + String(m).replace(/[<&]/g, ' ') + '</p>'; }
+window.onerror = function (m, f, line) { showError(m + ' (' + line + ')'); };
+
+var W = 960, H = 540, GAME = 55, MOST = 5000, PARTS = { empty: 1000, sharp: 3500, light: 3500, count: 12000 }, TOTAL = 20000;
+var cv = document.getElementById('c'), cx = cv.getContext && cv.getContext('2d', { alpha: false });
+if (!cx) return;
+var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(); }, 16); };
+var clock = function () { return window.performance && performance.now ? performance.now() : new Date().getTime(); };
+var FONT = '"Segoe UI",Arial,sans-serif';
+var view = 'start', buttons = [], res = null, sound = '', audio = null;
+
+/* ---------- small drawing helpers ---------- */
+function canvas(w, h) { var k = document.createElement('canvas'); k.width = Math.max(1, Math.ceil(w)); k.height = Math.max(1, Math.ceil(h)); return k; }
+function box(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+/* writes s no wider than max and gives back the size used */
+function write(s, x, y, size, col, align, max) {
+  cx.font = 'bold ' + size + 'px ' + FONT; var w = cx.measureText(s).width;
+  if (max && w > max) { size = size * max / w; cx.font = 'bold ' + size + 'px ' + FONT; }
+  cx.textAlign = align || 'center'; cx.textBaseline = 'middle'; cx.fillStyle = col || '#fff'; cx.fillText(s, x, y); return size;
+}
+
+/* ---------- pages: start, sound question, result ---------- */
+var vw = 0, vh = 0;
+function page() {
+  var d = window.devicePixelRatio || 1; vw = window.innerWidth; vh = window.innerHeight;
+  cv.width = Math.round(vw * d); cv.height = Math.round(vh * d); cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; cv.style.left = cv.style.top = '0';
+  cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = '#120805'; cx.fillRect(0, 0, vw, vh); buttons = [];
+}
+function button(s, x, y, w, h, act, col) {
+  cx.fillStyle = col || '#e65100'; box(cx, x - w / 2, y - h / 2, w, h, h * .22); cx.fill();
+  write(s, x, y + h * .03, h * .46, '#fff', 'center', w * .86); buttons.push({ x: x - w / 2, y: y - h / 2, w: w, h: h, act: act });
+}
+function draw() {
+  if (view === 'test') return;
+  page(); var u = Math.min(vw / 16, vh / 9);
+  if (view === 'start' || view === 'cut') {
+    write(view === 'cut' ? 'Test yarım kaldı' : 'Okul PC testi', vw / 2, vh * .33, u * 1.15, '#fff', 'center', vw * .9);
+    button('BAŞLA', vw / 2, vh * .6, u * 6, u * 1.9, start);
+  } else if (view === 'sound') {
+    write('Ses duydun mu?', vw / 2, vh * .27, u * 1.15, '#fff', 'center', vw * .9);
+    button('EVET', vw / 2 - u * 3.1, vh * .54, u * 5.4, u * 1.9, function () { answer('Var'); }, '#1f8a3b');
+    button('HAYIR', vw / 2 + u * 3.1, vh * .54, u * 5.4, u * 1.9, function () { answer('Yok'); }, '#b3261e');
+    button('Tekrar çal', vw / 2, vh * .8, u * 4, u, beep, '#4a2413');
+  } else result(u);
+}
+function result(u) {
+  var top = u * 1.05, gap = u * .16, cw = (vw - gap * 3) / 2, ch = (vh - top - gap * 4) / 4, i, r, x, y, big, colors = ['#ff9d8f', '#ffd23e', '#8df0a4'];
+  var grade = function (v) { return colors[v >= 50 ? 2 : v >= 30 ? 1 : 0]; };
+  var rows = [
+    ['Kare hızı, net görüntü', res.sharp + ' fps', '', grade(res.sharp)], ['Ekran', res.screen, res.win],
+    ['Kare hızı, hafif görüntü', res.light + ' fps', '', grade(res.light)], ['Tarayıcı', res.browser, ''],
+    ['En yavaş an', res.worst + ' ms', ''], ['İşlemci çekirdeği', res.cores, ''],
+    ['Akıcı çizilen nesne', res.objects, ''], ['Ses', sound, '']
+  ];
+  write('Okul PC testi', gap * 2, top * .54, u * .56, '#ffb27a', 'left');
+  button('Tekrar', vw - gap - u * 1.2, top * .54, u * 2.4, u * .7, start, '#4a2413');
+  for (i = 0; i < 8; i++) {
+    r = rows[i]; x = gap + (i % 2) * (cw + gap); y = top + (i >> 1) * (ch + gap); big = Math.min(ch * .56, u * 1.15);
+    cx.fillStyle = '#27140b'; box(cx, x, y, cw, ch, u * .18); cx.fill();
+    write(r[0], x + u * .3, y + ch * .2, Math.min(ch * .22, u * .44), '#ffb27a', 'left', cw - u * .6);
+    write(r[1], x + u * .3, y + ch * (r[2] ? .52 : .62), r[2] ? big * .84 : big, r[3] || '#fff', 'left', cw - u * .6);
+    if (r[2]) write(r[2], x + u * .3, y + ch * .86, Math.min(ch * .17, u * .34), '#e8cdbb', 'left', cw - u * .6);
+  }
+}
+
+/* ---------- facts about the PC: a value the browser does not give is written as unknown ---------- */
+function browser() {
+  var a = navigator.userAgent, list = [['Edge', /(?:Edg|Edge|EdgA)\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Yandex', /YaBrowser\/(\d+)/], ['Firefox', /Firefox\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Internet Explorer', /(?:rv:|MSIE )(\d+)/], ['Safari', /Version\/(\d+).*Safari/]], i, m;
+  for (i = 0; i < list.length; i++) if ((m = a.match(list[i][1]))) return list[i][0] + ' ' + m[1];
+  return 'Bilinmiyor';
+}
+function facts() {
+  var d = window.devicePixelRatio, s = window.screen || {};
+  res.screen = s.width ? s.width + ' × ' + s.height : 'Bilinmiyor';
+  res.win = 'Pencere ' + window.innerWidth + ' × ' + window.innerHeight + (d ? ', ölçek %' + Math.round(d * 100) : '');
+  res.browser = browser(); res.cores = navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : 'Bilinmiyor';
+}
+
+/* ---------- sound ---------- */
+function wake() { var A = window.AudioContext || window.webkitAudioContext; try { if (!audio && A) audio = new A(); if (audio && audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; } }
+function beep() {
+  wake(); if (!audio) return;
+  var notes = [523, 659, 784, 1047], t = audio.currentTime + .08, i, o, g;
+  for (i = 0; i < 4; i++) { o = audio.createOscillator(); g = audio.createGain(); o.type = 'triangle'; o.frequency.value = notes[i]; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .28); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .3); t += .22; }
+}
+function askSound() {
+  if (!audio) { sound = 'Tarayıcıda yok'; view = 'result'; draw(); return; }
+  view = 'sound'; draw(); try { beep(); } catch (e) { /* the question still tells the truth: no sound was heard */ }
+}
+function answer(s) { sound = s; view = 'result'; facts(); draw(); }
+
+/* ---------- the scene of the test ---------- */
+var scale = 1, back = null, pics = [], things = [], seed = 7;
+function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+var COLORS = ['#ff7a1a', '#25b8c4', '#ffd23e', '#e5383b', '#7b4be0', '#3fae49'];
+function thing(i) {
+  return { x: rnd() * W, y: 60 + rnd() * (H - 90), vx: (rnd() - .5) * 7, vy: (rnd() - .5) * 7, a: rnd() * 6.28, va: (rnd() - .5) * .16, s: .7 + rnd() * .6, p: i % 6, dot: i % 4 === 3 };
+}
+function picture(col, n) {
+  var k = canvas(48 * scale, 48 * scale), c = k.getContext('2d'), g, i; c.setTransform(scale, 0, 0, scale, 0, 0);
+  g = c.createRadialGradient(17, 14, 2, 24, 24, 24); g.addColorStop(0, '#fff'); g.addColorStop(.3, col); g.addColorStop(1, '#2a1206'); c.fillStyle = g;
+  if (n % 2) { box(c, 2, 2, 44, 44, 10); c.fill(); } else { c.beginPath(); for (i = 0; i < 40; i++) c.lineTo(24 + Math.cos(i * .157) * (20 + (i % 4)), 24 + Math.sin(i * .157) * (20 + (i % 4))); c.closePath(); c.fill(); }
+  return k;
+}
+function setSharpness(light) {
+  var k = Math.min(window.innerWidth / W, window.innerHeight / H), full = Math.max(.5, Math.min(k * Math.min(window.devicePixelRatio || 1, 2), 1.5)), i, c, g;
+  scale = light ? Math.min(full, .75) : full;
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale); cv.style.width = Math.round(W * k) + 'px'; cv.style.height = Math.round(H * k) + 'px';
+  cv.style.left = Math.round((window.innerWidth - W * k) / 2) + 'px'; cv.style.top = Math.round((window.innerHeight - H * k) / 2) + 'px';
+  back = canvas(cv.width, cv.height); c = back.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0);
+  g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1c0d07'); g.addColorStop(.7, '#8a3d12'); g.addColorStop(.71, '#3a2a17'); g.addColorStop(1, '#1f150c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (i = 0; i < 300; i++) { c.fillStyle = 'rgba(255,190,120,' + (.03 + rnd() * .1).toFixed(3) + ')'; c.fillRect(rnd() * W, 180 + rnd() * 180, 6, 8); }
+  pics = []; for (i = 0; i < 6; i++) pics.push(picture(COLORS[i], i));
+}
+/* the games move everything in fixed steps, 60 a second, and so does this */
+function move(n) {
+  var i, o; for (i = 0; i < n; i++) { o = things[i]; o.x += o.vx; o.y += o.vy; o.a += o.va; if (o.x < 20 || o.x > W - 20) { o.vx = o.x < 20 ? Math.abs(o.vx) : -Math.abs(o.vx); } if (o.y < 60 || o.y > H - 20) { o.vy = o.y < 60 ? Math.abs(o.vy) : -Math.abs(o.vy); } }
+}
+function scene(n, left) {
+  var i, o, w, c = cx, sx = Math.round((rnd() - .5) * 3), sy = Math.round((rnd() - .5) * 3);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(back, sx, sy);
+  for (i = 0; i < n; i++) {
+    o = things[i];
+    if (o.dot) { c.setTransform(scale, 0, 0, scale, 0, 0); c.globalAlpha = .6; c.fillStyle = COLORS[o.p]; c.beginPath(); c.arc(o.x, o.y, 7 * o.s, 0, 6.2832); c.fill(); c.globalAlpha = 1; }
+    else { w = Math.cos(o.a) * scale; sx = Math.sin(o.a) * scale; c.setTransform(w, sx, -sx, w, o.x * scale, o.y * scale); c.drawImage(pics[o.p], -24 * o.s, -24 * o.s, 48 * o.s, 48 * o.s); }
+  }
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  /* text with an edge, as in the score line of a game */
+  c.font = 'bold 30px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#1b0d06'; c.fillStyle = '#fff';
+  c.strokeText('Test sürüyor', W / 2 - 40, 30); c.fillText('Test sürüyor', W / 2 - 40, 30); c.fillStyle = '#ffd23e'; c.strokeText(String(left), W / 2 + 96, 30); c.fillText(String(left), W / 2 + 96, 30);
+  c.fillStyle = '#ff7a1a'; c.fillRect(0, H - 8, W * (1 - left * 1000 / TOTAL), 8);
+}
+
+/* ---------- measuring ---------- */
+var T = null;
+function start() {
+  wake(); view = 'test'; res = { sharp: 0, light: 0, worst: 0, objects: '0' }; sound = ''; seed = 7; things = []; while (things.length < 60) things.push(thing(things.length));
+  T = { run: (T ? T.run : 0) + 1, part: 'empty', begin: 0, at: 0, last: 0, acc: 0, times: [], need: 55, n: 60, lo: 0, hi: 0, again: 0, hold: false, stepAt: 0 };
+  setSharpness(false); var me = T.run; raf(function (t) { frame(me, t); });
+}
+function next(part, t) { T.part = part; T.at = t; T.times = []; T.stepAt = t; }
+function sum(a) { var s = 0, i; for (i = 0; i < a.length; i++) s += a[i]; return s; }
+function most(a) { return Math.max.apply(null, a.length ? a : [0]); }
+function fps(a) { return a.length ? Math.round(1000 * a.length / sum(a)) : 0; }
+function frame(me, t) {
+  if (view !== 'test' || me !== T.run) return;
+  if (typeof t !== 'number') t = clock();
+  if (!T.begin) { T.begin = T.at = T.last = t; raf(function (q) { frame(me, q); }); return; }
+  var dt = t - T.last, age = t - T.at, all = t - T.begin, n = GAME; T.last = t;
+  if (dt > 0) T.acc = Math.min(T.acc + dt, 70);
+  if (T.part === 'empty') {
+    if (age > 200) T.times.push(dt);
+    if (age >= PARTS.empty) { var s = T.times.slice().sort(function (a, b) { return a - b; }), hz = 1000 / (s[s.length >> 1] || 16.7); if (hz > 48 && hz < 58) T.need = hz * .92; next('sharp', t); }
+  } else if (T.part === 'sharp' || T.part === 'light') {
+    /* the first moments after a change of sharpness do not count */
+    if (age > 400) T.times.push(dt);
+    if (age >= PARTS[T.part]) { res[T.part] = fps(T.times); res.worst = Math.max(res.worst, Math.round(most(T.times))); if (T.part === 'sharp') { setSharpness(true); next('light', t); } else next('count', t); }
+  } else { count(t); n = T.n; if (all >= TOTAL || T.done) { finish(); return; } }
+  while (T.acc >= 16.6) { T.acc -= 16.67; move(n); }
+  if (T.part === 'empty') { cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#120805'; cx.fillRect(0, 0, cv.width, cv.height); } else scene(n, Math.max(0, Math.ceil((TOTAL - all) / 1000)));
+  raf(function (q) { frame(me, q); });
+}
+/* twice as many while it is smooth, then halfway between the last good and the first bad number */
+function count(t) {
+  var age = t - T.stepAt, a, f; if (age > 250) T.times.push(t - T.prev); T.prev = t;
+  a = T.times; if (a.length < 4 || age < 650) return;
+  f = 1000 * (a.length - 1) / (sum(a) - most(a)); /* one single slow frame is forgiven */
+  if (f < T.need * .75) step(false, t); else if (age >= 1150) step(f >= T.need, t);
+}
+function step(good, t) {
+  var n;
+  if (T.hold) { if (!good) T.lo *= .9; n = T.lo; }
+  else {
+    if (good) { T.lo = T.n; if (T.hi && T.n >= T.hi) T.hi = 0; } else T.hi = T.n;
+    n = !T.hi ? T.lo * 2 : T.lo ? Math.sqrt(T.lo * T.hi) : T.hi / 3;
+    /* close enough: try the bad number once more, it may have been bad luck. Then hold the good number until the 20 seconds are over. */
+    if (T.hi && T.lo && T.hi / T.lo < 1.12) { if (T.again === T.hi) { T.hold = true; n = T.lo; } else { T.again = T.hi; n = T.hi; } }
+    if (T.lo >= MOST) { T.hold = true; n = T.lo; }
+  }
+  if (n < 3) T.done = true;
+  T.n = Math.max(3, Math.min(MOST, Math.round(n))); while (things.length < T.n) things.push(thing(things.length));
+  T.times = []; T.stepAt = t;
+}
+function finish() {
+  var n = Math.round(T.lo), r = n < 100 ? 5 : n < 1000 ? 10 : 100; n = n < 5 ? n : Math.floor(n / r) * r;
+  res.objects = n ? n + (n >= MOST ? '+' : '') : 'Yok'; things = []; back = null; facts(); askSound();
+}
+
+/* ---------- input ---------- */
+cv.addEventListener('click', function (e) {
+  var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, i, b;
+  for (i = 0; i < buttons.length; i++) { b = buttons[i]; if (view !== 'test' && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.act(); return; } }
+});
+document.addEventListener('keydown', function (e) { if ((e.keyCode === 13 || e.keyCode === 32) && (view === 'start' || view === 'cut')) { e.preventDefault(); start(); } });
+window.addEventListener('resize', function () { if (view === 'test') { view = 'cut'; } draw(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'test') { view = 'cut'; draw(); } });
+draw();
+})();
+</script>
+</body>
+</html>
