@@ -7,6 +7,9 @@ let M = null;
 /* the same words come again and again: paint each one once */
 { const paintText = textStamp, made = new Map(); let no = -1; textStamp = (s, size, col, edge) => { if (no !== sizeNo || made.size > 90) { made.clear(); no = sizeNo; } const k = s + size + col + edge; if (!made.has(k)) made.set(k, paintText(s, size, col, edge)); return made.get(k); }; }
 
+/* two words never sit on top of each other: the new one moves up, or down near the top */
+{ const say = word; word = (s, x, y, size, col, life) => { say(s, x, y, size, col, life); const n = WORDS[WORDS.length - 1]; for (let k = 0; k < 4; k++) { const o = WORDS.find((w) => w !== n && w.t < w.m - 8 && Math.abs(w.x - n.x) < (w.img.w + n.img.w) * .42 && Math.abs(w.y - w.t * .35 - n.y) < (w.img.h + n.img.h) * .33); if (!o) break; n.y += (n.y < 150 ? 1 : -1) * (o.img.h + n.img.h) * .36; } }; }
+
 /* ---------- all sounds of the game in one place ---------- */
 const Ses = {
   zipla() { Snd.jump(); }, in(v) { Snd.land(Math.min(1, v)); }, firla(q) { Snd.throw(); Snd.tone(150 + q * 120, 60, .22, 'triangle', .16); },
@@ -36,7 +39,7 @@ class Pehlivan {
   make() { const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, k = 1.42 * s * this.headS * (st.w > 80 ? 1.12 : 1), w = st.w * k, h = st.h * k, head = cut(o, 0, 0, Math.round(st.w * 2), st.h * 2, w, h), belly = bellyPic(this.kim, this.kit, this.kemer), H2 = st.h, B = redOf(belly, .27), D = redOf(head, .5); for (const p of B) { p.ox = p.oy = BEL / 2; p.round = 1; } D[0].ox = w / 2; D[0].oy = h * .9; return { head: D, belly: B, arm: [armPic(o, H2, s, .15), armPic(o, H2, s, .6)], shorts: cut(f, 0, 194, 124, 62, 98 * s, 42 * s), shoe: cut(f, 128, 0, 80, 48, 54 * s, 32 * s) }; }
   get leg() { return LEGH * this.s * (1 - this.sq * .5); }
   get base() { return R0 * this.s * this.fat * (this.flat ? .8 : 1); }
-  get mass() { return (.76 + this.st.guc * .08) * Math.pow(this.s, 1.7) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
+  get mass() { return (.7 + this.st.guc * .1) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
   get free() { return !this.ko && !this.rise && !this.stun; }
   headAt() { const h = this.r * .86 + this.st.h * .52 * this.s * this.headS + this.hy, a = this.a; return { x: this.x + Math.sin(a) * h, y: this.y - Math.cos(a) * h, r: this.st.h * .58 * this.s * this.headS }; }
   /* a push that shakes the belly like jelly */
@@ -55,7 +58,7 @@ function newMatch(o, idle) {
 function newRound(first) {
   const r = M.rule = first && !M.rule0 ? RULES[0] : M.force ? RULES.find((q) => q.id === M.force) : M.next(first && M.rule0); M.round++; M.t = 0; M.wait = 0; M.items = []; M.th = M.w = 0; M.L = r.L || L0; M.L1 = M.L; M.mad = 0; M.near = 0; M.big = 0; M.first = null; WORDS.length = 0;
   const old = M.men; M.men = []; if (r.on) r.on(M);
-  M.teams.forEach((t, k) => { const s = (r.size ? r.size[k === M.big ? 0 : 1] : 1) * (M.boss && k ? 1.14 : 1), p = new Pehlivan({ team: k, kim: t.kim[0], kit: t.kit, kemer: t.kemer || 'kusak', s, headS: r.head || 1, dir: k ? -1 : 1, x: PV.x + (k ? 1 : -1) * Math.min(r.rope ? 100 : 178, M.L * .62), y: -90, lumps: Math.min(3, M.lost[k]), syrup: M.last === 1 - k ? 260 : 0, hat: M.last === 1 - k ? 1 : 0 }), q = old.find((z) => z.team === k); if (q && q.kim === p.kim && q.s === s && q.headS === p.headS && q.kit === p.kit) p.pic = q.pic; M.men.push(p); });
+  M.teams.forEach((t, k) => { const s = (r.size ? r.size[k === M.big ? 0 : 1] : 1) * (M.boss && k ? 1.14 : 1), p = new Pehlivan({ team: k, kim: t.kim[0], kit: t.kit, kemer: t.kemer || 'kusak', s, headS: r.head || 1, dir: k ? -1 : 1, x: PV.x + (k ? 1 : -1) * Math.min(r.rope ? 100 : 178, M.L * .62), y: -90, lumps: Math.min(3, M.lost[k]), syrup: M.last === 1 - k ? 260 : 0, hat: M.last === 1 - k ? 1 : 0, heavy: k && M.lv[1] < .1 ? .8 : 1 /* the first rival is a light one */ }), q = old.find((z) => z.team === k); if (q && q.kim === p.kim && q.s === s && q.headS === p.headS && q.kit === p.kit) p.pic = q.pic; M.men.push(p); });
   if (!first || r.alt) Banner.show(r.ad, r.alt); else Banner.show('Başla!'); if (!first && !M.idle) Snd.boing();
 }
 const rival = (p) => { let b = null, d = 1e9; for (const q of M.men) if (q !== p && q.mode !== 'serbet' && q.mode !== 'dus') { const e = Math.abs(q.x - p.x) + (q.team === 2 || p.team === 2 ? 0 : -20); if (e < d) { d = e; b = q; } } return b; };
@@ -96,16 +99,16 @@ function tip() {
 const spot = (x, y) => { const c = Math.cos(M.th), s = Math.sin(M.th), dx = x - PV.x, dy = y - PV.y; return [dx * c + dy * s, dx * s - dy * c]; };
 const setOn = (p) => { const c = Math.cos(M.th), s = Math.sin(M.th), h = p.leg + p.r * .96; p.x = PV.x + p.u * c + s * h; p.y = PV.y + p.u * s - c * h; };
 
-function hop(p, k = 1) { const r = M.rule; k *= 1 - .5 * p.wind; if (p.wind > .5) { const h = p.headAt(); word('UFF!', h.x, h.y - 60, 24, '#a6e4ff', 30); } p.wind = Math.min(1, p.wind + .55); /* hopping all the time gets lower and lower */ leave(p, p.want * 4.4 * (r.stick ? .8 : 1), -(10.7 + p.st.zip * .28) * k * (r.stick ? .86 : 1) * (r.g ? .62 : 1) * (r.float ? .8 : 1) * (p.s < .8 ? 1.05 : 1)); p.hopT = 1; p.vsq = -.13; Ses.zipla(); }
+function hop(p, k = 1) { const r = M.rule; k *= 1 - .5 * p.wind; if (p.wind > .5) { const h = p.headAt(); word('UFF!', h.x, h.y - 60, 24, '#a6e4ff', 30); } p.wind = Math.min(1, p.wind + .55); /* hopping all the time gets lower and lower */ leave(p, p.want * 4.4 * (r.stick ? .8 : 1), -(10.7 + p.st.zip * .28) * k * (r.stick ? .86 : 1) * (r.g ? .62 : 1) * (r.float ? .8 : 1) * (p.s < .8 ? 1.1 : 1)); p.hopT = 1; p.vsq = -.13; Ses.zipla(); }
 function launch(p) {
-  const q = p.q, r = M.rule, on = p.mode === 'yer', v = (4.6 + 8.2 * q) * (.88 + p.st.zip * .04) * (r.stick ? .82 : 1) * (r.g ? .85 : 1); p.ch = 0; p.q = 0; p.at = Math.max(.12, q); p.atT = 40;
+  const q = p.q, r = M.rule, on = p.mode === 'yer', v = (4.6 + 8.2 * q) * (p.s < .8 ? 1.12 : 1) * (.88 + p.st.zip * .04) * (r.stick ? .93 : 1) * (r.g ? .85 : 1); p.ch = 0; p.q = 0; p.at = Math.max(.12, q); p.atT = 40;
   if (on) leave(p, p.want * v, -(3 + 2.5 * q) * (r.g ? .6 : 1)); else { p.vx = p.want * Math.max(Math.abs(p.vx), v * .8); p.vy = Math.min(p.vy, -1); }
   p.vsq = .1; p.bump(-.12); Ses.firla(q); puff(p.x - p.want * p.r, p.y + p.r, 6); if (q > .8) { ring(p.x, p.y, 90, '#ff7a3c'); if (p.team === 0) count('tam'); }
 }
 const leave = (p, vx, vy) => { p.mode = 'hava'; p.vx = vx; p.vy = vy; p.onEdge = 0; p.t = 0; p.y -= 2; puff(p.x, p.y + p.r + p.leg, 4); };
 /* held too long */
-function burst(p) {
-  p.mode = 'balon'; p.t = 0; p.ch = 0; p.q = 0; p.need = 1; p.flat = 200; p.phi = -PI / 2 - p.want * rnd(.2, .7); p.turn = rnd(.05, .11) * pick([-1, 1]); p.life = M.rule.homing ? 80 : rnd(62, 84) | 0; p.pop = 90; p.onEdge = 0; p.hat = 0; Ses.pat(); Ses.zort(p.life / 60); quake(9); freeze(3); ring(p.x, p.y, 120, '#fff'); word(pick(['PIRRRT!', 'ZORRRT!', 'PÖFFFT!']), p.x, p.y - 120, 42, '#c8f29a', 60); if (p.team === 0) count('pat');
+function burst(p, sat) { // sat: somebody jumped on it
+  p.mode = 'balon'; p.t = 0; p.ch = 0; p.q = 0; p.need = 1; p.flat = 200; p.phi = -PI / 2 - p.want * rnd(.2, .7); p.turn = rnd(.05, .11) * pick([-1, 1]); p.life = M.rule.homing ? 80 : rnd(62, 84) | 0; p.pop = 90; p.onEdge = 0; p.hat = 0; Ses.pat(); Ses.zort(p.life / 60); quake(9); freeze(3); ring(p.x, p.y, 120, '#fff'); word(pick(['PIRRRT!', 'ZORRRT!', 'PÖFFFT!']), p.x, p.y - 120, 42, '#c8f29a', 60); if (p.team === 0 && !sat) count('pat');
 }
 
 function one(p) {
@@ -115,7 +118,7 @@ function one(p) {
   if ((p.mode === 'yer' || p.mode === 'hava') && p.free && !M.wait) {
     if (b.d && !p.need && !p.ch) { p.ch = 1; p.used = 1; p.lim = r.fuse ? rnd(...r.fuse) : rnd(84, 114); }
     if (p.ch) {
-      if (b.d) { p.ch++; p.q = clamp((p.ch - 8) / 68, 0, 1); if (p.ch > 10 && p.ch % 5 === 0) Ses.gicir(p.q); if (p.q > .7) { p.vw1 += rnd(-.012, .012); p.vw2 += rnd(-.012, .012); if (p.ch % 9 === 0) { const h = p.headAt(); for (const s of [-1, 1]) puff(h.x + s * h.r, h.y, 1, 'rgba(255,255,255,.7)', 1.5); } } if (p.ch > p.lim) burst(p); }
+      if (b.d) { p.ch++; p.q = clamp((p.ch - 8) / 68, 0, 1); const end = p.lim - p.ch < 15; if (p.ch > 10 && p.ch % (end ? 2 : 5) === 0) Ses.gicir(p.q + (end ? .7 : 0)); if (p.q > .7) { p.vw1 += rnd(-.012, .012); p.vw2 += rnd(-.012, .012); if (p.ch % 9 === 0) { const h = p.headAt(); for (const s of [-1, 1]) puff(h.x + s * h.r, h.y, 1, 'rgba(255,255,255,.7)', 1.5); } } if (p.ch > p.lim) burst(p); }
       else if (p.ch <= 9) { p.ch = 0; p.q = 0; if (p.mode === 'yer') { if (p.onEdge) { p.saves++; word('SON ANDA!', p.x, p.y - 150, 30, '#7be495'); Ses.kurtul(); if (p.team === 0) count('kurtul'); hop(p); p.safe = 26; } else hop(p); } }
       else launch(p);
     }
@@ -129,18 +132,18 @@ function ground(p, r) {
   const sl = Math.sin(M.th), held = p.ch > 9; if (r.float && p.ch > 16) { p.u += p.vu; setOn(p); return leave(p, p.want * 1.2, -2.6); }
   if (p.stun) p.stun--; if (p.rise) { p.rise--; p.a *= .8; if (!p.rise) p.a = 0; }
   if (p.ko) { // rolls on the belly
-    p.ko--; p.vu += G0 * sl * 1.5; p.vu *= r.stick ? .8 : r.slip ? .985 : .93; p.a += p.vu / p.r; if (p.ko <= 0) { if (Math.abs(p.vu) > 2.6) p.ko = 1; else { p.a = Math.atan2(Math.sin(p.a), Math.cos(p.a)); p.rise = 14; p.ko = 0; } }
+    p.ko--; p.vu += G0 * sl * 1.15; p.vu *= r.stick ? .8 : r.slip ? .985 : .93; p.a += p.vu / p.r; if (p.ko <= 0) { if (Math.abs(p.vu) > 2.6) p.ko = 1; else { p.a = Math.atan2(Math.sin(p.a), Math.cos(p.a)); p.rise = 14; p.ko = 0; } }
   } else {
-    const go = M.wait || p.stun || p.rise ? 0 : 1, acc = go * p.want * .36 * (.72 + p.st.hiz * .085) * (held ? .42 : 1) * (r.stick ? .6 : 1) * (r.slip ? .42 : 1) * (p.s < .8 ? 1.15 : 1);
-    p.vu += acc + G0 * sl * 1.95 * (r.stick ? .4 : r.slip ? .62 : 1) + (r.out || 0) * p.u; p.vu *= r.stick ? .8 : r.slip ? .965 : p.at || Math.abs(p.vu) > 3.4 ? .94 : .872;
+    const go = M.wait || p.stun || p.rise ? 0 : 1, acc = go * p.want * .36 * (.8 + p.st.hiz * .06) * (held ? .42 : 1) * (r.stick ? .6 : 1) * (r.slip ? .42 : 1) * (p.s < .8 ? 1.15 : 1);
+    p.vu += acc + G0 * sl * (M.wait ? .7 : 1.95) * (r.stick ? .4 : r.slip ? .62 : 1) + (r.out || 0) * p.u; p.vu *= r.stick ? .8 : r.slip ? .965 : p.at || Math.abs(p.vu) > 3.4 ? .94 : .872;
     if (go && p.want !== p.dir && !held) p.dir = p.want; const lean = clamp(M.th * .5 + p.vu * .02 - (held ? p.want * p.q * .16 : 0) + (p.onEdge ? Math.sin(p.t * .5) * .2 + p.edgeS * .16 : 0), -.5, .5); if (!p.rise) p.a += (lean - p.a) * .16;
     if (Math.abs(p.vu) > .25 || (go && !held)) { const o = p.ph; p.ph += .2 + Math.abs(p.vu) * .08; if (((o / PI) | 0) !== ((p.ph / PI) | 0) && !M.idle && Math.abs(p.vu) > .5) Snd.noise(.025, .03, 700, 400); }
   }
   p.u += p.vu; const s = sgn(p.u), over = Math.abs(p.u) - (M.L - 3);
   if (over > 0) {
     if (!M.wait) M.near = 40; const out = p.vu * s;
-    if (out > (p.ko ? 2.3 : 3.3) || p.edge > 46) return slip(p, s); if (p.ko) { p.ko = 0; p.a = Math.atan2(Math.sin(p.a), Math.cos(p.a)); p.rise = 8; }
-    p.u = s * (M.L - 3); if (!p.onEdge) { p.onEdge = 1; p.edgeS = s; if (p.edge < 6) { word(pick(['AYY!', 'OYY!', 'DÜŞÜYOR!']), p.x, p.y - 150, 28, '#ff9d3c'); Ses.uf(); } } p.edge++; if (p.vu * s > 0) p.vu = 0;
+    if (out > (p.ko ? 3.6 : 3.8) || p.edge > 46) return slip(p, s); if (p.ko) { p.ko = 0; p.a = Math.atan2(Math.sin(p.a), Math.cos(p.a)); p.rise = 8; }
+    p.u = s * (M.L - 3); if (!p.onEdge) { p.onEdge = 1; p.edgeS = s; if (p.edge < 6 && !M.wait) { word(pick(['AYY!', 'OYY!', 'DÜŞÜYOR!']), p.x, p.y - 150, 28, '#ff9d3c'); Ses.uf(); } } p.edge++; if (p.vu * s > 0) p.vu = 0;
   } else { if (p.onEdge && over < -10) p.onEdge = 0; if (p.edge > 0 && !p.onEdge) p.edge -= .12; }
   setOn(p);
 }
@@ -150,7 +153,7 @@ function slip(p, s) {
   if (p.team < 2 && !M.wait) { const last = M.sc[1 - p.team] + (M.rule.worth || 1) >= GOAL; slow(last ? 46 : 20, last ? .25 : .4); M.vz = last ? .05 : .025; M.at = p.x; }
 }
 function air(p, r, g, b) {
-  if (r.float) { if (p.ch > 6 && p.free) { p.vy -= .62; p.vy = Math.max(p.vy, -4.2); p.vx += p.want * .06; } p.vx *= .99; } else if (p.ch > 9) g *= 1.45; // a full belly comes down like a bomb
+  if (r.float) { if (p.ch > 6 && p.free) { p.vy -= .62; p.vy = Math.max(p.vy, p.y < 250 ? -.4 : -4.2); p.vx += p.want * .06; } p.vx *= .99; } else if (p.ch > 9) g *= 1.45; // a full belly comes down like a bomb
   if (p.y < 120 && p.vy < 0) p.vy += .3; p.vy = Math.min(13, p.vy + g); p.x += p.vx; p.y += p.vy; if (p.ko) { p.ko = Math.max(2, p.ko - 1); p.a += p.va; } else { const lean = clamp(p.at ? -p.want * .3 : p.vx * .03, -.4, .4); p.a += (lean - p.a) * .2; if (p.at && p.t % 2) flameOf(p); }
   const [u, h] = spot(p.x, p.y), hh = p.leg * (p.ko ? .3 : 1) + p.r * .96, vn = p.vy * Math.cos(M.th) - p.vx * Math.sin(M.th);
   if (h < hh && h > -4 && vn > 0) { if (Math.abs(u) < M.L + 4) touch(p, u, vn, r); else if (Math.abs(u) < M.L + p.r * .55 && h > p.r * .3) { p.u = u; p.vu = sgn(u) * 1.2; slip(p, sgn(u)); } }
@@ -192,7 +195,7 @@ function meet(a, b) {
   if (!alive(a) || !alive(b)) return; const r = M.rule, dx = b.x - a.x, dy = b.y - a.y, R = a.r + b.r, d = hyp(dx, dy) || 1;
   // a hop that ends on the rival's head
   for (const [t, u] of [[a, b], [b, a]]) if (t.mode === 'hava' && !t.ko && t.vy > .6 && !t.at && u.mode === 'yer' && !u.ko && !M.wait) { const h = u.headAt(), w = 36 * u.s * (r.head ? 1.6 : 1) + u.r * .3; if (Math.abs(t.x - h.x) < w && t.y + t.r * .8 > h.y - h.r * .6 && t.y < u.y - (u.r + t.r) * .34) {
-    const full = u.q > .15, big = t.ch > 9 || t.s > u.s * 1.3; squashed(u, big ? 58 : 44); t.vy = -8.2 * (r.g ? .6 : 1); t.vx = t.want * 0 + sgn(t.vx) * 3.6; t.bump(.2); t.ch = 0; t.q = 0; t.need = 1; M.w += t.mass * 9 * (u.u / L0) * .0011; Ses.ezme(); freeze(6); quake(9); sparks(h.x, h.y - h.r, 12); M.vz = .02; M.at = u.x; word(full ? pick(['HAVASI KAÇTI!', 'FISSS!']) : pick(['OTURDU!', 'EZDİ!', 'PRES!']), h.x, h.y - 70, 36, '#ffd23e'); if (t.team === 0) { count('ezme'); if (M.humans === 1) M.coins++; } return; } }
+    const full = u.q > .4, big = t.ch > 9 || t.s > u.s * 1.3; if (full) { const s = -sgn(t.vx || 1); burst(u, 1); u.phi = -PI / 2 + s * .95; u.turn = s * .035; u.life = 48; u.vx = s * 5; u.vy = -4; } else squashed(u, big ? 92 : 78); t.vy = -6.6 * (r.g ? .6 : 1); t.vx = t.want * 0 + sgn(t.vx) * 3.6; t.bump(.2); t.ch = 0; t.q = 0; t.need = 1; M.w += t.mass * 9 * (u.u / L0) * .0011; Ses.ezme(); freeze(6); quake(9); sparks(h.x, h.y - h.r, 12); M.vz = .02; M.at = u.x; if (!full) word(pick(['OTURDU!', 'EZDİ!', 'PRES!']), h.x, h.y - 70, 36, '#ffd23e'); if (t.team === 0) { count('ezme'); if (M.humans === 1) M.coins++; } return; } }
   if (d >= R || a.safe > 0 || b.safe > 0) return; const nx = dx / d, ny = dy / d, ma = a.mass, mb = b.mass, ov = R - d;
   const vel = (p) => (p.mode === 'yer' ? [p.vu * Math.cos(M.th), p.vu * Math.sin(M.th)] : [p.vx, p.vy]), [ax, ay] = vel(a), [bx, by] = vel(b), va = ax * nx + ay * ny, vb = -(bx * nx + by * ny), rel = va + vb, rising = (p) => p.hopT && p.vy < 0;
   // two round things cannot be in the same place
@@ -205,7 +208,7 @@ function hit(a, b, nx, ny, va, vb) {
   const r = M.rule, B = r.bounce || 1, wall = (p) => (p.ch > 9 && p.mode === 'yer' ? p.q : 0), pow = (p, v) => p.mass * v * (p.mode === 'balon' ? (r.homing ? 1.5 : 1.1) : p.ko ? .55 : p.at ? 1 + p.at * .28 : p.hopT ? .4 : .8), Ja = pow(a, va), Jb = pow(b, vb), wa = wall(a), wb = wall(b);
   // what each side feels: the rival's blow, less with a full belly; and your own blow thrown back, more against a full belly
   const da = ((Jb * (1 - .66 * wa) + Ja * (.22 + .86 * wb)) / a.mass) * .8 * B, db = ((Ja * (1 - .66 * wb) + Jb * (.22 + .86 * wa)) / b.mass) * .8 * B, top = Math.max(da, db), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-  const wasA = a.at, wasB = b.at, balA = a.mode === 'balon', balB = b.mode === 'balon'; thrown(a, da, -nx, ny); thrown(b, db, nx, ny); const lose = da > db ? a : b, win = lose === a ? b : a, wq = lose === a ? wb : wa, counter = wq > .3 && (lose === a ? wasA : wasB) > 0 && Math.min(da, db) < top * .8; if (wa) { a.ch = 0; a.q = 0; a.need = 1; } if (wb) { b.ch = 0; b.q = 0; b.need = 1; } lose.by = win.team;
+  const wasA = a.at, wasB = b.at, balA = a.mode === 'balon', balB = b.mode === 'balon'; const back = (at, w) => (at > 0 && w > .3 ? .8 : 1); /* thrown back by a wall is a little softer than a real blow */ thrown(a, da, -nx, ny, back(wasA, wb)); thrown(b, db, nx, ny, back(wasB, wa)); const lose = da > db ? a : b, win = lose === a ? b : a, wq = lose === a ? wb : wa, counter = wq > .3 && (lose === a ? wasA : wasB) > 0 && Math.min(da, db) < top * .8; if (wa) { a.ch = 0; a.q = 0; a.need = 1; } if (wb) { b.ch = 0; b.q = 0; b.need = 1; } lose.by = win.team;
   const side = sgn(nx); a.bump(.04 + da * .011, side * (.05 + da * .012)); b.bump(.04 + db * .011, -side * (.05 + db * .012)); a.vhy -= da * .5; b.vhy -= db * .5; sparks(x, y, 6 + top, '#ffe9b0', 5 + top * .6); ring(x, y, 40 + top * 9, '#fff'); if (win.mode !== 'balon' && top > 4) win.pop = 0;
   if (top > 8.4) { Ses.gum(); Ses.boing(1.1); freeze(9); quake(9 + top); slow(12, .4); M.vz = .035; M.at = x; word(counter ? pick(['DUVAR!', 'YEMEZLER!', 'GERİ DÖN!']) : balA || balB ? 'ROKET!' : pick(['GÜÜÜM!', 'BOOOİNG!', 'UÇTU UÇTU!', 'ŞLAAAP!']), x, y - 90, 50, counter ? '#7be495' : '#ffd23e', 55); for (const f of M.fans) f.vj = -rnd(3, 8); if (!M.idle) Snd.cheer(.35); }
   else if (top > 4.6) { Ses.boing(top / 8); Snd.punch(.5); freeze(5); quake(top); M.vz = .012; M.at = x; word(counter ? pick(['SEKTİ!', 'YEMEZLER!', 'NAH-HA!'].slice(0, 2)) : pick(['BOİNG!', 'ŞLAP!', 'GÜM!', 'TOS!']), x, y - 80, 34, counter ? '#7be495' : '#ffb35c', 45); }
@@ -213,8 +216,8 @@ function hit(a, b, nx, ny, va, vb) {
   if (counter) { Ses.kontra(); win.joyT = 30; if (win.team === 0) { count('kontra'); if (M.humans === 1) M.coins += 2; } }
 }
 /* d = speed the blow gives, s = side it comes from */
-function thrown(p, d, nx, ny) {
-  const s = Math.abs(nx) < .2 ? pick([-1, 1]) : sgn(nx), r = M.rule; if (d > 4.4) { const up = -(2.6 + Math.min(d, 13) * .27) * (r.g ? .55 : 1); if (p.mode === 'balon') p.life = 0; p.fly(s * Math.min(1.5 + d * .4, 6.7 * (r.bounce ? 1.35 : 1)) * (r.stick ? .85 : 1), up + clamp(ny, -.6, .3) * d * .3, 14 + d * 2.4); if (d > 6) p.dizzy = 60; }
+function thrown(p, d, nx, ny, soft = 1) {
+  const s = Math.abs(nx) < .2 ? pick([-1, 1]) : sgn(nx), r = M.rule; if (d > 4.4) { const up = -(2.6 + Math.min(d, 13) * .27) * (r.g ? .55 : 1); if (p.mode === 'balon') p.life = 0; p.fly(s * soft * Math.min(1.4 + d * .31, 5.1 * (r.bounce ? 1.35 : 1)), up + clamp(ny, -.6, .3) * d * .3, 14 + d * 2.4); if (d > 6) p.dizzy = 60; }
   else { p.at = 0; if (p.mode === 'yer') p.vu = s * d; else p.vx = p.vx * .3 + s * d * .45; }
 }
 /* tied together: the rope pulls the lost one back like a catapult */
@@ -237,6 +240,7 @@ function brain(p, f, L) {
       if (coming) return 1; // the full belly throws him back
       if (now === 'zip') { const over = Math.abs(f.x + f.vx * 8 - p.x) < 95; if (over && f.vy > -5 && p.mode === 'yer') return go(); if (f.vy > 3 && f.y > PV.y - 190 && gap < 150) return go(); return 1; } // run out under a hop, or hit him as he lands
       if (now === 'yat') return gap < 210 && p.ch > 24 ? go() : 1; if (now === 'uc') return 1;
+      if (now === 'yur' && p.q > .5 && gap < 140 && Math.random() < L * .3) return go(); if (now === 'sis' && p.q - f.q > .35 && gap < 110 && Math.random() < L * .25) return go(); // he is soft now
       if (now === 'sis') return f.q > p.q + .12 && gap < 60 && L < .6 ? go() : 1; // who can wait longer
     }
     if (p.ch > ai.goal && gap < 190) return go(); return 1;
@@ -249,14 +253,14 @@ function brain(p, f, L) {
     if (coming) return gap > 60 && p.wind < .3 ? tap() : 1; if (now === 'zip') return 1; if (now === 'yat') return gap < 260 ? 1 : 0;
     if (now === 'sis') { if (f.q > .3 && gap > 5 && gap < 95 && p.wind < .25 && Math.random() < .03 + L * .12) return tap(); if (f.q < .45 || gap > 120) return Math.random() < .05 + L * .1 ? 1 : 0; return 0; }
   }
-  if (ai.plan === 'otur' && L > .15) return gap > 0 && gap < 85 && p.wind < .1 && Math.random() < .02 + L * .1 ? ((ai.plan = ''), tap()) : 0; if (gap < 240 && Math.random() < .008 + L * .05) return 1; return gap < 90 && p.wind < .1 && Math.random() < .004 ? tap() : 0;
+  if (ai.plan === 'otur' && L > .15) return gap > 0 && gap < 85 && p.wind < .1 && Math.random() < .02 + L * .1 ? ((ai.plan = ''), tap()) : 0; if (gap < 240 && Math.random() < .003 + L * .058) return 1; return gap < 90 && p.wind < .1 && Math.random() < .004 ? tap() : 0;
 }
 
 /* ---------- drawing ---------- */
 const KEYCAP = ['W', '↑'].map((k, i) => cache(() => stamp(50, 54, (c) => { gBox(c, 2, 6, 46, 46, 11, i ? '#1f8f96' : '#c65310'); gBox(c, 5, 3, 40, 40, 9, i ? '#48cbd2' : '#ff9a52'); text(c, k, 25, 24, 26, '#fff', 'center', '#0007'); })));
 const redness = (p) => (p.q > .18 ? Math.min(REDS, Math.round(p.q * REDS)) : 0);
 function drawMan(c, p) {
-  const k = p.pic(), s = p.s, d = p.dir, r = p.r, leg = p.leg, air = p.mode !== 'yer', t = Loop.tick, sh = p.q > .72 ? (p.q - .6) * 5 : 0; arm(c, p, k, 1, d, r); c.save(); c.translate(p.x + (sh ? rnd(-sh, sh) : 0), p.y + (sh ? rnd(-sh, sh) : 0)); c.rotate(p.a);
+  const k = p.pic(), s = p.s, d = p.dir, r = p.r, leg = p.leg, air = p.mode !== 'yer', t = Loop.tick, sh = p.q > .72 ? (p.q - .6) * 5 + (p.lim - p.ch < 15 ? 3 : 0) : 0; arm(c, p, k, 1, d, r); c.save(); c.translate(p.x + (sh ? rnd(-sh, sh) : 0), p.y + (sh ? rnd(-sh, sh) : 0)); c.rotate(p.a);
   const sx = (r * 2 / BEL) * (1 - p.w1), sy = (r * 2 / BEL) * (1 + p.w1), low = r * .96 * (1 + p.w1 * .6) + leg;
   // legs, shorts (the far arm is already there)
   const kick = p.mode === 'serbet' || p.ko || p.mode === 'dus' || p.mode === 'balon' || p.onEdge; for (const i of [1, 0]) { const f = kick ? Math.sin(t * .55 + i * PI) : air ? (i ? .7 : -.7) : Math.sin(p.ph + i * PI), lift = kick ? 6 + f * 7 : air ? 2 : Math.max(0, f) * 9 * (Math.abs(p.vu) > .3 || !p.ch ? 1 : 0), fx = (i ? 20 : -20) * s * (p.ch > 9 ? 1.2 : 1) + (air || kick ? f * 7 : Math.cos(p.ph + i * PI) * 7) * s * d; c.save(); c.translate(fx, low - lift * s + (air ? 6 * s : 0)); c.rotate((kick ? f * .5 : air ? .35 * d : Math.max(0, f) * -.3 * d)); c.scale(d, 1); c.drawImage(k.shoe, -25 * s, -30 * s, 54 * s, 32 * s); c.restore(); if (!i) { c.save(); c.scale(d, 1); c.drawImage(k.shorts, -49 * s, low - 48 * s, 98 * s, 42 * s); c.restore(); } }
@@ -312,4 +316,4 @@ function boot() {
     start(o) { humans = DEMO ? 0 : o.humans; o.rule0 = o.rule; o.teams[0].kemer = Mine.ball; o.teams[1].ad = o.teams[1].ad.replace(' Kafa', ''); if (o.mode === 'turnuva') { const v = Def.rivals.find((q) => q.kim[0] === o.teams[1].kim[0]); o.teams[1].kemer = v ? v.kemer : 'kusak'; } else o.teams[1].kemer = pick(Object.keys(KEMER)); o.boss = o.mode === 'turnuva' && o.teams[1].kim[0] === 'tahta'; newMatch(o, false); }
   });
 }
-load(['toplar', 'a-pazar', 'a-cati', 'gobek', 'tepsi-ayak', 'baklava', 'biyik', 'sicrama', ...Object.keys(TEPSI), ...Object.keys(KEMER).map((k) => 'kemer-' + k)]).then(boot);
+load(['toplar', 'o-koca', 'f-siyah', 'a-pazar', 'a-cati', 'gobek', 'tepsi-ayak', 'baklava', 'biyik', 'sicrama', ...Object.keys(TEPSI), ...Object.keys(KEMER).map((k) => 'kemer-' + k)]).then(boot);

@@ -1,7 +1,7 @@
 /* Dondurma Şakası. The ice cream seller's trick as a duel of nerves, one button each.
    Customer: hold to grab, tap to fake a grab. Seller: press to whip the cone away.
    Four tricks for nothing and the scoop falls on the seller. Three empty grabs and the customer wears it. */
-const GOAL = 5, CART = 418, S = 2.75, STICK = 262, SHX = 121, SHY = 385, REACH = 338, WHITE = ['#fff', '#fff4dc', '#ffe3ec'], REST = [150, 446];
+const GOAL = 5, CART = 418, S = 2.75, STICK = 262, SHX = 121, SHY = 385, REACH = 338, REST = [150, 446];
 let M = null;
 
 /* ---------- sounds: every sound of the game goes through this table ---------- */
@@ -15,7 +15,7 @@ const SES = {
 const ses = (n, v) => { if (M && !M.idle) SES[n](v); };
 
 /* ---------- pictures: real art drops in by file name, until then these painted stand-ins ---------- */
-const FLAV = { sade: ['Sade', 0, '#fff3da'], cilek: ['Çilek', 30, '#ff8db4'], cikolata: ['Çikolata', 40, '#86461f'], fistik: ['Fıstık', 50, '#a4d25c'], limon: ['Limon', 60, '#ffe04a'], visne: ['Vişne', 80, '#d3224f'], mavi: ['Bulut', 100, '#62c9ff'], gokkusagi: ['Gökkuşağı', 150, '#ff8db4'], altin: ['Altın', 250, '#ffc52e'] };
+const FLAV = { cilek: ['Çilek', 0, '#ff8db4'], sade: ['Sade', 30, '#fff3da'], cikolata: ['Çikolata', 40, '#86461f'], fistik: ['Fıstık', 50, '#a4d25c'], limon: ['Limon', 60, '#ffe04a'], visne: ['Vişne', 80, '#d3224f'], mavi: ['Bulut', 100, '#62c9ff'], gokkusagi: ['Gökkuşağı', 150, '#ff8db4'], altin: ['Altın', 250, '#ffc52e'] };
 const HATS = { fes: ['Fes', 0], asci: ['Aşçı', 40], parti: ['Parti', 60], karpuz: ['Karpuz', 90], korsan: ['Korsan', 120], tac: ['Taç', 200] };
 function scoopPaint(c, col, k) {
   const g = c.createRadialGradient(38, 26, 4, 54, 46, 58); g.addColorStop(0, shade(col, .7)); g.addColorStop(.42, col); g.addColorStop(1, shade(col, -.42)); c.fillStyle = g; c.beginPath(); c.moveTo(8, 66); c.bezierCurveTo(-2, 20, 28, 2, 55, 3); c.bezierCurveTo(86, 3, 112, 24, 101, 66);
@@ -32,6 +32,7 @@ const sockPic = pic('corap', 92, 100, (c) => { c.lineJoin = c.lineCap = 'round';
 const broccoliPic = pic('brokoli', 96, 100, (c) => { gBox(c, 36, 46, 24, 50, 9, '#a9cf6a'); for (const [x, y, r] of [[26, 42, 21], [70, 42, 21], [48, 26, 25], [48, 48, 20]]) gBall(c, x, y, r, '#3f9a3a'); });
 const stickPic = pic('sopa', 300, 24, (c) => { const g = c.createLinearGradient(0, 3, 0, 21); g.addColorStop(0, '#fff'); g.addColorStop(.3, '#cfd4dc'); g.addColorStop(1, '#6f7784'); c.fillStyle = g; c.beginPath(); c.roundRect(40, 7, 238, 10, 5); c.fill(); c.beginPath(); c.roundRect(262, 2, 36, 20, 9); c.fill(); gBox(c, 0, 3, 54, 18, 8, '#8a4a22'); c.fillStyle = '#ffd36b'; c.fillRect(50, 4, 6, 16); });
 const splatPic = pic('dondurma-lekesi', 190, 176, (c) => { const g = c.createRadialGradient(76, 56, 8, 95, 86, 104); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fff3e0'); g.addColorStop(1, '#e2b487'); c.fillStyle = g; c.beginPath(); c.ellipse(95, 80, 70, 62, 0, 0, TAU); for (let i = 0; i < 13; i++) { const a = i * TAU / 13 + .2, d = 58 + (i * 5) % 4 * 6, r = 13 + (i * 7) % 5 * 2.6, x = 95 + Math.cos(a) * d * 1.08, y = 80 + Math.sin(a) * d * .94; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } for (const [x, h] of [[52, 146], [78, 170], [106, 156], [134, 172]]) { c.roundRect(x - 9, 96, 18, h - 96, 9); } c.fill('nonzero'); c.fillStyle = 'rgba(255,255,255,.95)'; for (const [x, y, a, b] of [[62, 44, 20, 9], [120, 38, 9, 5], [46, 76, 5, 10]]) { c.beginPath(); c.ellipse(x, y, a, b, -.5, 0, TAU); c.fill(); } c.fillStyle = 'rgba(190,120,60,.18)'; c.beginPath(); c.ellipse(104, 112, 44, 14, .1, 0, TAU); c.fill(); });
+const SPL = {}, splatOf = (k) => (SPL[k] ||= cache(() => stamp(190, 176, (c) => { c.drawImage(splatPic(), 0, 0, 190, 176); if (k !== 'sade') { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .6; c.fillStyle = FLAV[k][2]; c.fillRect(0, 0, 190, 176); } })))();
 const cartPic = pic('tezgah', 500, 134, (c) => {
   gBox(c, 14, 24, 472, 118, 12, '#b9371f'); c.save(); c.beginPath(); c.roundRect(14, 24, 472, 118, 12); c.clip(); for (let i = 0; i < 12; i += 2) { const g = c.createLinearGradient(0, 24, 0, 134); g.addColorStop(0, '#fff6e2'); g.addColorStop(1, '#c9a988'); c.fillStyle = g; c.fillRect(14 + i * 40, 24, 40, 118); } c.fillStyle = 'rgba(40,10,0,.28)'; c.fillRect(0, 24, 500, 10); c.restore();
   gBox(c, 0, 4, 500, 24, 10, '#d9893a'); gBox(c, 112, 50, 276, 58, 16, '#6d2410'); c.strokeStyle = '#ffc861'; c.lineWidth = 3; c.beginPath(); c.roundRect(117, 55, 266, 48, 12); c.stroke(); text(c, 'DONDURMA', 250, 80, 34, '#ffe2a0', 'center', '#3a1006'); for (const x of [56, 444]) { gBall(c, x, 80, 23, '#f3b765'); gBall(c, x, 72, 15, x < 99 ? '#ff8db4' : '#a4d25c'); }
@@ -65,10 +66,10 @@ function seaside(c) {
 /* straight pictures land on whole pixels at their real size: several times quicker to paint than a turned or scaled one */
 const blit = (c, p, x, y) => c.drawImage(p, Math.round(x * scale) / scale, Math.round(y * scale) / scale, p.width / scale, p.height / scale);
 const mirror = (get, on) => (on ? cache(() => { const p = get(); return stamp(p.w, p.h, (b) => { b.translate(p.w, 0); b.scale(-1, 1); b.drawImage(p, 0, 0, p.w, p.h); }); }) : get);
-/* turned copies of the arms, one every 3 degrees, made when first needed. (px, py) is the pivot in the picture, it lands on (X, Y) */
+/* turned copies of the arms, one every 4 degrees, made when first needed. (px, py) is the pivot in the picture, it lands on (X, Y) */
 const SPUN = new Map(); let spunNo = -1;
 function spin(c, img, id, a, sy, px, py, X, Y) {
-  if (spunNo !== sizeNo || SPUN.size > 260) { SPUN.clear(); spunNo = sizeNo; } const N = 120, n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + n + (sy < 0 ? 'm' : ''); let s = SPUN.get(key);
+  if (spunNo !== sizeNo || SPUN.size > 440) { SPUN.clear(); spunNo = sizeNo; } const N = 96, n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + n + (sy < 0 ? 'm' : ''); let s = SPUN.get(key);
   if (!s) { const t = n * TAU / N, C = Math.cos(t), K = Math.sin(t); let x0 = 0, y0 = 0, x1 = 0, y1 = 0; for (const u of [-px, img.w - px]) for (const v of [-py * sy, (img.h - py) * sy]) { const x = u * C - v * K, y = u * K + v * C; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } x0 -= 1; y0 -= 1; s = { x: x0, y: y0, p: stamp(x1 - x0 + 1, y1 - y0 + 1, (b) => { b.translate(-x0, -y0); b.rotate(t); b.scale(1, sy); b.drawImage(img, -px, -py, img.w, img.h); }) }; SPUN.set(key, s); }
   blit(c, s.p, X + s.x, Y + s.y);
 }
@@ -120,7 +121,7 @@ class Adam {
     c.save(); c.translate(x, y); if (!still) { c.rotate(an); c.scale((1 - this.sq) * z, (1 + this.sq) * z); c.drawImage(img, -w / 2, -h * .93, w, h); }
     if (this.lump) { const k = this.lump * (1 + Math.sin(Loop.tick * .3) * .06); c.drawImage(lumpPic(), X(F.n[0]) - 32 * k, Y(F.n[1]) - 30 * k, 64 * k, 60 * k); }
     if (this.ice) c.drawImage(icePic(), -w * .42, Y(F.h[1]) - 6, w * .84, 74);
-    for (const m of this.mess) { const n = m.s * Math.min(1, .4 + m.t * .12); c.save(); c.translate(X(m.x), Y(m.y)); c.rotate(m.a); c.drawImage(splatPic(), -95 * n, -82 * n, 190 * n, 176 * n); c.restore(); }
+    for (const m of this.mess) { const n = m.s * Math.min(1, .4 + m.t * .12); c.save(); c.translate(X(m.x), Y(m.y)); c.rotate(m.a); c.drawImage(splatOf(m.f || M.flav), -95 * n, -82 * n, 190 * n, 176 * n); c.restore(); }
     if (this.wide) for (const i of [0, 2]) { const ex = X(F.e[i]), ey = Y(F.e[i + 1]), b = (Loop.tick + this.blink) % 46 < 5 ? .12 : 1; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 17, 20 * b, 0, 0, TAU); c.fill(); c.strokeStyle = '#5b2a12'; c.lineWidth = 2.5; c.stroke(); if (b > .5) { c.fillStyle = '#1b0d06'; c.beginPath(); c.arc(ex + 3 * d, ey + 2, 7.5, 0, TAU); c.fill(); } }
     if (this.cone) { c.save(); c.translate(X(F.n[0]), Y(F.n[1] + .02)); c.rotate(-1.45 * d); c.drawImage(conePic(), -33, -12, 66, 100); c.restore(); }
     if (H0) { c.save(); c.translate(X(F.h[0]), Y(F.h[1]) + this.haty + this.hats * 40); c.rotate(this.hata * d); if (this.hats) c.scale(1, .65); c.drawImage(H0, -H0.w / 2, -H0.h + 16, H0.w, H0.h); c.restore(); }
@@ -132,12 +133,12 @@ class Adam {
 const U = (u) => (M.c ? W - u : u), inTrick = () => M.trick && M.trick.t <= M.trick.safe, canGrab = () => M.ph === 'oyna' && !M.cu.G && !M.cu.lock && !(M.rule.busy && M.rule.busy(M)), after = (n, f) => M.tl.push([n, f]);
 function newMatch(o, idle) {
   M = { ...o, idle, drops: [], sc: [0, 0], coins: 0, round: 0, c: 0, tl: [], bag: Bag(RULES.filter((r) => r.id !== 'x')), get cu() { return this.men[this.c]; }, get se() { return this.men[1 - this.c]; } };
-  FX.length = WORDS.length = 0; M.men = o.teams.map((t, k) => new Adam({ k, kim: t.kim[0], kit: t.kit, hatk: k === 0 || o.mode === 'iki' || idle ? hatNow() : pick(Object.keys(HATS)), hats: 0 })); if (idle) M.men.forEach((p) => (p.hatk = 'fes')); M.c = idle ? 1 : o.mode === 'iki' ? pick([0, 1]) : 0; M.c = 1 - M.c; M.flav = Mine.ball || 'sade'; newRound(true); if (!idle) { ses('duduk'); Snd.hall(true); }
+  FX.length = WORDS.length = 0; M.men = o.teams.map((t, k) => new Adam({ k, kim: t.kim[0], kit: t.kit, hatk: k === 0 || o.mode === 'iki' || idle ? hatNow() : pick(Object.keys(HATS)), hats: 0 })); if (idle) M.men.forEach((p) => (p.hatk = 'fes')); M.c = idle ? 1 : o.mode === 'iki' ? pick([0, 1]) : 0; M.c = 1 - M.c; M.flav = Mine.ball || 'cilek'; newRound(true); if (!idle) { ses('duduk'); Snd.hall(true); }
 }
 const hatNow = () => (Mine.x0 && Mine.x0.now) || 'fes';
 function newRound(first) {
   const last = M.sc[0] === GOAL - 1 && M.sc[1] === GOAL - 1, r = M.rule = first ? RULES.find((q) => q.id === M.rule0) || RULES[0] : last ? RULES.find((q) => q.duel) : M.round === 1 && !M.idle ? pick(RULES.filter((q) => /^(dev|uzun|kedi|dil)$/.test(q.id))) : M.bag();
-  M.round++; M.c = 1 - M.c; Object.assign(M, { ph: 'gir', t: 0, tl: [], trick: null, hearts: r.hearts || 3, maxH: r.hearts || 3, loose: 0, maxL: (r.loose || 3) + (M.humans === 1 && M.c === 1 ? Math.round((1 - M.level) * 2.1) : 0), safe: r.safe || 1, open: r.open || 11, cat: null, bee: null, hot: 0, duel: null, seg: null, sw: 0, baited: 0, flying: null, ai: [{}, {}], fakeT: -99 });
+  M.round++; M.c = 1 - M.c; Object.assign(M, { ph: 'gir', t: 0, tl: [], trick: null, hearts: r.hearts || 3, maxH: r.hearts || 3, loose: 0, maxL: (r.loose || 3) + (M.humans === 1 && M.c === 1 ? Math.round(Math.pow(1 - M.level, 3) * 4.6) : 0), safe: r.safe || 1, open: r.open || 11, cat: null, bee: null, hot: 0, duel: null, seg: null, sw: 0, baited: 0, flying: null, ai: [{}, {}], fakeT: -99 });
   M.cone = { x: U(520), y: 250, vx: 0, vy: 0, a: 0, va: 0, sa: 0, sva: 0, k: 1, on: 'sopa', ph: 0, spin: 0, trail: [] }; M.tip = { x: U(520), y: 250, vx: 0, vy: 0 };
   M.men.forEach((p, i) => { Object.assign(p, { G: null, tint: '', mess: [], empty: 0, cone: 0, lump: 0, ice: 0, star: 0, wide: 0, laugh: 0, shake: 0, squash: 0, lx: 0, ly: 0, ta: 0, look: 0, red: 0, lock: 0, z: 1, hats: 0, G2: null, tongue: null }); const was = p.hat; p.hat = !r.duel && i !== M.c ? 1 : 0; if (p.hat && !was) { p.haty = -190; p.hatv = -4; p.hata = 1.4 * p.dir; } if (p.fly) { p.fly = 1; } });
   if (!M.peek) { const k = Object.keys(KISI).filter((q) => !M.men.some((p) => p.kim === q)).sort(() => Math.random() - .5).slice(0, 3); M.peek = k.map((kim, i) => ({ kim, x: 396 + i * 84, y: 0, v: 0, ph: i * 2, pic: headPic(kim, 74) })); const P = M.peek; load(k.map((q) => 'o-' + q)).then(() => P.forEach((p) => (p.pic = headPic(p.kim, 74)))); }
@@ -211,14 +212,14 @@ function arrive(n) {
   const p = M.cu, G = p.G, r = M.rule, d0 = [U(SHX), SHY], i = nearestCone(), [cx0, cy0] = coneAt(i), d = hyp(cx0 - d0[0], cy0 - d0[1]), limit = REACH * (1 + (p.st.zip - 3) * .02) * (r.reach || 1), more = r.twin && n === 0; let why = '';
   if (inTrick()) why = 'kac'; else if (d > limit) why = 'kisa'; else if (i) why = 'corap'; else if (r.touch) why = r.touch(M);
   if (!why) return win(M.c, 'kap'); if (more) { G.first = why; G.fx = M.cone.x; G.fy = M.cone.y; ses('bos'); return; }
-  if (why === 'kac') { const q = M.trick; q.won = 1; if (hyp(M.cone.x - p.h[0].x, M.cone.y - p.h[0].y) < 190 && q.k !== 'arka' || q.k === 'burun') { q.k = 'yukari'; q.x = M.cone.x; q.y = M.cone.y; q.t = 3; } else if (q.t > q.safe - 12) q.t = q.safe - 12; q.ex = U(520); q.ey = 230; if (q.left !== undefined && q.left <= 6) { word('SON ANDA!', M.se.x0 + M.se.dir * 185, 176, 36, '#7be495', 60); if (M.c === 1) { count('sonan'); if (M.humans === 1) M.coins++; } } if (M.c === 1) count('kacir'); } miss(why);
+  if (why === 'kac') { const q = M.trick; q.won = 1; if (hyp(M.cone.x - p.h[0].x, M.cone.y - p.h[0].y) < 190 && q.k !== 'arka' || q.k === 'burun') { q.k = 'yukari'; q.x = M.cone.x; q.y = M.cone.y; q.t = 3; } else if (q.t > q.safe - 12) q.t = q.safe - 12; q.ex = U(520); q.ey = 230; if (q.left !== undefined && q.left <= 6) { word('SON ANDA!', M.se.x0 + M.se.dir * 185, 176, 36, '#7be495', 60); M.late = 1; if (M.c === 1) { count('sonan'); if (M.humans === 1) M.coins++; } } if (M.c === 1) count('kacir'); } miss(why);
 }
 const SAY = { kac: ['HOOOP!', 'OLMADI!', 'KAÇTI!', 'BİR DAHA!', 'ELİN BOŞ!', 'YAVAŞ!'], kisa: ['YETİŞMEDİ!'], corap: ['ÇORAP!'], ari: ['VIZZT!'], aci: ['YANDIM!'], kedi: ['PENÇE!'] };
 function miss(why) {
   const p = M.cu, s = M.se, c = M.cone, G = p.G || { fx: c.x }, hx = p.h[0].x, hy = p.h[0].y; M.ph = 'olay'; M.hearts = Math.max(0, Math.ceil(M.hearts - .001) - 1); if (G) G.kind = 3; ses('bos'); freeze(4); quake(6); const kk = why === 'kac' && M.trick ? M.trick.k0 : ''; if (kk === 'bos') p.empty = 52; if (why !== 'kedi') word(kk === 'bos' ? 'BOŞ KÜLAH!' : kk === 'burun' ? 'BURNUNA!' : pick(SAY[why]), (hx + W / 2) / 2, clamp(hy - 90, 130, 330), 44, '#ffd23e', 55);
   p.red = 1 - M.hearts / M.maxH; p.vsq += .16; p.kick(p.dir * 7, 0, .16 * p.dir); s.laugh = 52; ses('gul'); sparks(hx, hy, 9); let n = 54;
-  if (why === 'corap') { p.tint = 'yesil'; p.shake = 40; ses('koku'); puff(hx, hy, 8, 'rgba(150,200,60,.6)'); } if (why === 'ari') { p.lump = 1; p.star = 60; ses('ciglik'); p.hvy = -11; } if (why === 'aci') { n = 74; p.tint = 'r2'; p.hvy = -9; ses('ates'); M.fire = 46; } if (why === 'kac' && M.trick && M.trick.k !== 'burun' && Math.random() < .5) after(12, () => { if (M.ph === 'olay') { const h = p.head(); M.bonk = 14; ses('kafa'); p.vsq -= .26; p.star = 40; quake(5); word('TOK!', h.x - p.dir * 30, h.y - 110, 34, '#fff'); } });
-  if (M.hearts === 1) after(16, () => { steam(p); ses('of'); }); if (M.hearts <= 0) return after(why === 'aci' ? 48 : 30, () => win(1 - M.c, 'slap'));
+  if (why === 'corap') { p.tint = 'yesil'; p.shake = 40; ses('koku'); puff(hx, hy, 8, 'rgba(150,200,60,.6)'); } if (why === 'ari') { p.lump = 1; p.star = 60; ses('ciglik'); p.hvy = -11; } if (why === 'aci') { n = 74; p.tint = 'r2'; p.hvy = -9; ses('ates'); M.fire = 46; } if (why === 'kac' && M.trick && M.trick.k0 !== 'bos' && !M.late && Math.random() < .7) after(12, () => { if (M.ph === 'olay') { const h = p.head(); M.bonk = 14; ses('kafa'); p.vsq -= .26; p.star = 40; quake(5); word('TOK!', h.x - p.dir * 30, h.y - 110, 34, '#fff'); } });
+  M.late = 0; if (M.hearts === 1) after(16, () => { steam(p); ses('of'); }); if (M.hearts <= 0) return after(why === 'aci' ? 48 : 30, () => win(1 - M.c, 'slap'));
   after(n, () => { M.ph = 'oyna'; p.G = null; p.tint = ''; M.trick = null; M.seg = null; });
 }
 function steam(p) { for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const h = p.head(); FX.push({ k: 0, x: h.x + k * 74, y: h.y - 10, vx: k * rnd(2, 5), vy: rnd(-2, 0), g: -.03, s: rnd(8, 14), t: 0, m: rnd(18, 30), c: 'rgba(255,255,255,.75)' }); } p.hvy = -7; }
@@ -242,7 +243,7 @@ function win(team, how) {
     M.trick = null; c.k = 0; const [hx, hy] = s.spot(s.f.h[0], s.f.h[1]); M.flying = { x: c.x, y: c.y - 34, vx: (hx - c.x) / 66, vy: -14.5, a: 0, t: 0 }; M.flying.g = (2 * (hy - 20 - M.flying.y + 14.5 * 66)) / (66 * 66); ses('dus'); s.look = -.32 * s.dir; p.look = -.32 * p.dir; s.shake = 60; word('EYVAH!', W / 2, 190, 60, '#fff', 60); slow(16, .5); end = 170; s.lock = 1;
     after(66, () => { const h = s.spot(s.f.h[0], s.f.h[1]); M.flying = null; s.look = p.look = 0; s.hats = 1; s.mess.push({ x: s.f.h[0], y: s.f.h[1] + .06, s: 1, a: 0, t: 0 }); s.wide = 1; freeze(9); quake(20); ses('slap'); splash(h[0], h[1], 32); s.vsq -= .42; s.vy += 12; s.star = 90; word('ŞAP!', h[0], h[1] - 40, 74, '#fff', 60); point(team); p.laugh = 80; if (mine) count('sallat'); }); after(84, () => ses('gul'));
   } else if (how === 'kedi') { c.on = 'kedi'; M.trick = null; freeze(6); quake(10); ses('miyav'); ses('kap'); word('KEDİ KAPTI!', W / 2, 150, 54, '#ffb14a', 76); point(team); s.squash = .3; s.hvy = -12; s.hatv = -11; ses('ciglik'); p.laugh = 80; after(46, () => { s.squash = 0; tears(s); s.shake = 40; }); after(60, () => ses('gul')); }
-  if (M.over) { end += 70; after(end - 80, () => rain(M.men[1 - team])); M.men[team].laugh = 0; } after(end, next1);
+  if (M.over) { end += 70; after(end - 80, () => rain(M.men[1 - team])); after(end - 84, () => { const w = M.men[team]; w.laugh = 130; ses('gul'); ses('tezahurat', 1.2); word('AFİYET OLSUN!', W / 2, 190, 48, '#ffd23e', 110); }); } after(end, next1);
 }
 function next1() { if (!M.over) return newRound(); if (M.idle) return Def.idle(); Snd.hall(false); matchOver(M.sc, M.coins); }
 const tears = (p) => { for (let i = 0; i < 7; i++) after(i * 6 + 1, () => { for (const j of [0, 2]) { const [x, y] = p.spot(p.f.e[j], p.f.e[j + 1] + .05); FX.push({ k: 2, x, y, vx: (j ? 1 : -1) * rnd(2, 5), vy: rnd(-6, -3), g: .4, s: 10, t: 0, m: 40, c: '#8fdcff', a: 0, va: .1 }); } }); };
@@ -272,8 +273,8 @@ function step() {
     grabStep(); coneStep();
   }
   scene(); for (const p of M.men) p.step(); if (M.fire) { M.fire--; const [x, y] = M.cu.face('m'); for (let i = 0; i < 2 && FX.length < 150; i++) FX.push({ k: 3, x, y, vx: M.cu.dir * rnd(9, 17), vy: rnd(-2.5, 2.5), g: 0, s: rnd(18, 34), t: 0, m: rnd(16, 26) }); if (M.fire === 26) { M.se.tint = 'kara'; M.se.shake = 20; M.se.laugh = 0; } if (M.fire === 1) after(30, () => { if (M.se.tint === 'kara') M.se.tint = ''; }); }
-  for (const p of M.peek) { const up = M.duel || M.cat ? -70 : M.ph === 'son' ? 66 + Math.sin(M.t * .35 + p.ph) * 14 : 40 + Math.sin(Loop.tick * .05 + p.ph) * 7; p.v = (p.v + (up - p.y) * .12) * .72; p.y += p.v; }
-  if (M.flying) { const f = M.flying; f.vy += f.g; f.x += f.vx; f.y += f.vy; f.a += .09; } for (let i = M.drops.length; i--;) { const f = M.drops[i]; f.v += .6; f.y += f.v; const h = f.p.head(); if (f.y > h.y - 80) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.2, .8), y: rnd(.05, .5), s: .6, a: rnd(-1, 1), t: 0 }); f.p.wide = 1; f.p.vsq -= .2; ses('plop'); quake(8); bits(f.x, f.y, 10, [FLAV[f.k][2], '#fff'], 8, .3, 10, 40); } }
+  for (const p of M.peek) { const up = (M.duel && !M.over) || (M.cat && !M.over) ? -70 : M.ph === 'son' ? 66 + Math.sin(M.t * .35 + p.ph) * 14 : 40 + Math.sin(Loop.tick * .05 + p.ph) * 7; p.v = (p.v + (up - p.y) * .12) * .72; p.y += p.v; }
+  if (M.flying) { const f = M.flying; f.vy += f.g; f.x += f.vx; f.y += f.vy; f.a += .09; } for (let i = M.drops.length; i--;) { const f = M.drops[i]; f.v += .6; f.y += f.v; const h = f.p.head(); if (f.y > h.y - 80) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.2, .8), y: rnd(.05, .5), s: .62, a: rnd(-1, 1), t: 0, f: f.k }); f.p.wide = 1; f.p.vsq -= .2; ses('plop'); quake(8); bits(f.x, f.y, 10, [FLAV[f.k][2], '#fff'], 8, .3, 10, 40); } }
 }
 /* hands, leaning and little poses */
 function scene() {
@@ -291,7 +292,7 @@ function scene() {
       const dx = M.tip.x - sx, dy = M.tip.y - sy, D = hyp(dx, dy) || 1, g = clamp(D - L, 76 * z, 190 * mix(z, 1, .3)); nx = sx + dx / D * g; ny = sy + dy / D * g + 8; kn = 1; if (p.laugh) { fx = p.x + p.dir * 42; fy = p.y - 62 + Math.sin(Loop.tick * .62) * 12; } else if (M.trick && M.trick.k === 'bos') { fx = mix(far.x, M.trick.x - p.dir * 6, .5); fy = mix(far.y, M.trick.y + 30, .5); kf = 1; } else if (M.trick && M.trick.t > M.trick.safe) { fx = p.x + p.dir * 80; fy = p.y - 40; } else { fx = p.x + p.dir * (96 + Math.sin(t * 2.2) * 16) * z; fy = p.y - (96 + Math.cos(t * 2.2) * 20) * z; }
     } else if (p.laugh && !G && !p.fly) { nx = p.x + p.dir * 50; ny = p.y - 56 + Math.sin(Loop.tick * .62) * 12; }
     if (p.squash > .2 || (p.star && !cust)) { const h = p.head(); nx = p === M.se && !r.duel ? nx : h.x - 90; fx = h.x + p.dir * 92; fy = h.y - 20; } near.x += (nx - near.x) * kn; near.y += (ny - near.y) * kn; far.x += (fx - far.x) * kf; far.y += (fy - far.y) * kf;
-    if (r.mini && p === M.se) { p.ly = -76; p.lx = p.dir * (112 + Math.sin(M.t * .055 * (M.ph === 'oyna' ? 1 : 0)) * 74); if (M.ph === 'oyna') p.oy -= Math.abs(Math.sin(M.t * .3)) * 5; }
+    if (r.mini && p === M.se) { p.ly = -76; p.lx = p.dir * (150 + Math.sin(M.t * .055 * (M.ph === 'oyna' ? 1 : 0)) * 58); if (M.ph === 'oyna') p.oy -= Math.abs(Math.sin(M.t * .3)) * 5; }
   }
 }
 function aimAt(p, G) { const q = M.trick; if (G.fx !== undefined) return [G.fx, G.fy]; const [x, y] = coneAt(nearestCone()); if (q && q.t <= q.safe) { G.fx = q.x; G.fy = q.y; return [q.x, q.y]; } return [x, y]; }
@@ -310,14 +311,14 @@ robot = (team, was) => {
   if (!M || M.ph !== 'oyna') return 0; const L = M.idle ? .6 : Math.pow(M.level, .85), b = M.ai[team], h = { ...HAB, ...(M.habit || {}) }, p = M.men[team], c = M.cone; if (M.bots) { const v = M.bots(team, was, b); if (v !== undefined) return v; }
   if (M.rule.duel) { const D = M.duel; if (was) return 0; if (!D.item || p.lock) { b.it = null; return 0; } if (b.it !== D.item) { b.it = D.item; b.n = D.item === 'dondurma' ? mix(33, 15, L) + rnd(-3, 6) : Math.random() < mix(.3, .06, L) ? rnd(14, 30) : 999; } return --b.n <= 0 ? ((b.n = 999), 1) : 0; }
   if (team !== M.c) { // seller
-    const G = M.cu.G; if (was || M.trick) return 0; if (G && b.G !== G && G.t > 0) { b.G = G; b.wait = Math.random() < L * h.eye * .75; b.at = Math.max(4, (b.wait ? rnd(17, 20) : mix(26, 15.3, L) + rnd(-3.5, 5)) + h.late * (1 - L * .6)); b.done = 0; if (Math.random() < L * .02 + .06 + .5 * Math.pow(1 - L, 3)) b.done = 1; }
+    const G = M.cu.G; if (was || M.trick) return 0; if (G && b.G !== G && G.t > 0) { b.G = G; b.wait = Math.random() < L * h.eye * .75; b.at = Math.max(4, (b.wait ? rnd(17, 20) : mix(26, 15.3, L) + rnd(-3.5, 5)) + h.late * (1 - L * .6)); b.done = 0; if (Math.random() < L * .02 + .06 + .66 * Math.pow(1 - L, 3.4)) b.done = 1; }
     if (G && b.G === G && !b.done && G.t >= b.at) { b.done = 1; if (!(G.kind === 2 && b.wait)) return 1; } if (M.cat && M.cat.st === 2 && M.cat.vy < 0 && Math.abs(M.cat.x - c.x) < 90 && Math.random() < .04 + L * .16) return 1;
     return !G && Math.random() < mix(.011, .0016, L) * (.4 + h.panic * 1.6) ? 1 : 0;
   }
   if (b.hold > 0) { b.hold--; return 1; } if (was || p.G) return 0; if (M.rule.busy && M.rule.busy(M)) return 0; b.n = b.n === undefined ? rnd(30, 60) * h.wait : b.n - 1; const q = M.trick;
   if (q && b.q !== q) { b.q = q; b.go = Math.random() < mix(.2, .9, L) * h.open ? mix(29, q.safe, L) + mix(rnd(-20, 24), rnd(-5, 15), L) - grabTime() : 999; } if (q) { if (q.t >= b.go && b.go < 900) { b.go = 999; b.hold = 11; return 1; } return 0; }
   if (b.n > 0) return 0; const d = hyp(c.x - U(SHX), c.y - SHY), bad = (M.rule.touch && M.rule.touch(M)) || (M.rule.cones && nearestCone() !== 0) || (M.cat && M.cat.st > 0); if ((d > REACH * (M.rule.reach || 1) - 25 || bad) && Math.random() < .5 + L * .5) return 0;
-  const fake = Math.random() < h.fake * (M.loose > 1 ? 1.25 : 1) && (b.f = (b.f || 0) + 1) < 4; if (!fake) b.f = 0; b.hold = fake ? (rnd(2, 5) | 0) : 11; b.n = fake ? rnd(24, 44) : mix(rnd(60, 130), rnd(30, 74), L) * h.wait; return 1;
+  const fake = Math.random() < h.fake * (M.loose > 1 ? 1.25 : 1) && (b.f = (b.f || 0) + 1) < 4; if (!fake) b.f = 0; b.hold = fake ? (rnd(2, 5) | 0) : 11; b.n = fake ? rnd(24, 44) : mix(rnd(80, 170), rnd(30, 74), Math.sqrt(L)) * h.wait; return 1;
 };
 
 /* ---------- drawing ---------- */
@@ -336,7 +337,7 @@ function draw(c) {
   const D = M.duel, shaky = D && !D.item && M.ph === 'oyna' && D.wait - D.t < 16; if (r.mini) { u.body(c, 0); cartEnd(c, u); s.body(c, 1); } else for (const p of M.men) { p.body(c, p === s && !D); cartEnd(c, p); }
   for (const p of M.peek) if (p.y > -30) { const i = p.pic(), v = clamp(CART - 4 - (CART + 24 - p.y - i.h / 2), 0, i.h), n = Math.round(v * scale); if (n > 1) c.drawImage(i, 0, 0, i.width, n, Math.round((p.x - i.w / 2) * scale) / scale, Math.round((CART - 2) * scale - n) / scale, i.width / scale, n / scale); }
   if (D && D.item) { c.save(); c.beginPath(); c.rect(330, 0, 300, CART - 2); c.clip(); drawItem(c, D); c.restore(); } if (shaky) { const j = Math.sin(D.t * 1.7) * 4; c.drawImage(cartPic(), W / 2 - 250 + j, CART - 4 - Math.abs(j), 500, 134); }
-  if (M.cat) drawCat(c, M.cat); const ready = M.ph === 'oyna' && k.on === 'sopa' && !r.duel; if (ready && !inTrick()) { const [x, y] = coneAt(0), near = hyp(x - U(SHX), y - SHY) < REACH * (r.reach || 1); if (q) { c.strokeStyle = '#7be495'; c.lineWidth = 8; c.beginPath(); c.arc(x, y - 6, 74 + Math.sin(Loop.tick * .5) * 5, 0, TAU); c.stroke(); } else if (near && !M.hot) blit(c, glowPic(), x - 75, y - 90); }
+  if (M.cat) drawCat(c, M.cat); const ready = M.ph === 'oyna' && k.on === 'sopa' && !r.duel; if (ready && !inTrick()) { const [x, y] = coneAt(0), near = hyp(x - U(SHX), y - SHY) < REACH * (r.reach || 1); if (q && !(r.touch && r.touch(M))) { c.strokeStyle = '#7be495'; c.lineWidth = 8; c.beginPath(); c.arc(x, y - 6, 74 + Math.sin(Loop.tick * .5) * 5, 0, TAU); c.stroke(); } else if (near && !M.hot) blit(c, glowPic(), x - 75, y - 90); }
   if (k.trail.length > 3) { // one tapered white swoosh
     const t = k.trail, n = t.length, L = []; c.fillStyle = 'rgba(255,255,255,.38)'; c.beginPath(); for (let i = 0; i < n; i += 2) { const j = Math.min(i + 2, n - 2), q = Math.max(0, j - 2), dx = t[j] - t[q], dy = t[j + 1] - t[q + 1], d = hyp(dx, dy) || 1, w = 2 + i * 1.5; c.lineTo(t[i] - dy / d * w, t[i + 1] + dx / d * w); L.push(t[i] + dy / d * w, t[i + 1] - dx / d * w); } for (let i = L.length; i; i -= 2) c.lineTo(L[i - 2], L[i - 1]); c.fill(); }
   if (stickOn && !back) { drawStick(c, s.h[0], M.bonk ? { x: u.head().x + s.dir * -20, y: u.head().y - 90 } : M.tip, s.z); if (!M.bonk || k.on !== 'sopa') coneAll(c); else drawCone(c, k.x, k.y, k.a, k.sa, k.k * (r.big || 1), M.flav); } else if (!stickOn) coneAll(c);

@@ -4,7 +4,7 @@
 const RULES = [
   { id: 'normal', ad: 'Başla!', alt: '' },
   { id: 'bal', ad: 'Bal döküldü!', alt: 'Yapış yapış', stick: 1, tray: '#ffb21e' },
-  { id: 'devcuce', ad: 'Dev ve cüce!', alt: '', on(M) { M.big = pick([0, 1]); }, size: [1.24, .72] },
+  { id: 'devcuce', ad: 'Dev ve cüce!', alt: '', on(M) { M.big = pick([0, 1]); }, size: [1.22, .74] },
   { id: 'baklava', ad: 'Baklava yağdı!', alt: 'Ye, şişmanla', step(M) { if (M.t % 42 === 20 && !M.wait && M.items.length < 6) drop('baklava', PV.x + rnd(-.75, .75) * M.L); } },
   { id: 'yay', ad: 'Yaylı göbekler!', alt: 'İki kat sekersin', bounce: 1.55 },
   { id: 'ay', ad: 'Ay\'dayız!', alt: 'Yer çekimi az', g: .22 },
