@@ -1,104 +1,78 @@
-/* Stand-in pictures. A real picture with the same name in resim/ replaces each of them.
-   Everything here is painted once, never per frame. */
-const RESIM = ['a-cati', 'a-sehir', 'a-cati-ust', 'tup', 'kopuk', 'robot-supurge', 'vantilator', 'pervane', 'karpuz-dev', 'bomba', 'tavuk', 'kedi', 'araba', 'don', 'simit', 'su', 'kapak', 'marti',
-  'sandalye', 'sandalye-oyuncu', 'sandalye-market', 'sandalye-bebek', 'sandalye-kutu', 'sandalye-tuvalet', 'sandalye-taht'];
-const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+/* The pictures of this game: which file, how big, and the small pieces made out of them. Everything is painted once at screen size. */
+const RESIM = ['a-cati', 'a-cati-ust', 'tup', 'kopuk', 'robot-supurge-32', 'sandalye', 'sandalye-kirmizi', 'sandalye-siyah', 'sandalye-pembe', 'sandalye-tahta', 'sandalye-kral', 'koyun', 'ordek', 'penguen-sisman', 'hoparlor', 'osuruk-yastigi', 'kaz', 'inek-saskin', 'trambolin', 'peruk', 'simit', 'terlik', 'kulah', 'kedi', 'fes', 'yay'];
 const oval = (c, col, x, y, rx, ry = rx, a = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
-const grad = (c, y0, y1, ...s) => { const g = c.createLinearGradient(0, y0, 0, y1); s.forEach((q, i) => g.addColorStop(i / (s.length - 1), q)); return g; };
+const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+/* a finished picture, w units wide, in its own proportions. flip: mirrored. Riders are drawn up to BIG times their own size, so their parts are painted that big */
+const art = (name, w, flip, big = 1) => cache(() => { const i = IMG[name]; if (!has(name)) return stamp(2, 2, () => {}); const h = w * i.height / i.width, p = stamp(w * big, h * big, (c) => { if (flip) { c.translate(w * big, 0); c.scale(-1, 1); } c.drawImage(i, 0, 0, w * big, h * big); }); p.w = w; p.h = h; return p; });
+const BIG = 1.2;
 
-/* ---------- chairs: 92 x 100, wheels stand on the bottom edge, seat top at y 62 ---------- */
-const CW = 92, CH = 100, SEAT = 38;
-function wheels(c, col = '#c9ced6', dark = '#6c7480') {
-  for (const [x, y] of [[-34, 88], [-20, 95], [20, 95], [34, 88], [0, 97]]) { line(c, dark, 8, 46, 80, 46 + x * .9, y - 6); line(c, col, 4, 46, 78, 46 + x * .9, y - 8); oval(c, '#17110f', 46 + x, y - 1, 6.5, 6); oval(c, '#8b7a70', 46 + x - 1, y - 2.5, 2.4); }
-  gBox(c, 41, 60, 10, 24, 4, '#9aa2ad');
-}
-function seat(c, col, back, w = 62) { gBox(c, 46 - w / 2 + 5, 2, w - 10, 62, 17, back || col); gBall(c, 46, 65, w / 2 + 2, col, 12); }
+/* ---------- chairs. seat: how high the seat is over the ground (always near 62), dx: where the kid sits, sideways ---------- */
 const CHAIRS = {
-  ofis: { ad: 'Ofis', para: 0, pic: 'sandalye', paint(c) { wheels(c); seat(c, '#2f8fa6', '#37a3bb'); c.strokeStyle = 'rgba(0,30,40,.35)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(26, 22); c.lineTo(66, 22); c.moveTo(26, 38); c.lineTo(66, 38); c.stroke(); for (const s of [-1, 1]) { line(c, '#20262e', 7, 46 + s * 31, 64, 46 + s * 34, 46); line(c, '#3a434e', 9, 46 + s * 34, 45, 46 + s * 30, 45); } } },
-  oyuncu: { ad: 'Oyuncu', para: 40, pic: 'sandalye-oyuncu', paint(c) { wheels(c, '#ff5a4a', '#8d1d18'); gBox(c, 14, 14, 64, 34, 15, '#d92b2b'); gBox(c, 21, 1, 50, 64, 15, '#2a2c36'); c.fillStyle = '#e8372f'; c.beginPath(); c.moveTo(30, 6); c.lineTo(38, 6); c.lineTo(42, 60); c.lineTo(34, 60); c.moveTo(62, 6); c.lineTo(54, 6); c.lineTo(50, 60); c.lineTo(58, 60); c.fill(); gBox(c, 33, 5, 26, 12, 6, '#f04a40'); gBall(c, 46, 65, 33, '#2f313c', 12); line(c, '#e8372f', 4, 17, 66, 30, 73, 62, 73, 75, 66); } },
-  market: { ad: 'Market arabası', para: 60, pic: 'sandalye-market', paint(c) { wheels(c, '#e3e8ee', '#8d96a3'); c.fillStyle = 'rgba(210,222,235,.28)'; c.beginPath(); c.moveTo(8, 22); c.lineTo(84, 22); c.lineTo(74, 72); c.lineTo(18, 72); c.fill(); for (let i = 0; i < 9; i++) line(c, '#c3ccd8', 2.4, 10 + i * 9, 22, 20 + i * 6.5, 72); for (let i = 0; i < 5; i++) line(c, '#dfe6ee', 2.4, 9 + i * 2.2, 26 + i * 11, 83 - i * 2.2, 26 + i * 11); line(c, '#f2f6fa', 5, 7, 22, 85, 22, 75, 73, 17, 73, 7, 22); line(c, '#ff7a1a', 8, 12, 12, 80, 12); line(c, '#c9d1dc', 4, 12, 12, 8, 22); line(c, '#c9d1dc', 4, 80, 12, 84, 22); } },
-  bebek: { ad: 'Mama sandalyesi', para: 70, pic: 'sandalye-bebek', paint(c) { for (const s of [-1, 1]) { line(c, '#e08a2c', 8, 46 + s * 22, 62, 46 + s * 34, 92); line(c, '#ffc266', 4, 45 + s * 22, 62, 45 + s * 34, 90); oval(c, '#2b1a12', 46 + s * 35, 94, 6); } line(c, '#e08a2c', 6, 20, 80, 72, 80); seat(c, '#ff86ba', '#ffd24d', 60); for (const [x, y] of [[32, 18], [58, 16], [45, 32], [30, 44], [60, 43]]) oval(c, '#ff86ba', x, y, 5); } },
-  kutu: { ad: 'Karton kutu', para: 90, pic: 'sandalye-kutu', paint(c) { for (const x of [16, 38, 58, 78]) oval(c, '#1d1512', x, 93, 6); c.fillStyle = grad(c, 0, 40, '#8a5a30', '#6e4522'); c.fillRect(12, 30, 68, 30); c.fillStyle = '#c08a52'; c.beginPath(); c.moveTo(12, 30); c.lineTo(2, 12); c.lineTo(64, 8); c.lineTo(80, 30); c.fill(); gBox(c, 8, 50, 76, 40, 3, '#cf9a5f'); c.fillStyle = '#e8c79a'; c.fillRect(40, 50, 12, 40); line(c, '#7a4c22', 3, 18, 82, 18, 66, 14, 71, 18, 66, 22, 71); line(c, '#7a4c22', 3, 72, 82, 72, 66, 68, 71, 72, 66, 76, 71); } },
-  tuvalet: { ad: 'Tuvalet', para: 120, pic: 'sandalye-tuvalet', paint(c) { wheels(c); gBox(c, 16, 4, 60, 44, 9, '#eef3f7'); gBox(c, 12, 0, 68, 11, 5, '#ffffff'); gBall(c, 70, 20, 4, '#d8b04a'); gBox(c, 28, 60, 36, 26, 10, '#dfe7ee'); gBall(c, 46, 66, 35, '#f7fafc', 15); oval(c, '#93a7b8', 46, 63, 25, 9); gBox(c, 78, 34, 13, 16, 3, '#ffffff'); c.fillStyle = '#fff'; c.fillRect(80, 48, 9, 18); } },
-  taht: { ad: 'Taht', para: 200, pic: 'sandalye-taht', paint(c) { wheels(c, '#ffd75a', '#a8740c'); gBox(c, 14, 8, 64, 58, 12, '#f0b52a'); c.fillStyle = '#f7c945'; c.beginPath(); c.moveTo(12, 18); c.lineTo(16, -1); c.lineTo(31, 10); c.lineTo(46, -4); c.lineTo(61, 10); c.lineTo(76, -1); c.lineTo(80, 18); c.fill(); gBox(c, 22, 16, 48, 46, 9, '#b3202f'); for (const [x, y] of [[34, 28], [58, 28], [46, 40]]) oval(c, '#ffd75a', x, y, 2.6); gBall(c, 46, 65, 34, '#c42738', 12); gBall(c, 12, 50, 7, '#ffd75a'); gBall(c, 80, 50, 7, '#ffd75a'); oval(c, '#4fd3ff', 46, 4, 3.6); } }
+  ofis: { ad: 'Ofis', para: 0, pic: 'sandalye', w: 80 }, kirmizi: { ad: 'Yarışçı', para: 40, pic: 'sandalye-kirmizi', w: 80 }, pembe: { ad: 'Sakızlı', para: 50, pic: 'sandalye-pembe', w: 80 }, siyah: { ad: 'Müdür', para: 60, pic: 'sandalye-siyah', w: 80 },
+  tahta: { ad: 'Okul', para: 80, pic: 'sandalye-tahta', w: 98, dx: 6 }, ordek: { ad: 'Dev ördek', para: 100, pic: 'ordek', w: 122, dx: -14, flip: 1, low: 4 }, koyun: { ad: 'Koyun', para: 150, pic: 'koyun', w: 128, dx: -8 }, taht: { ad: 'Taht', para: 250, pic: 'sandalye-kral', w: 126, dx: 2 }
 };
-const chairPic = {}; for (const k in CHAIRS) chairPic[k] = pic(CHAIRS[k].pic, CW * 1.3, CH * 1.3, (c) => { c.scale(1.3, 1.3); CHAIRS[k].paint(c); }, 1);
+const chairPic = {}; for (const k in CHAIRS) chairPic[k] = art(CHAIRS[k].pic, CHAIRS[k].w, CHAIRS[k].flip, BIG);
 
-/* extinguisher lying on its side, nozzle to the right, handle up: 78 x 40 */
-const tupPic = pic('tup', 78 * 1.3, 40 * 1.3, (c) => { c.scale(1.3, 1.3);
-  line(c, '#1c1c22', 6, 56, 14, 66, 8, 73, 14, 72, 22); c.fillStyle = '#23242b'; c.beginPath(); c.moveTo(67, 15); c.lineTo(77, 12); c.lineTo(78, 30); c.lineTo(67, 26); c.fill();
-  gBox(c, 3, 12, 54, 25, 11, '#e3261f'); c.fillStyle = '#fff3e0'; c.fillRect(24, 13, 14, 23); c.fillStyle = '#e3261f'; c.beginPath(); c.moveTo(31, 17); c.quadraticCurveTo(38, 25, 31, 32); c.quadraticCurveTo(24, 25, 31, 17); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(9, 15, 42, 4.5, 2); c.fill(); gBox(c, 55, 16, 10, 16, 3, '#c9ced6'); line(c, '#b9bfc9', 5, 58, 15, 46, 5); line(c, '#e4e8ee', 4, 60, 12, 50, 1); });
-const foamPic = pic('kopuk', 60, 60, (c) => { for (const [x, y, r] of [[20, 34, 15], [38, 36, 16], [30, 21, 15], [43, 24, 11], [16, 23, 10]]) { const g = c.createRadialGradient(x - r * .3, y - r * .4, 1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#f2f8ff'); g.addColorStop(1, '#bcd2e8'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } });
-/* foam lying on the floor: flat and a little see-through */
-const poolPic = cache(() => stamp(86, 60, (c) => { c.globalAlpha = .7; c.fillStyle = '#a9c3dc'; for (const [x, y, r] of [[24, 34, 20], [46, 30, 24], [64, 36, 18]]) { c.beginPath(); c.ellipse(x, y + 3, r, r * .72, 0, 0, TAU); c.fill(); } c.globalAlpha = .9; c.fillStyle = '#f4f9ff'; for (const [x, y, r] of [[24, 32, 18], [46, 28, 22], [64, 34, 16], [36, 40, 12]]) { c.beginPath(); c.ellipse(x, y, r, r * .7, 0, 0, TAU); c.fill(); } }));
-const robotPic = pic('robot-supurge', 104, 74, (c) => { oval(c, '#15100e', 52, 46, 50, 26); gBall(c, 52, 40, 49, '#4b5563', 27); gBall(c, 52, 33, 42, '#7d8896', 20); oval(c, '#2a3038', 52, 30, 17, 8); oval(c, '#ff4a2b', 52, 29, 9, 4.5); for (const s of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(52 + s * 17, 50, 10, 8.5, 0, 0, TAU); c.fill(); oval(c, '#c1121f', 52 + s * 15, 51, 5); oval(c, '#140606', 52 + s * 15, 51, 2.3); line(c, '#1b1f26', 5, 52 + s * 29, 40, 52 + s * 8, 46); } line(c, '#1b1f26', 3.5, 42, 63, 47, 61, 52, 63, 57, 61, 62, 63); });
-const fanPic = pic('vantilator', 130, 150, (c) => { gBox(c, 56, 92, 18, 50, 5, '#8d96a3'); gBox(c, 26, 134, 78, 14, 7, '#5b6470'); oval(c, '#1d2229', 65, 62, 60); oval(c, '#39424d', 65, 62, 55); });
-const bladePic = pic('pervane', 104, 104, (c) => { for (let i = 0; i < 4; i++) { c.save(); c.translate(52, 52); c.rotate(i * PI / 2); const g = c.createLinearGradient(0, 0, 0, -50); g.addColorStop(0, '#c65a10'); g.addColorStop(1, '#ffb056'); c.fillStyle = g; c.beginPath(); c.moveTo(-5, -4); c.quadraticCurveTo(-26, -34, -8, -50); c.quadraticCurveTo(14, -48, 7, -4); c.fill(); c.restore(); } gBall(c, 52, 52, 11, '#e8ecf1'); });
-const cagePic = cache(() => stamp(130, 130, (c) => { c.strokeStyle = 'rgba(214,224,235,.8)'; c.lineWidth = 2.4; for (const r of [58, 42, 26]) { c.beginPath(); c.arc(65, 62, r, 0, TAU); c.stroke(); } c.beginPath(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.moveTo(65 + Math.cos(a) * 12, 62 + Math.sin(a) * 12); c.lineTo(65 + Math.cos(a) * 58, 62 + Math.sin(a) * 58); } c.stroke(); }));
-const melonPic = pic('karpuz-dev', 104, 104, (c) => { gBall(c, 52, 52, 51, '#46a63f'); c.save(); c.beginPath(); c.arc(52, 52, 51, 0, TAU); c.clip(); c.strokeStyle = 'rgba(16,70,24,.8)'; c.lineWidth = 9; for (const q of [-44, -22, 0, 22, 44]) { c.beginPath(); for (let i = 0; i <= 12; i++) { const t = i / 12, y = t * 104, x = 52 + q * Math.sin(t * PI) + (i % 2 ? 3.5 : -3.5); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.restore(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(34, 26, 15, 8, -.6, 0, TAU); c.fill(); });
-const bombPic = pic('bomba', 54, 62, (c) => { line(c, '#c9a26a', 5, 27, 14, 31, 5, 39, 6); gBox(c, 19, 10, 16, 10, 3, '#5b6470'); gBall(c, 27, 38, 23, '#33343f'); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(19, 28, 6, 4, -.7, 0, TAU); c.fill(); });
+/* the extinguisher: the nozzle points right from (0, 0), the red bottle hangs under it */
+const TUP = { w: 66, x: 20, y: 13 }, tupPic = art('tup', TUP.w, 0, BIG);
+/* foam puffs in fixed sizes, so that they are never scaled while playing */
+const PUFF = [16, 24, 32, 40, 48, 58], puffPic = PUFF.map((s) => cache(() => stamp(s, s, (c) => has('kopuk') && c.drawImage(IMG.kopuk, 0, 0, s, s))));
+const heap = (c, list) => { for (const [x, y, s] of list) c.drawImage(IMG.kopuk, x - s / 2, y - s / 2, s, s); };
+/* foam lying on the roof */
+const poolPic = [.8, 1, 1.25].map((k) => cache(() => stamp(84 * k, 44 * k, (c) => { c.scale(k, k); oval(c, 'rgba(30,20,16,.28)', 42, 27, 40, 15); heap(c, [[16, 24, 22], [68, 24, 22], [30, 18, 26], [52, 17, 27], [42, 27, 30], [26, 30, 20], [60, 30, 20]]); })));
+const beardPic = cache(() => stamp(84, 70, (c) => heap(c, [[18, 22, 34], [64, 22, 34], [28, 40, 38], [56, 40, 38], [42, 52, 34], [42, 26, 36]])));
+/* the robot: 32 directions, painted once at the size it is used in */
+const ROBO = 150, roboPic = cache(() => stamp(ROBO * 8, ROBO * 4, (c) => has('robot-supurge-32') && c.drawImage(IMG['robot-supurge-32'], 0, 0, ROBO * 8, ROBO * 4)));
+const pengPic = art('penguen-sisman', 132), boxPic = [1, .93].map((k) => art('hoparlor', 74 * k)), yastikPic = art('osuruk-yastigi', 84, 0, 1.5), kazPic = [0, 1].map((f) => art('kaz', 104, f));
 
-/* what comes up from below after a fall */
-const gagPics = {
-  tavuk: pic('tavuk', 96, 100, (c) => { for (const s of [-1, 1]) { c.fillStyle = '#f3e6d4'; c.beginPath(); c.ellipse(48 + s * 30, 54, 22, 11, s * -.7, 0, TAU); c.fill(); } gBall(c, 48, 60, 28, '#fff6ea', 32); gBall(c, 48, 28, 19, '#fffaf2'); for (const x of [40, 48, 56]) oval(c, '#e02a2a', x, 8, 6, 7); gEyes(c, 48, 25, 8, 9, 0); c.fillStyle = '#ffa21f'; c.beginPath(); c.moveTo(39, 33); c.lineTo(57, 33); c.lineTo(48, 47); c.fill(); oval(c, '#7c1c10', 48, 37, 5, 3); oval(c, '#e02a2a', 48, 49, 4, 6); line(c, '#ffa21f', 4, 40, 90, 38, 98); line(c, '#ffa21f', 4, 56, 90, 58, 98); }, 1),
-  kedi: pic('kedi', 100, 96, (c) => { c.strokeStyle = '#d87a22'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(80, 86); c.quadraticCurveTo(104, 60, 86, 36); c.stroke(); gBall(c, 50, 76, 27, '#f0953a', 25); c.fillStyle = '#e4832a'; c.beginPath(); c.moveTo(18, 36); c.lineTo(20, 3); c.lineTo(42, 18); c.moveTo(82, 36); c.lineTo(80, 3); c.lineTo(58, 18); c.fill(); gBall(c, 50, 38, 34, '#f7a34a', 28); for (const x of [40, 50, 60]) line(c, '#c4661a', 4, x, 11, 50 + (x - 50) * .7, 20); gEyes(c, 50, 36, 11, 15, 0); c.fillStyle = '#7a1420'; c.beginPath(); c.ellipse(50, 56, 9, 7, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(44, 51); c.lineTo(48, 51); c.lineTo(46, 57); c.moveTo(56, 51); c.lineTo(52, 51); c.lineTo(54, 57); c.fill(); for (const s of [-1, 1]) for (const y of [48, 54]) line(c, '#fff', 1.6, 50 + s * 18, y, 50 + s * 42, y - 4 + (y - 48)); }, 1),
-  araba: pic('araba', 170, 84, (c) => { gBox(c, 38, 4, 94, 46, 18, '#ffcf3a'); c.fillStyle = '#4a5f7a'; c.beginPath(); c.roundRect(47, 11, 36, 28, 8); c.roundRect(88, 11, 36, 28, 8); c.fill(); gBox(c, 6, 34, 158, 38, 15, '#ffc21f'); oval(c, '#fff7c9', 18, 50, 9, 8); oval(c, '#ff4a2b', 154, 50, 8, 8); for (const x of [44, 126]) { oval(c, '#17110f', x, 70, 14); oval(c, '#b9bfc9', x, 70, 6); } gBox(c, 66, -1, 38, 9, 4, '#2a2c36'); }, 1),
-  don: pic('don', 96, 74, (c) => { c.fillStyle = grad(c, 0, 74, '#ffffff', '#cfdcea'); c.beginPath(); c.moveTo(4, 6); c.lineTo(92, 6); c.lineTo(90, 34); c.quadraticCurveTo(64, 38, 58, 70); c.lineTo(38, 70); c.quadraticCurveTo(32, 38, 6, 34); c.fill(); c.fillStyle = '#ff6ba3'; c.fillRect(4, 4, 88, 9); for (const [x, y] of [[22, 26], [48, 30], [74, 25], [36, 44], [60, 45]]) { oval(c, '#ff4f7b', x - 3, y, 4); oval(c, '#ff4f7b', x + 3, y, 4); c.fillStyle = '#ff4f7b'; c.beginPath(); c.moveTo(x - 6.6, y + 1.5); c.lineTo(x + 6.6, y + 1.5); c.lineTo(x, y + 9); c.fill(); } }),
-  simit: pic('simit', 48, 48, (c) => { c.strokeStyle = '#8d4a12'; c.lineWidth = 15; c.beginPath(); c.arc(24, 24, 15, 0, TAU); c.stroke(); c.strokeStyle = '#d98a34'; c.lineWidth = 11; c.beginPath(); c.arc(23, 23, 15, 0, TAU); c.stroke(); c.fillStyle = '#fff0c8'; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 12 + (i % 4) * 2; c.fillRect(23 + Math.cos(a) * r, 23 + Math.sin(a) * r, 2.6, 1.8); } }),
-  su: pic('su', 170, 130, (c) => { c.fillStyle = grad(c, 0, 130, '#e8fbff', '#59c8ee', '#1f86c4'); c.beginPath(); c.moveTo(10, 130); c.quadraticCurveTo(20, 60, 4, 34); c.quadraticCurveTo(40, 58, 46, 84); c.quadraticCurveTo(52, 30, 40, 4); c.quadraticCurveTo(80, 40, 86, 70); c.quadraticCurveTo(96, 30, 128, 6); c.quadraticCurveTo(112, 50, 124, 84); c.quadraticCurveTo(136, 58, 168, 40); c.quadraticCurveTo(150, 70, 160, 130); c.fill(); for (const [x, y, r] of [[20, 14, 6], [70, 10, 7], [104, 14, 5], [150, 16, 7], [88, 34, 4]]) gBall(c, x, y, r, '#8fdcf5'); }, 1),
-  kapak: pic('kapak', 92, 54, (c) => { oval(c, '#3f4650', 46, 34, 44, 18); gBall(c, 46, 30, 44, '#a9b2be', 18); gBall(c, 46, 24, 28, '#c6ced8', 10); line(c, '#59626e', 6, 36, 16, 40, 7, 52, 7, 56, 16); })
-};
-const gullPic = pic('marti', 70, 46, (c) => { c.fillStyle = '#e9eef4'; c.beginPath(); c.moveTo(2, 8); c.quadraticCurveTo(24, 6, 35, 24); c.quadraticCurveTo(46, 6, 68, 8); c.quadraticCurveTo(50, 20, 40, 34); c.lineTo(30, 34); c.quadraticCurveTo(20, 20, 2, 8); c.fill(); gBall(c, 35, 32, 11, '#ffffff', 9); c.fillStyle = '#ffa21f'; c.beginPath(); c.moveTo(31, 33); c.lineTo(39, 33); c.lineTo(35, 43); c.fill(); oval(c, '#111', 31, 29, 1.8); oval(c, '#111', 39, 29, 1.8); });
+/* what comes up from below after a fall: file, width. Some of it stays on the head */
+const gagPics = { kedi: art('kedi', 150), ordek: art('ordek', 96, 1), inek: art('inek-saskin', 190), peruk: art('peruk', 120), fes: art('fes', 104), simit: art('simit', 58), kulah: art('kulah', 66), terlik: art('terlik', 92), trambolin: art('trambolin', 200) };
+const wearPics = { kedi: art('kedi', 96, 0, BIG), ordek: art('ordek', 56, 1, BIG), peruk: art('peruk', 92, 0, BIG), fes: art('fes', 50, 0, BIG), simit: art('simit', 40, 0, BIG), terlik: art('terlik', 62, 0, BIG), kulah: cache(() => { const i = IMG.kulah, w = 34, h = w * 380 / 198, p = stamp(w * BIG, h * BIG, (c) => { if (!has('kulah')) return; c.translate(w * BIG, h * BIG); c.rotate(PI); c.drawImage(i, 0, 0, w * BIG, h * BIG); }); p.w = w; p.h = h; return p; }) };
+/* springs: one under each chair, and long ones lying along the sides of the roof */
+const springPic = cache(() => stamp(38 * BIG, 118 * BIG, (c) => has('yay') && c.drawImage(IMG.yay, 0, 0, 38 * BIG, 118 * BIG)));
+const sidePic = [-1, 1].map((s) => cache(() => { const g = 1, x0 = sx(s * M.roof.A, -M.roof.B * .86), y0 = sy(-M.roof.B * .86), x1 = sx(s * M.roof.A, M.roof.B * .9), y1 = sy(M.roof.B * .9), L = hyp(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0) - PI / 2, w = Math.abs(x1 - x0) + 60, p = stamp(w, y1 - y0 + 40, (c) => { c.translate(w / 2, (y1 - y0) / 2 + 20); c.rotate(a); if (has('yay')) for (const k of [0, 1]) c.drawImage(IMG.yay, -19, -L / 2 + k * L / 2, 38, L / 2 + 4); }); p.x = (x0 + x1) / 2 - w / 2; p.y = y0 - 20; return p; }));
 
-/* ---------- small things worn on the face ---------- */
-const lumpPic = cache(() => stamp(26, 24, (c) => { gBall(c, 13, 13, 12, '#ef8a6c', 12); oval(c, 'rgba(214,52,44,.55)', 13, 8, 7, 5); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(9, 9, 3.6, 2.4, -.5, 0, TAU); c.fill(); }));
-const plasterPic = cache(() => stamp(30, 14, (c) => { c.save(); gBox(c, 1, 2, 28, 10, 5, '#f0c79a'); c.fillStyle = '#fdeedb'; c.fillRect(10, 3, 10, 8); c.restore(); }));
-const wrapPic = cache(() => stamp(74, 24, (c) => { c.fillStyle = grad(c, 0, 24, '#ffffff', '#ccd3dd'); c.beginPath(); c.moveTo(2, 10); c.quadraticCurveTo(37, -6, 72, 10); c.lineTo(71, 22); c.quadraticCurveTo(37, 8, 3, 22); c.fill(); line(c, '#aab4c2', 1.6, 6, 15, 30, 4); line(c, '#aab4c2', 1.6, 34, 13, 62, 6); oval(c, '#e02a2a', 54, 9, 5, 4); }));
-const beardPic = cache(() => stamp(76, 62, (c) => { c.drawImage(foamPic(), 0, 12, 42, 42); c.drawImage(foamPic(), 32, 10, 44, 44); c.drawImage(foamPic(), 16, 22, 42, 40); c.drawImage(foamPic(), 18, 0, 38, 38); }));
-const dropPic = (col, lite) => cache(() => stamp(12, 18, (c) => { c.fillStyle = col; c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(13, 10, 6, 17); c.quadraticCurveTo(-1, 10, 6, 0); c.fill(); oval(c, lite, 4.6, 11, 1.8, 2.6); })), tearPic = dropPic('#55c4f5', '#e8fbff');
-const starPic = cache(() => stamp(20, 20, (c) => star(c, 10, 10, 9)));
-const arrowPic = {}; for (const k in KITCOL) arrowPic[k] = cache(() => stamp(70, 46, (c) => { const p = () => { c.beginPath(); c.moveTo(4, 14); c.lineTo(36, 14); c.lineTo(36, 3); c.lineTo(66, 23); c.lineTo(36, 43); c.lineTo(36, 32); c.lineTo(4, 32); c.closePath(); }; p(); c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 6; c.stroke(); c.fillStyle = KITCOL[k]; c.fill(); }));
-const rockPic = cache(() => stamp(46, 40, (c) => { c.fillStyle = '#4a3326'; c.beginPath(); c.moveTo(3, 12); c.lineTo(22, 2); c.lineTo(43, 10); c.lineTo(40, 32); c.lineTo(20, 39); c.lineTo(5, 30); c.fill(); c.fillStyle = '#a47c5c'; c.beginPath(); c.moveTo(3, 12); c.lineTo(22, 2); c.lineTo(43, 10); c.lineTo(24, 19); c.fill(); c.fillStyle = '#6b4a36'; c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 19); c.lineTo(20, 39); c.lineTo(5, 30); c.fill(); }));
+/* ---------- small things on the face ---------- */
+const lumpPic = cache(() => stamp(30, 28, (c) => { c.scale(1.15, 1.15); gBall(c, 13, 13, 12, '#ef8a6c', 12); oval(c, 'rgba(214,52,44,.55)', 13, 8, 7, 5); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(9, 9, 3.6, 2.4, -.5, 0, TAU); c.fill(); }));
+const plasterPic = cache(() => stamp(34, 16, (c) => { c.scale(1.13, 1.13); gBox(c, 1, 2, 28, 10, 5, '#f0c79a'); c.fillStyle = '#fdeedb'; c.fillRect(10, 3, 10, 8); }));
+const tearPic = cache(() => stamp(14, 20, (c) => { c.scale(1.13, 1.13); c.fillStyle = '#55c4f5'; c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(13, 10, 6, 17); c.quadraticCurveTo(-1, 10, 6, 0); c.fill(); oval(c, '#e8fbff', 4.6, 11, 1.8, 2.6); }));
+const starPic = cache(() => stamp(22, 22, (c) => star(c, 11, 11, 10)));
+const arrowPic = {}; for (const k in KITCOL) arrowPic[k] = cache(() => stamp(76, 50, (c) => { c.scale(1.08, 1.08); c.beginPath(); c.moveTo(4, 14); c.lineTo(36, 14); c.lineTo(36, 3); c.lineTo(66, 23); c.lineTo(36, 43); c.lineTo(36, 32); c.lineTo(4, 32); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = '#2a120a'; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 4.5; c.stroke(); c.fillStyle = KITCOL[k]; c.fill(); }));
 
-/* ---------- city and roof ---------- */
-function paintCity(c) {
-  const i = IMG['a-sehir'], q = IMG['a-cati']; c.fillStyle = '#170b06'; c.fillRect(-20, -20, W + 40, H + 40);
-  if (has('a-sehir')) { const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); return; }
-  if (has('a-cati')) c.drawImage(q, 0, q.height * .12, q.width, q.height * .665, 0, 0, W, 330);
-  c.fillStyle = grad(c, 180, 420, 'rgba(23,11,6,0)', 'rgba(23,11,6,.55)', '#170b06'); c.fillRect(0, 180, W, H - 180);
-  // the streets far below: roofs and small lights
-  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let n = 0; n < 46; n++) { const y = 330 + r() * 210, x = r() * W, k = .5 + (y - 330) / 210, w = (40 + r() * 60) * k, h = (18 + r() * 26) * k; c.fillStyle = ['#2b170d', '#351d10', '#24120a'][n % 3]; c.fillRect(x, y, w, h); c.fillStyle = '#3f2415'; c.fillRect(x, y, w, 4 * k); for (let m = 0; m < 5; m++) if (r() > .45) { c.fillStyle = ['#ffb64a', '#ffd98a', '#ff8a2b'][m % 3]; c.globalAlpha = .75; c.fillRect(x + 5 + m * w * .18, y + h * .45, 4 * k, 5 * k); c.globalAlpha = 1; } }
-  for (let n = 0; n < 26; n++) { const x = r() * W, y = 350 + r() * 190, g = c.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,190,90,.6)'); g.addColorStop(1, 'rgba(255,150,40,0)'); c.fillStyle = g; c.fillRect(x - 16, y - 16, 32, 32); }
-}
-/* outline of the roof on the screen, dy moves it down. The broken edge is rough */
-function roofPath(c, F, dy = 0, grow = 0) {
-  c.beginPath(); const n = 84; let s = 11; for (let i = 0; i < n; i++) { const a = i * TAU / n, [x, y] = rim(F, a, grow); s = (s * 16807) % 2147483647; const k = F.n ? 1 - (s / 2147483647) * .05 : 1; c.lineTo(sx(x * k), sy(y * k) + dy); } c.closePath();
-}
-function paintRoof(c, F, night) {
-  const wall = 210; c.save();
-  roofPath(c, F, 0); const ys = sy(F.B); c.save(); c.beginPath(); c.rect(-20, CY, W + 40, H); c.clip();
-  for (let d = wall; d >= 0; d -= 6) { roofPath(c, F, d); c.fillStyle = night ? '#0b0605' : d > 150 ? '#1c0e08' : d > 100 ? '#26130b' : d > 50 ? '#33190e' : '#3f2012'; c.fill(); }
-  if (!night) { roofPath(c, F, 12); c.lineTo(sx(0), H); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let row = 0; row < 3; row++) for (let i = -9; i <= 9; i++) { const x = i * 42, y = F.round ? F.B * Math.sqrt(Math.max(0, 1 - (x / F.A) ** 2)) : F.B - Math.max(0, Math.abs(x) - F.A + 44) * .5; if (Math.abs(x) > F.A - 26) continue; const lit = r() > .52; c.fillStyle = lit ? ['#ffbe5c', '#ff9d3c', '#ffd98a'][(i + 9) % 3] : '#1a0c07'; c.globalAlpha = lit ? .9 - row * .15 : 1; c.beginPath(); c.roundRect(sx(x) - 11, sy(y) + 24 + row * 42, 22, 26, 3); c.fill(); c.globalAlpha = 1; } }
-  c.restore();
-  // top
-  roofPath(c, F, 5); c.fillStyle = night ? '#060303' : '#241108'; c.fill(); roofPath(c, F, 0); c.save(); c.clip();
-  if (night) { c.fillStyle = '#0b0708'; c.fillRect(0, 0, W, H); }
-  else if (has('a-cati-ust')) c.drawImage(IMG['a-cati-ust'], sx(-FULL.A), sy(-FULL.B), FULL.A * 2, FULL.B * 2 * K);
+/* ---------- the roof picture on the screen ----------
+   The game counts in flat roof units: the outside edge of the stone rim is x = -388 to 388 and y = -200 (far) to 200 (near).
+   sx and sy turn that into the slanted roof of the picture: far things are smaller and closer together. */
+const FULL = { A: 388, B: 200 }, PX = .585, RIM = { x: 721, y0: 8, y1: 455, far: 517.5, near: 712 }, CX = 480, MIDY = 284, K = .7;
+const GEO = { g: 1, top: 0, k: 1 }, FAR = RIM.far / RIM.near, FA = 1 / FAR;
+/* how wide the roof is at depth y, 1 at the near edge */
+const wide = (y) => 1 / (FA - (FA - 1) * clamp((y / (FULL.B * GEO.g) + 1) / 2, -.5, 1.5));
+const sx = (x, y) => CX + x * PX * RIM.near / FULL.A * wide(y);
+const sy = (y) => GEO.top + (wide(y) - FAR) / (1 - FAR) * (RIM.y1 - RIM.y0) * PX * GEO.g;
+/* size of people and things at depth y */
+const near = (y) => wide(y) * 1.12;
+function setRoof(g) { GEO.g = g; GEO.top = 0; GEO.top = MIDY - sy(0) - (1 - g) * 6; }
+/* the edge of what is left of the roof. A whole roof has sharp corners like the picture, a broken one is round and rough */
+function rim(F, a, grow = 0) { const u = Math.cos(a), v = Math.sin(a), p = F.n ? 4 : 14, r = 1 / Math.pow(Math.abs(u) ** p + Math.abs(v) ** p, 1 / p); return [u * r * (F.A + grow), v * r * (F.B + grow)]; }
+function roofPath(c, F, dy = 0, rough = 1, n = 64) { c.beginPath(); let s = 11; for (let i = 0; i < n; i++) { const [x, y] = rim(F, i * TAU / n); s = (s * 16807) % 2147483647; const k = rough ? 1 - (s / 2147483647) * .055 : 1; c.lineTo(sx(x * k, y * k), sy(y * k) + dy); } c.closePath(); }
+
+const cityPic = cache(() => stamp(W, H, (c) => { c.fillStyle = '#170b06'; c.fillRect(0, 0, W, H); const q = IMG['a-cati']; if (has('a-cati')) { const k = 540 / 632; c.drawImage(q, (W - q.width * k) / 2, 0, q.width * k, q.height * k); } const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,8,12,.35)'); g.addColorStop(.5, 'rgba(20,8,8,.4)'); g.addColorStop(1, 'rgba(18,7,5,.72)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }));
+const roofAt = (c, dy = 0) => { const s = PX * GEO.g, i = IMG['a-cati-ust']; if (has('a-cati-ust')) c.drawImage(i, CX - RIM.x * s, GEO.top - RIM.y0 * s + dy, i.width * s, i.height * s); };
+/* brick wall cut out of the same picture, from height y down to the bottom of the screen */
+function wallAt(c, y, x0, x1) { const s = PX * GEO.g, i = IMG['a-cati-ust'], y0 = 516, h = 168, x = CX - RIM.x * s; c.save(); c.beginPath(); c.rect(x0, y - 2, x1 - x0, H); c.clip(); for (let n = 0; y + n * h * s < H; n++) c.drawImage(i, 60, y0, 1320, h, x + 60 * s, y + n * h * s, 1320 * s, h * s + 1); const g = c.createLinearGradient(0, y, 0, y + 260); g.addColorStop(0, 'rgba(20,8,5,.1)'); g.addColorStop(1, 'rgba(20,8,5,.8)'); c.fillStyle = g; c.fillRect(x0, y - 2, x1 - x0, H); c.restore(); }
+function paintRoof(c, F) {
+  if (!has('a-cati-ust')) return; c.save(); c.imageSmoothingQuality = 'high'; const s = PX * GEO.g;
+  if (!F.n) { const b = GEO.top + (684 - RIM.y0) * s; if (b < H) wallAt(c, b - 2, CX - (RIM.x - 75) * s, CX + (1362 - RIM.x) * s); roofAt(c); }
   else {
-    const g = c.createRadialGradient(CX, CY - 30, 40, CX, CY, 430); g.addColorStop(0, '#b98663'); g.addColorStop(.55, '#94654a'); g.addColorStop(1, '#6b4531'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,180,.07)' : 'rgba(40,18,8,.09)'; c.beginPath(); c.ellipse(sx(rr(r, 400)), sy(rr(r, 220)), 3 + r() * 14, 2 + r() * 6, 0, 0, TAU); c.fill(); }
-    c.strokeStyle = 'rgba(60,28,14,.35)'; c.lineWidth = 2.5; c.beginPath(); for (let x = -330; x <= 330; x += 110) { c.moveTo(sx(x), 0); c.lineTo(sx(x), H); } for (let y = -165; y <= 165; y += 110) { c.moveTo(0, sy(y)); c.lineTo(W, sy(y)); } c.stroke();
-    // chalk: hopscotch, a smiling face and stars
-    c.save(); c.translate(sx(-262), sy(6)); c.scale(1, K); c.rotate(-.12); c.strokeStyle = 'rgba(255,246,228,.5)'; c.lineWidth = 3.4; [[0, 0, 1], [38, 0, 2], [76, -19, 3], [76, 19, 4], [114, 0, 5]].forEach(([x, y, n]) => { c.strokeRect(x - 57, y - 19, 38, 38); text(c, n, x - 38, y + 1, 20, 'rgba(255,246,228,.5)', 'center', null); }); c.restore();
-    c.save(); c.translate(sx(246), sy(52)); c.scale(1, K); c.rotate(.2); c.strokeStyle = 'rgba(255,246,228,.5)'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 44, 0, TAU); c.moveTo(24, 10); c.arc(0, 8, 24, .1, PI - .1); c.moveTo(-14, -20); c.lineTo(-14, -8); c.moveTo(14, -20); c.lineTo(14, -8); c.stroke(); c.restore();
-    c.strokeStyle = 'rgba(60,28,14,.5)'; c.lineWidth = 2.6; for (const [x, y, d] of [[-120, -120, 1], [150, -90, -1], [40, 140, 1], [-330, 120, -1]]) { c.beginPath(); c.moveTo(sx(x), sy(y)); c.lineTo(sx(x + 18 * d), sy(y + 14)); c.lineTo(sx(x + 30 * d), sy(y + 8)); c.lineTo(sx(x + 52 * d), sy(y + 26)); c.moveTo(sx(x + 30 * d), sy(y + 8)); c.lineTo(sx(x + 38 * d), sy(y - 8)); c.stroke(); }
-    c.strokeStyle = 'rgba(255,214,150,.55)'; c.lineWidth = 7; c.beginPath(); c.ellipse(CX, CY, 88, 88 * K, 0, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,214,150,.3)'; c.lineWidth = 4; c.beginPath(); c.ellipse(CX, CY, 72, 72 * K, 0, 0, TAU); c.stroke();
+    // what is left after pieces broke away: the same picture with a rough edge, its thickness, and the wall under it
+    const q = F.A * .8, y1 = sy(F.B * .97), x0 = sx(-q, F.B), x1 = sx(q, F.B); wallAt(c, y1, x0, x1);
+    c.save(); roofPath(c, F, 17); c.clip(); roofAt(c, 17); c.fillStyle = 'rgba(38,18,10,.62)'; c.fillRect(0, 0, W, H); c.restore(); c.save(); roofPath(c, F); c.clip(); roofAt(c); c.restore(); roofPath(c, F); c.strokeStyle = 'rgba(255,236,204,.75)'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
   }
-  // warning stripes along the edge, so that everybody sees where the roof ends
-  if (!night) { c.lineJoin = 'round'; roofPath(c, F, 0); c.strokeStyle = F.n ? '#5a3825' : '#ffc53a'; c.lineWidth = 26; c.stroke(); if (!F.n) { c.setLineDash([18, 18]); c.lineCap = 'butt'; c.strokeStyle = '#2a1710'; c.stroke(); c.setLineDash([]); } roofPath(c, F, 0); c.strokeStyle = '#fff0d0'; c.lineWidth = 5; c.stroke(); }
-  c.restore();
-  if (F.hole) { const R = F.hole; c.save(); c.beginPath(); c.ellipse(CX, CY, R, R * K, 0, 0, TAU); c.fillStyle = '#0c0504'; c.fill(); c.clip(); c.fillStyle = grad(c, CY - R * K, CY + 10, '#5a3220', '#2a140b', '#0c0504'); c.beginPath(); c.rect(CX - R, CY - R, R * 2, R * 2); c.ellipse(CX, CY + 34, R, R * K, 0, 0, TAU, true); c.fill('evenodd'); c.restore(); c.strokeStyle = '#ffc53a'; c.lineWidth = 9; c.beginPath(); c.ellipse(CX, CY, R + 5, (R + 5) * K, 0, 0, TAU); c.stroke(); c.setLineDash([14, 14]); c.strokeStyle = '#2a1710'; c.stroke(); c.setLineDash([]); }
+  if (F.hole) {
+    const ringAt = (R, k, dy = 0) => { c.beginPath(); let s = 5; for (let i = 0; i < 40; i++) { const a = i * TAU / 40; s = (s * 16807) % 2147483647; const r = R * (1 + (s / 2147483647) * k); c.lineTo(sx(Math.cos(a) * r, Math.sin(a) * r), sy(Math.sin(a) * r) + dy); } c.closePath(); };
+    c.save(); ringAt(F.hole, .1); c.fillStyle = '#0d0504'; c.fill(); c.clip(); const y = sy(-F.hole); wallAt(c, y + 12, CX - 150, CX + 150); const g = c.createLinearGradient(0, y, 0, y + 110); g.addColorStop(0, 'rgba(10,4,3,.15)'); g.addColorStop(.75, 'rgba(10,4,3,.96)'); c.fillStyle = g; c.fillRect(CX - 160, y, 320, 200); c.beginPath(); c.rect(0, 0, W, H); c.restore(); c.save(); ringAt(F.hole, .1); c.strokeStyle = 'rgba(48,26,16,.9)'; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#ffe6bd'; c.lineWidth = 3; c.stroke(); c.restore();
+  }
   c.restore();
 }
-const rr = (r, k) => (r() * 2 - 1) * k;
+const wholeRoof = cache(() => stamp(W, H, (c) => paintRoof(c, { A: FULL.A, B: FULL.B, n: 0 })));
+/* pieces of the roof that fly off: cut out of the picture too */
+const chunk = [[250, 70], [820, 140], [560, 260], [980, 440], [420, 450]].map(([x, y]) => cache(() => stamp(64, 58, (c) => { if (!has('a-cati-ust')) return; const p = (dy) => { c.beginPath(); for (const [a, b] of [[4, 14], [22, 3], [44, 5], [60, 18], [54, 36], [34, 44], [12, 38]]) c.lineTo(a, b + dy); c.closePath(); }; c.fillStyle = '#3a2419'; p(11); c.fill(); c.fillStyle = '#57382a'; p(6); c.fill(); p(0); c.save(); c.clip(); c.drawImage(IMG['a-cati-ust'], x, y, 128, 96, 0, 0, 64, 48); c.restore(); })));

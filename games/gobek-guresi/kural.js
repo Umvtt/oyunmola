@@ -8,7 +8,7 @@ const RULES = [
   { id: 'baklava', ad: 'Baklava yağdı!', alt: 'Ye, şişmanla', step(M) { if (M.t % 42 === 20 && !M.wait && M.items.length < 6) drop('baklava', PV.x + rnd(-.75, .75) * M.L); } },
   { id: 'yay', ad: 'Yaylı göbekler!', alt: 'İki kat sekersin', bounce: 1.55 },
   { id: 'ay', ad: 'Ay\'dayız!', alt: 'Yer çekimi az', g: .22 },
-  { id: 'amca', ad: 'Pala Amca geldi!', alt: 'Herkesi iter', on(M) { M.men.push(new Pehlivan({ team: 2, kim: 'koca', kit: 'siyah', s: 1.12, x: PV.x, y: -330, dir: pick([-1, 1]), biyik: 1, kemer: 'altin' })); } },
+  { id: 'amca', ad: 'Dondurmacı geldi!', alt: 'Herkesi iter', on(M) { M.men.push(new Pehlivan({ team: 2, kim: 'koca', kit: 'siyah', s: 1.12, x: PV.x, y: -330, dir: pick([-1, 1]), fes: 1, kemer: 'altin' })); } },
   { id: 'roket', ad: 'Roket göbek!', alt: 'Bırakma, patlat', fuse: [44, 52], homing: 1 },
   { id: 'yag', ad: 'Yağlı tepsi!', alt: 'Kaymamaya bak', slip: 2.4, tray: '#fff2a8' },
   { id: 'donen', ad: 'Tepsi dönüyor!', alt: 'Kenara savurur', out: .00105 },
@@ -31,12 +31,12 @@ function items() {
     else { f.vy += .3; f.x += f.vx; f.y += f.vy; f.a += f.va; const u = (f.x - PV.x) * cs + (f.y - PV.y) * sn, h = (f.x - PV.x) * sn - (f.y - PV.y) * cs; if (!f.off && Math.abs(u) < M.L && h < f.r && f.vy > 0) { f.on = 1; f.u = u; f.vu = 0; M.w += f.vy * u / M.L * .00035; Snd.land(.7); if (f.k === 'karpuz') quake(3); } if (f.y > SY) { splash(f.x, .4); gone = true; } }
     for (const p of M.men) if (!gone && (p.mode === 'yer' || p.mode === 'hava')) {
       const h = p.headAt(), body = hyp(p.x - f.x, p.y - f.y) < p.r + f.r * .8, head = hyp(h.x - f.x, h.y - f.y) < h.r + f.r;
-      if (f.k === 'baklava' && (body || head)) { gone = true; p.fat = Math.min(1.5, p.fat + .13); p.bump(.12); Ses.yut(); word(pick(['NAM!', 'HAM!', 'OH OH!']), h.x, h.y - 60, 26, '#ffd23e'); bits(f.x, f.y, 9, ['#d98a2b', '#8fbf4a', '#ffe1a0'], 5, .25, 6, 30); if (p.team === 0) count('baklava'); }
-      else if (f.k === 'karpuz' && head && !f.on && f.vy > 2) { gone = true; smash(f); squashed(p, 42); word('TOK!', h.x, h.y - 50, 32, '#ff6b5e'); Ses.tok(); }
+      if (f.k === 'baklava' && (body || head)) { gone = true; p.fat = Math.min(1.5, p.fat + .13); p.bump(.12); Efe.yut(); word(pick(['NAM!', 'HAM!', 'OH OH!']), h.x, h.y - 60, 26, '#ffd23e'); bits(f.x, f.y, 9, ['#d98a2b', '#8fbf4a', '#ffe1a0'], 5, .25, 6, 30); if (p.team === 0) count('baklava'); }
+      else if (f.k === 'karpuz' && head && !f.on && f.vy > 2) { gone = true; smash(f); squashed(p, 42); word('TOK!', h.x, h.y - 50, 32, '#ff6b5e'); Efe.tok(); }
       else if (f.k === 'karpuz' && body && f.on && Math.abs(f.vu) > 1.6) { gone = true; smash(f); p.fly(sgn(f.vu) * 5, -4, 30); }
     }
     if (gone || f.y > H + 60) M.items.splice(i, 1);
   }
 }
-function smash(f) { Ses.splat(); quake(7); ring(f.x, f.y, 80, '#ff5a5a'); bits(f.x, f.y, 24, ['#ff4242', '#ff6b5e', '#2f8f3a', '#1b1310'], 9, .28, 10, 50); }
-function hiccup(p) { p.hik = rnd(70, 150); if (p.mode !== 'yer' || p.ko || p.rise) return; const h = p.headAt(); word('HIK!', h.x, h.y - 60, 30, '#8fe3ff'); Ses.hik(); p.pop = 14; p.vhy = -7; if (p.ch > 12) launch(p); else { p.ch = 0; hop(p, .8); } }
+function smash(f) { Efe.splat(); quake(7); ring(f.x, f.y, 80, '#ff5a5a'); bits(f.x, f.y, 24, ['#ff4242', '#ff6b5e', '#2f8f3a', '#1b1310'], 9, .28, 10, 50); }
+function hiccup(p) { p.hik = rnd(70, 150); if (p.mode !== 'yer' || p.ko || p.rise) return; const h = p.headAt(); word('HIK!', h.x, h.y - 60, 30, '#8fe3ff'); Efe.hik(); p.pop = 14; p.vhy = -7; if (p.ch > 12) launch(p); else { p.ch = 0; hop(p, .8); } }
