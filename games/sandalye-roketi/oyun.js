@@ -38,15 +38,19 @@ const WALL = { nx: 0, ny: 0, d: 0 };
 function overWall(x, y) { const g = GEO.g, a = Math.abs(x) - 334 * g, b = y > 0 ? y - 168 * g : -y - 142 * g; WALL.d = Math.max(a, b); if (WALL.d <= 0) return 0; if (a > b) { WALL.nx = sgn(x); WALL.ny = 0; } else { WALL.nx = 0; WALL.ny = sgn(y); } return 1; }
 
 /* ---------- one kid on a chair. (x, y) is the spot on the roof, z the height, a where the nozzle points ---------- */
+/* somebody who does nothing for four seconds gets no help and a rival that takes aim */
+const asleep = () => !!(M.men && M.men[0] && M.men[0].quiet > 240);
+/* the first rivals are light and weak, and the stones hold a beginner back better: 1 for the very first rival, 0 from the eighth on */
+const easy = () => (M && !M.idle && M.humans === 1 && !asleep() ? clamp((.66 - M.level) / .6, 0, 1) : 0);
 class Rider {
   constructor(o) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, sd: 1, tank: 1, on: 0, pump: 0, stun: 0, sw: 0, hurt: 0, tee: 0, tees: 0, fall: 0, gs: 1, rot: 0, tilt: 0, vt: 0, ha: 0, vha: 0, sq: 0, vsq: 0, kx: 1, foam: 0, foamN: 0, joy: 0, s: 1, soot: 0, dmg: 0, lock: 0, rimOn: 0, hopT: 0, chair: 'ofis', headS: 1, X: 0, Y: 0, S: 1 }, o); this.st = KISI[this.kim]; this.feet = [0, 1].map(() => ({ x: 0, y: -20, vx: 0, vy: 0 })); this.pic = parts(this.kim, this.kit); this.size(1); this.spot(); }
-  size(k) { this.k = k; this.s = k * BASE; this.r = 42 * k * (M && M.rule.head ? 1.2 : 1); this.m = (.86 + this.st.guc * .05) * Math.pow(k, 1.5) * (this.wc ? 1.12 : 1); }
+  size(k) { this.k = k; this.s = k * BASE; this.r = 42 * k * (M && M.rule.head ? 1.2 : 1); this.m = (.95 + this.st.guc * .02) * Math.pow(k, 1.5) * (this.wc ? 1.12 : 1) * (this.team ? 1 - .3 * easy() : 1); }
   /* where that is on the screen */
   spot() { this.X = sx(this.x, this.y); this.Y = sy(this.y); this.S = this.s * near(this.y); }
   get f() { return this.a + PI; }
   step(b) {
     const r = M.rule, px = this.vx, py = this.vy; this.hurt = Math.max(0, Math.floor(this.hurt) - 1); this.stun = Math.max(0, Math.floor(this.stun)); if (this.foam) this.foam--; if (this.lock) this.lock--; if (this.hopT) this.hopT--;
-    if (this.fall) return this.falling();
+    if (this.fall) return this.falling(); this.quiet = b.d ? 0 : (this.quiet || 0) + 1;
     if (this.z > 0 || this.vz > 0) { this.vz -= this.lock ? .75 : .46; this.z += this.vz; if (this.z <= 0) { this.z = 0; this.land(); } }
     const spin = (.047 + this.st.zip * .0022) * (r.spin || 1) * (this.tee ? 1.35 : 1) * (this.k > 1.1 ? .85 : this.k < .9 ? 1.15 : 1);
     if (this.stun > 0) { this.stun--; this.a += this.sw * this.sd; this.sw *= .985; this.on = 0; }
@@ -65,7 +69,7 @@ class Rider {
     if (k < .12) { SES.bitti(); return; } const J = KICK * (.15 + .85 * k) * k ** .35 * this.pow * (r.kick || 1) / this.m; this.vx = this.vx * .72 - c * J; this.vy = this.vy * .72 - n * J; if (!r.endless) this.tank = Math.max(0, this.tank - .3); this.vsq += .09 * k; this.vha += c * .12 * k; SES.fis(.4 + .6 * k); if (k > .8) quake(3); for (let i = 0; i < 4 * k; i++) this.spray(1.5);
     if (this.wc) SES.mee(); if (r.hop && k > .45 && this.z <= 0) { this.vz = 7.2; this.z = 1; SES.zip(); }
   }
-  get pow() { return (.93 + this.st.hiz * .023) * (this.wc ? 1.08 : 1); }
+  get pow() { return (.93 + this.st.hiz * .023) * (this.wc ? 1.08 : 1) * (this.team ? 1 - .28 * easy() : 1); }
   spray(k = 1) { if (JET.length > 30) JET.shift(); const a = this.a + rnd(-.2, .2), v = rnd(6, 10.5) * k ** .4, c = Math.cos(this.a), n = Math.sin(this.a); JET.push({ x: this.x + c * 62 * this.s, y: this.y + n * 56 * this.s, z: 82 * this.s + this.z, vx: Math.cos(a) * v + this.vx * .5, vy: Math.sin(a) * v + this.vy * .5, t: 0, m: rnd(11, 17), s: rnd(.75, 1.15) * this.s }); }
   /* foam pushes the rival back and sticks to the face */
   jet() {
@@ -81,7 +85,7 @@ class Rider {
     if (this.z > 3) return;
     if (!F.n) {
       if (!overWall(this.x, this.y)) this.rimOn = 0;
-      else if (!this.rimOn) { const { nx, ny, d } = WALL, o = this.vx * nx + this.vy * ny; if (o < 2.6 && d < 40) { if (o > 0) { this.vx -= o * 1.5 * nx; this.vy -= o * 1.5 * ny; } this.x -= nx * d; this.y -= ny * d; if (o > .8) { SES.tak(); this.vsq -= .05; this.vt += nx * o * .03; puff(this.X + nx * 40, this.Y - 6, 2, 'rgba(220,200,175,.6)', 1); } } else { this.rimOn = 1; this.hopT = 12; this.vx *= .94; this.vy *= .94; this.vsq -= .07; SES.tak(); SES.kay(); quake(3); puff(this.X + nx * 30, this.Y, 3, 'rgba(220,200,175,.6)', 2); } }
+      else if (!this.rimOn) { const { nx, ny, d } = WALL, o = this.vx * nx + this.vy * ny; /* your own ride only goes over the stones when it is really fast, a push goes over easily */ if (o < (this.hurt ? 2.6 : 6) + (this.team ? 0 : 3 * easy()) && d < 40) { if (o > 0) { this.vx -= o * 1.5 * nx; this.vy -= o * 1.5 * ny; } this.x -= nx * d; this.y -= ny * d; if (o > .8) { SES.tak(); this.vsq -= .05; this.vt += nx * o * .03; puff(this.X + nx * 40, this.Y - 6, 2, 'rgba(220,200,175,.6)', 1); } } else { this.rimOn = 1; this.hopT = 12; this.vx *= .94; this.vy *= .94; this.vsq -= .07; SES.tak(); SES.kay(); quake(3); puff(this.X + nx * 30, this.Y, 3, 'rgba(220,200,175,.6)', 2); } }
       else if (v < 1.1 && ED.d < -4) { this.vx -= WALL.nx * .1; this.vy -= WALL.ny * .1; }
     }
     if (ED.d <= 0) return;
@@ -92,7 +96,7 @@ class Rider {
   }
   teeter() {
     const k = 1 - this.tee / this.tee0; this.tee--; this.tilt = (Math.abs(this.nx) > .4 ? sgn(this.nx) : .4) * (.1 + k * .3 + Math.sin(Loop.tick * .35) * .1); this.vt = 0; if (this.tee % 26 === 0) SES.sendele(); if (Loop.tick % 8 === 0) sweat(this);
-    if (edge(this.x, this.y) > 14 || this.tee <= 0) this.drop(0);
+    /* the first wobble of a round that is your own fault ends well by itself */ if (this.tee <= 0 && (this.tees === 1 || (!this.team && easy() > .4)) && !this.hurt && !this.luck) { this.luck = this.team || !easy() ? 1 : 0; return this.rescue(this.nx, this.ny); } if (edge(this.x, this.y) > 14 || this.tee <= 0) this.drop(0);
   }
   rescue(c, n) {
     const inw = c * this.nx + n * this.ny; SES.fis(1); for (let i = 0; i < 6; i++) this.spray(1.4);
@@ -205,10 +209,10 @@ function crumble() {
 /* ---------- computer player ---------- */
 const AI = [{}, {}];
 robot = (team, was) => {
-  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : .03 + .97 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
+  if (!M || !M.men[team]) return 0; const p = M.men[team], q = M.men[1 - team], s = AI[team], L = M.idle ? .75 : team && M.humans === 1 && asleep() ? Math.max(.7, M.level) : .03 + .97 * (M.lv ? M.lv[team] : M.level), r = M.rule; if (p.fall || p.stun || p.lock) { s.hold = 0; return 0; } if (s.r !== M.round) { s.r = M.round; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.see = 0; s.hold = 0; s.pause = rnd(0, 12) + (1 - L) * rnd(10, 80); }
   if (s.pause > 0 && !p.tee) { s.pause--; return 0; } const f = p.f, c = Math.cos(f), n = Math.sin(f);
-  if (p.tee) { const inw = -(c * p.nx + n * p.ny); if (was) return 1; s.see++; return s.see > 6 + (1 - L) * 26 && inw > (L > .5 ? .62 : .45) && Math.random() < .03 + L * .6 ? 1 : 0; }
-  const v = hyp(p.vx, p.vy), hz = r.fr ? 42 : 27, wind = (M.wind || 0) * 14 + (M.tl || 0) * 22, ex = p.x + p.vx * hz + wind, ey = p.y + p.vy * hz; edge(ex, ey); const risk = ED.d > -18 - L * 14, nx = ED.nx, ny = ED.ny; edge(p.x, p.y); const near = ED.d; s.see = risk ? s.see + 1 : 0; const danger = s.see > (1 - L) * 30;
+  if (p.tee) { const inw = -(c * p.nx + n * p.ny); if (was) return 1; s.see++; return s.see > 6 + (1 - L) * 16 && inw > (L > .5 ? .62 : .45) && Math.random() < .03 + L * .6 ? 1 : 0; }
+  const v = hyp(p.vx, p.vy), hz = r.fr ? 42 : 27, wind = (M.wind || 0) * 14 + (M.tl || 0) * 22, ex = p.x + p.vx * hz + wind, ey = p.y + p.vy * hz; edge(ex, ey); const risk = ED.d > -18 - L * 14, nx = ED.nx, ny = ED.ny; edge(p.x, p.y); const near = ED.d; s.see = risk ? s.see + 1 : 0; const danger = s.see > (1 - L) * 12;
   if (was) { s.hold++; const out = c * nx + n * ny, dx = q.x - p.x, dy = q.y - p.y; if (danger && out > .15) { s.fix = 1; return 0; } if (!r.endless && p.tank < .03) return 0; if (s.mode === 'kac') return s.hold < s.max ? 1 : 0; if ((c * dx + n * dy) < 0) return 0; return s.hold < s.max ? 1 : 0; }
   if (s.hold) { s.hold = 0; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.pause = (1 - L) ** 1.6 * rnd(10, 120); }
   if (danger && (v > 1 || near > -30)) { const vx = v > .5 ? p.vx / v : 0, vy = v > .5 ? p.vy / v : 0, wx = -nx - vx, wy = -ny - vy, w = hyp(wx, wy) || 1; if ((c * wx + n * wy) / w > .72 - near * 0 && p.tank > .15) { s.mode = 'kac'; s.max = clamp(v * 2.6, 5, 24); return 1; } if (near > -90) return 0; }
@@ -218,8 +222,8 @@ robot = (team, was) => {
   if (M.bomb && M.bomb.own !== team && L > .4 && D < 230) { if (off > 2 && p.tank > .5 && near < -110) { s.mode = 'kac'; s.max = 14; return 1; } }
   // somebody comes flying: slip out of the way
   const close = D < 230 ? ((p.x - q.x) * q.vx + (p.y - q.y) * q.vy) / D : 0; if (L > .45 && close > 4.2 && Math.abs(Math.sin(diff(f, Math.atan2(q.vy, q.vx)))) > .8 && p.tank > .35 && Math.random() < L * .22) { edge(p.x + c * 130, p.y + n * 130); if (ED.d < -10) { s.mode = 'kac'; s.max = 10; return 1; } }
-  if (off > 1) s.skip = Math.random() < (1 - L) * .45 ? 1 : 0; if (L < .3 && p.tank > .5 && Math.random() < (.3 - L) * .075) { s.mode = 'kac'; s.max = rnd(16, 46); return 1; } if (s.skip) return 0;
-  if (q.fall && near < -60) return 0; if (off < wide && p.tank > (D < 170 ? .4 : .62)) { s.mode = 'vur'; if (round) { s.max = 5; return 1; } edge(q.x, q.y); const roomy = ED.d < -120 ? 1 : .7; s.max = L < .3 ? rnd(8, 60) : (12 + D * .085) * roomy * rnd(.85, 1.15); return 1; }
+  if (off > 1) s.skip = Math.random() < (1 - L) * .45 ? 1 : 0; if (L < .3 && p.tank > .5 && Math.random() < (.3 - L) * .075) { s.mode = 'kac'; s.max = rnd(10, 26); return 1; } if (s.skip) return 0;
+  if (q.fall && near < -60) return 0; if (off < wide && p.tank > (D < 170 ? .4 : .62)) { s.mode = 'vur'; if (round) { s.max = 5; return 1; } edge(q.x, q.y); const roomy = ED.d < -120 ? 1 : .7; s.max = L < .3 ? rnd(6, 30) : (12 + D * .085) * roomy * rnd(.85, 1.15); return 1; }
   return 0;
 };
 

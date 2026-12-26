@@ -1,0 +1,21 @@
+/* What makes each round different. Fields change the world, on() runs at the start, step() every tick while playing,
+   under() draws on the ice below the penguins, over() above everything. Places on the ice are measured from its middle. */
+const RULES = [
+  { id: 'normal', ad: 'Başla!', alt: 'Balığın üstünde çok olan kazanır' },
+  { id: 'sisman', ad: 'Şişkolar!', alt: 'Ağır ağır gelirler', make(p) { p.r0 = 30; p.fat = .5; } },
+  { id: 'minik', ad: 'Üçü bir arada!', alt: 'Minik penguenler', shots: 3, spread: .15, make(p) { p.r0 = 14; } },
+  { id: 'catlak', ad: 'Buz kırılıyor!', alt: 'Kenarlardan uzak dur', on(M) { M.crack = 0; }, step(M) { if (M.t % 210 === 150 && M.crack < 3) { M.shiver = 40; Snd.noise(.5, .25, 2600, 500, 'bandpass', 2); } if (M.shiver && !--M.shiver) { M.crack++; floe(M.A - 38, M.B - 22); Snd.boom(); quake(12); for (let i = 0; i < 14; i++) { const a = rnd(0, TAU); puff(480 + Math.cos(a) * (M.A + 20), CY + Math.sin(a) * (M.B + 12) * K, 2, 'rgba(230,245,255,.8)', 3); } } } },
+  { id: 'bomba', ad: 'Bozuk balık!', alt: 'Tabakta patlayacak', step(M) { if (M.t === 260 || M.t === 640) { M.obj.push({ k: 'bomb', x: rnd(-30, 30), y: rnd(-24, 24), z: 260, fuse: 170, r: 0 }); Snd.tone(900, 200, .7, 'sine', .1); } for (const o of M.obj) if (o.k === 'bomb') { if (o.z > 0) { o.z -= 9; if (o.z <= 0) { o.z = 0; Snd.land(); } } if (--o.fuse % (o.fuse < 60 ? 8 : 24) === 0) Snd.tick(); if (o.fuse % 3 === 0) flame(480 + o.x + 6, CY + o.y * K - o.z - 34, 6); if (o.fuse <= 0) { o.gone = 1; blast(M, o.x, o.y, 190, 11); } } } },
+  { id: 'ruzgar', ad: 'Fırtına!', alt: 'Rüzgâr sürükler', on(M) { M.wind = pick([-1, 1]) * .05; }, step(M) { if (M.t % 330 === 0) { M.wind *= -1; word('RÜZGÂR DÖNDÜ!', W / 2, 190, 24, '#dff3ff'); Snd.noise(.8, .2, 500, 1500, 'bandpass', 1); } if (Loop.tick % 3 === 0 && FX.length < 110) FX.push({ k: 1, x: rnd(130, 830), y: M.wind > 0 ? 120 : 500, vx: rnd(-.5, .5), vy: sgn(M.wind) * rnd(11, 17), g: 0, s: 2.4, t: 0, m: 26, c: '#fff' }); } },
+  { id: 'gezen', ad: 'Tabak kaçıyor!', alt: 'Üstündekileri de götürür', step(M) { const p = M.plates[0], y = Math.sin(M.t * .017) * 88, x = Math.sin(M.t * .009) * 60; p.vx = x - p.x; p.vy = y - p.y; p.x = x; p.y = y; } },
+  { id: 'donen', ad: 'Dönen tabak!', alt: 'Baş döndürür', on(M) { M.plates[0].spin = .02; }, step(M) { const p = M.plates[0]; if (M.t % 300 === 0) { p.spin = -p.spin * 1.25; Snd.boing(); } } },
+  { id: 'fok', ad: 'Fok geçidi!', alt: 'Yoldan çekil', step(M) { if (M.t % 330 === 110) { const s = pick([-1, 1]), x = rnd(-90, 90); M.obj.push({ k: 'seal', x, y: s * 330, a: -s * PI / 2, vy: -s * 3.1, r: 38, m: 9000 }); Snd.tone(210, 330, .22, 'sawtooth', .1); Snd.tone(300, 180, .3, 'sawtooth', .1, .25); } for (const o of M.obj) if (o.k === 'seal') { o.y += o.vy; o.hop = Math.abs(Math.sin(M.t * .16)) * 12; if (Math.abs(Math.abs(o.y) - M.B - 10) < 3.2) splash(480 + o.x, CY + o.y * K, 1.6); if (Math.abs(o.y) > 345) o.gone = 1; } } },
+  { id: 'kardan', ad: 'Kardan adamlar!', alt: 'Çarpan zıplar', on(M) { for (const [x, y] of [[-190, -78], [190, 78], [-190, 78], [190, -78], [0, -132], [0, 132]]) M.obj.push({ k: 'snow', x, y, r: 24, hit: 0 }); } },
+  { id: 'delik', ad: 'Balıkçı delikleri!', alt: 'İçine düşme', on(M) { M.holes = [[-150, -52], [150, 52], [150, -52], [-150, 52]].map(([x, y]) => ({ x, y, r: 30 })); repaint(); } },
+  { id: 'cift', ad: 'Çift tabak!', alt: 'İkisi de sayılır', on(M) { M.plates = [{ x: 0, y: -96, a: 0, r: 64 }, { x: 0, y: 96, a: 0, r: 64 }]; } },
+  { id: 'dev', ad: 'Dev penguen!', alt: 'Üçüncü penguen 3 sayılır', make(p, L) { if (L.n % 3 === 2) { p.r0 = 42; p.val = 3; p.big = 1; } } },
+  { id: 'altin', ad: 'Altın penguen!', alt: 'Tek atış, 3 sayılır', make(p, L) { if (L.n === 2) { p.gold = 1; p.val = 3; } } },
+  { id: 'lastik', ad: 'Lastik kenar!', alt: 'Kimse düşmez', rubber: 1, slip: .55 },
+  { id: 'takas', ad: 'Takas!', alt: 'Bitmeden herkes renk değiştirir', step(M) { if (M.left === 300) { word('TAKASA 3 SANİYE!', W / 2, 200, 30, '#ffd23e', 80); Snd.tick(); } if (M.left === 120) { for (const p of M.pen) if (p.st !== 'sink') { p.t = 1 - p.t; ring(480 + p.x, CY + p.y * K - 14, 40, TEAM[p.t]); p.hop = 9; } word('TAKAS!', W / 2, 200, 56, '#ffd23e', 60); Snd.boing(); Snd.coin(); freeze(5); quake(8); } } },
+  { id: 'hizli', ad: 'Turbo!', alt: 'Bekleme yok', cool: 12, on(M) { M.left = 720; } }
+];

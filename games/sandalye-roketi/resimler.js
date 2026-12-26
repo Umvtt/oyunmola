@@ -47,7 +47,7 @@ const arrowPic = {}; for (const k in KITCOL) arrowPic[k] = cache(() => stamp(76,
 /* ---------- the roof picture on the screen ----------
    The game counts in flat roof units: the outside edge of the stone rim is x = -388 to 388 and y = -200 (far) to 200 (near).
    sx and sy turn that into the slanted roof of the picture: far things are smaller and closer together. */
-const FULL = { A: 388, B: 200 }, PX = .585, RIM = { x: 721, y0: 8, y1: 455, far: 517.5, near: 712 }, CX = 480, MIDY = 284, K = .7;
+const FULL = { A: 388, B: 200 }, PX = .585, RIM = { x: 721, y0: 8, y1: 455, far: 517.5, near: 712 }, CX = 480, MIDY = 308, K = .7;
 const GEO = { g: 1, top: 0, k: 1 }, FAR = RIM.far / RIM.near, FA = 1 / FAR;
 /* how wide the roof is at depth y, 1 at the near edge */
 const wide = (y) => 1 / (FA - (FA - 1) * clamp((y / (FULL.B * GEO.g) + 1) / 2, -.5, 1.5));
