@@ -183,14 +183,14 @@ function drawPen(c, p, x, y, wob = 0) {
   // close to its own size it is copied as it is, on whole screen dots: quicker, and the squash is too small to see
   if (Math.abs(u - 1) < .05 && Math.abs(v - 1) < .05) { const q = 1 / scale; c.drawImage(s, Math.round((X + bx - PG[0]) * scale) * q, Math.round((Y + by - PG[1]) * scale) * q, s.width * q, s.height * q); } else c.drawImage(s, X + (bx - PG[0]) * u, Y + (by - PG[1]) * v, bw * u, bh * v);
 }
-/* on a slow PC a kid that just stands there is painted every second frame and copied in between */
+/* on a slow PC a kid that just stands there is painted only now and then and copied in between */
 const still2 = [0, 1].map(() => cache(() => stamp(150, 260, () => {})));
 function kidDraw(c, k, i) {
   k.shadow(c, FLOOR); if (cap > .75 || k.ko || k.rise || k.joy || !k.ground || Math.abs(k.x - KX[i]) > 12) { k.back(c); k.front(c); return; }
-  const s = still2[i](), x = KX[i] - 75, y = FLOOR - 252; if (s.kid !== k || (Loop.tick >> 1) % 2 === i) { const b = s.getContext('2d'); s.kid = k; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, s.width, s.height); b.setTransform(scale, 0, 0, scale, -x * scale, -y * scale); k.back(b); k.front(b); } c.drawImage(s, x, y, s.w, s.h);
+  const s = still2[i](), x = KX[i] - 75, y = FLOOR - 252; if (s.kid !== k || (Loop.tick >> 1) % 4 === i * 2) { const b = s.getContext('2d'); s.kid = k; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, s.width, s.height); b.setTransform(scale, 0, 0, scale, -x * scale, -y * scale); k.back(b); k.front(b); } c.drawImage(s, x, y, s.w, s.h);
 }
 function draw(c) {
-  if (!M) return; const r = M.rule;
+  if (!M) return; const r = M.rule; if (M.round === 1 && M.t < 70) { const t = M.t & 1; PENG[t]((M.t >> 1) / FRAMES * TAU, M.hat[t]); } // all the turned penguins are painted before the first shot
   for (const q of M.plates) {
     const x = 480 + q.x, y = CY + q.y * K, k = q.r / PLATE; if (M.lead >= 0) { const g = leadRing[M.lead](), z = k * (1 + Math.sin(Loop.tick * .2) * .02); c.drawImage(g, x - g.w * z / 2, y - g.h * z / 2, g.w * z, g.h * z); }
     if (!q.spin) { const f = flatPlate(); c.drawImage(f, x - f.w * k / 2, y - PLATE * K * k, f.w * k, f.h * k); } else { c.save(); c.translate(x, y); c.scale(k, K * k); c.rotate(q.a); c.drawImage(platePic(), -PLATE, -PLATE, PLATE * 2, PLATE * 2); c.restore(); }
