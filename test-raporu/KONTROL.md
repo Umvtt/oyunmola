@@ -16,6 +16,28 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 3. Sound pack, sesler/: PASS (26 Dec)
+Branch claude/ses-paketi, b76bb8f.
+
+| Rule | Result |
+|---|---|
+| Only a new folder, no other site, no keys | Pass |
+| All 21 sounds asked for, 4 music loops | Pass, all there |
+| Pack under 600 KB, each effect under 15 KB | Pass: 404 KB, biggest clip 13.2 KB. Three effects have 2 or 3 versions that add up to more (fall 21 KB, crowd cheer 20 KB, explosion 15.2 KB), each clip is under the limit |
+| Made with code | Pass: building it again from uret/ gives exactly the same file. No recordings |
+| Music off by default, mute | Pass: silent until turned on, the mute button silences the engine's sounds, the effects and the music |
+| Light on a weak PC | Pass: never more than 14 at once, the same sound isn't doubled, a call costs next to nothing at 6x slower. Music is mixed once, outside the game's own work |
+| Clipping | Pass: a built-in ceiling keeps the total under the maximum |
+| Clicks, silence, late starts | Pass: every effect ends at zero, none is silent, all start within 20 ms |
+| Loop joins | Pass: no jump and no hole in the 4 tunes (26 to 34 s), the engine or the skid |
+| Versions of one sound differ | Pass. Closest pair: hit 2 and 3, still clearly different |
+| Rising combo | Pass, climbs on every step up to 16 |
+| Copy command | Pass on a copy of Çılgın Basket: 151 KB for the sounds it uses, all modes still play to the end |
+
+Listen for these, a measurement can't settle them: click, jump and coin are far quieter than slam and goal (12 to 20 dB), so with music on they may get lost.
+Not tested: real speakers, a real browser. Nobody has heard the sounds, so whether they are funny is for Umut.
+No fixes needed.
+
 ## 2. Logo and icons, marka/: PASS (26 Dec)
 Branch claude/pc-testi-ve-logo, f17de4f. Only the new folder, header logo 9.4 KB (limit 10), tab icons from 16 px up, no other site named.
 
