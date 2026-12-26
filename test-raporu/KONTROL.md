@@ -18,6 +18,17 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 13 and 15 again. Dondurma Şakası 9/10 and Martı Baskını 9/10: PASS, commit 508aa13 (26 Dec)
+| Point | Dondurma Şakası | Martı Baskını |
+|---|---|---|
+| Start at 6x (Çılgın Basket 18 the same minute) | Low sharpness, 15 ms, slowest 5% 22 (was 47 and 67) | Low sharpness, 16 ms, slowest 5% 25 (was 45 and 59) |
+| Menü and coins | Pass | Pass |
+| Good timing against hammering, 2 Kişi | 122 to 0 | 47 to 0 |
+| Sides, good players, both checks together | 212 to 241 | 86 to 93 |
+| Match length | 42 to 95 s | 81 to 92 s |
+
+Still open in Dondurma, no fail: someone who does nothing beats rival 1 in 7 of 37 and rival 6 in 10 of 37.
+
 ## 12 to 15. Sandalye Roketi, Dondurma Şakası, Göbek Güreşi, Martı Baskını: first check, not passed yet (26 Dec)
 Branch claude/yeni-10-oyun, 376f303.
 
