@@ -10,7 +10,13 @@ const missing = sprites.filter((s) => !existsSync(`${shared}resim/${s.id}.webp`)
 
 for (const id of readdirSync(games)) {
   const dir = `${games}${id}/`;
-  if (id === "_ortak" || !existsSync(dir + "motor.js")) continue;
+  if (id === "_ortak") continue;
+  // rebuilt games use the files in v2
+  if (existsSync(dir + "cekirdek.js")) {
+    for (const file of ["cekirdek.js", "kukla.js", "menu.js", "stil.css"]) if (existsSync(dir + file)) copyFileSync(`${shared}v2/${file}`, dir + file);
+    continue;
+  }
+  if (!existsSync(dir + "motor.js")) continue;
   for (const file of ["motor.js", "adam.js", "stil.css"]) if (existsSync(dir + file)) copyFileSync(shared + file, dir + file);
 
   if (!sprites.some((s) => s.games.includes(id))) continue;
