@@ -42,7 +42,7 @@ V.dolap = () => {
   return `<div class="kutu"><h2>Dolap ${coinTag(Common.coin)}</h2>${Def.noKits ? '' : `<h3>Formalar</h3><div class="esya">${row(KITS, Common.kits, Common.kit, 'kit', (k) => `<i class="forma"><img src="resim/f-${k}.webp" alt=""></i>`)}</div>`}${Def.balls ? `<h3>${Def.ballsName || 'Toplar'}</h3><div class="esya">${row(Def.balls, Mine.balls, Mine.ball, 'top', Def.icon || ((k) => `<i class="top" style="background-position:${-Def.ballX(k) / 2}px 0"></i>`))}</div>` : ''}${(Def.extra || []).map((x, i) => `<h3>${x.name}</h3><div class="esya">${row(x.list, extraBox(i).have, extraBox(i).now, 'ekstra:' + i, x.icon)}</div>`).join('')}<h3>Rekorlar</h3><div class="rekor">${Def.solo ? '' : `<span>Galibiyet<b>${Mine.wins}</b></span><span>En iyi seri<b>${Mine.best}</b></span>`}${Def.stats.map(([k, n]) => `<span>${n}<b>${s[k] || 0}</b></span>`).join('')}</div><div class="alt"><button data-a="ana" class="sade">Geri</button></div></div>`;
 };
 const extraBox = (i) => (Mine['x' + i] ||= { have: [Object.keys(Def.extra[i].list)[0]], now: Object.keys(Def.extra[i].list)[0] });
-Act.ekstra = (i, k) => buy('have', 'now', k, Def.extra[+i].list[k][1], Object.assign(Object.create({ write() { Mine.write(); } }), { get have() { return extraBox(+i).have; }, get now() { return extraBox(+i).now; }, set now(v) { extraBox(+i).now = v; } }));
+Act.ekstra = (i, k) => { const b = extraBox(+i), price = Def.extra[+i].list[k][1]; if (!b.have.includes(k)) { if (Common.coin < price) return Snd.sad(); Common.coin -= price; b.have.push(k); Snd.coin(); } b.now = k; Common.write(); Mine.write(); show('dolap'); };
 
 /* ---------- menu for one-player games ----------
    Solo({ id, title, logo, keys, daily, stats, unit: 'm', small: () => text under the play button, balls..., idle(), start(match) })
@@ -63,3 +63,20 @@ try { const v = JSON.parse(localStorage.getItem('om2-hiz')); if (v && v[1] === t
 
 /* ---------- games counted in points (for example 340 - 280): pays, stars and shows the real points. st = 1 to 3 stars for a win ---------- */
 function pointsOver(points, coins, st = 1) { const won = points[0] > points[1], gap = won ? [0, 1, 2, 4][st] : 1; matchOver(won ? [gap, 0] : [0, gap], coins); UI.innerHTML = UI.innerHTML.replace(/(<p class="skor">)[^<]*/, `$1${points[0]} - ${points[1]}`); const b = UI.querySelector('.git'); if (b) b.focus({ preventScroll: true }); }
+
+
+/* ---------- fixes for the shared menu ---------- */
+{ const { rakip, seri, basla } = Act, over = matchOver, showOld = show, LOCK = { to: 0, max: 0 };
+  // a mode always opens with the first player of the team picked
+  Act.rakip = (i) => { Act.slot = 0; rakip(i); }; Act.seri = () => { Act.slot = 0; seri(); };
+  // the score of the day between two friends stays when they visit the menu
+  Act.iki = () => { Act.slot = 0; next = { mode: 'iki' }; if (Mine.gun && Mine.gun[0] === today()) series = Mine.gun.slice(1); show('kadro'); };
+  // starting again in the middle of a streak match counts as a loss
+  Act.basla = () => { if (screenNow === 'dur' && next.mode === 'seri') next.n = 0; basla(); };
+  // two friends earn coins too
+  matchOver = (sc, coins) => { over(sc, coins); if (next.mode !== 'iki') return; Mine.gun = [today(), ...series]; Mine.write(); Common.coin += 15; Common.write(); const t = UI.querySelector('.alt'); if (t && t.insertAdjacentHTML) t.insertAdjacentHTML('beforebegin', `<p>${coinTag('+15')}</p>`); };
+  // somebody still hammering a key must not skip the result: buttons sleep for 0.7 seconds, and as long as the hammering goes on
+  show = (name, arg) => { showOld(name, arg); if (name === 'sonuc' || name === 'solo') { LOCK.to = performance.now() + 700; LOCK.max = LOCK.to + 2500; } };
+  addEventListener('keydown', () => { const t = performance.now(); if (t < LOCK.to) LOCK.to = Math.min(LOCK.max, Math.max(LOCK.to, t + 400)); }, true);
+  addEventListener('click', (e) => { if (performance.now() < LOCK.to && e.target.closest && e.target.closest('#ui')) { e.stopPropagation(); e.preventDefault(); } }, true);
+}

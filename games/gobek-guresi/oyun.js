@@ -14,7 +14,7 @@ let M = null;
 const Ses = {
   zipla() { Snd.jump(); }, in(v) { Snd.land(Math.min(1, v)); }, firla(q) { Snd.throw(); Snd.tone(150 + q * 120, 60, .22, 'triangle', .16); },
   boing(v = 1) { v = Math.min(1.2, v); Snd.tone(190 - v * 60, 90, .1, 'sine', .4 * v); Snd.tone(110, 420, .12, 'sine', .3 * v, .05); Snd.tone(420, 150, .2, 'sine', .22 * v, .17); Snd.tone(260, 130, .2, 'sine', .12 * v, .36); },
-  gum() { Snd.slamLow ? Snd.slamLow() : (Snd.punch(1), Snd.tone(95, 28, .55, 'sine', .7), Snd.noise(.2, .4, 1500, 160)); },
+  gum() { Snd.punch(1); Snd.tone(95, 28, .55, 'sine', .7); Snd.noise(.2, .4, 1500, 160); },
   kontra() { Snd.tone(300, 900, .12, 'square', .07); Snd.boing(); },
   gicir(q) { Snd.tone(330 + q * 620 + rnd(-20, 20), 300 + q * 760, .05, 'sawtooth', .02 + q * .025); },
   zort(d = 1) { for (let i = 0; i < d * 13; i++) Snd.tone(rnd(95, 150) * (1 + i * .025), rnd(60, 90) * (1 + i * .02), .085, 'sawtooth', .13 * (1 - i / (d * 15)), i * .068); Snd.noise(d * .9, .14, 700, 1500, 'bandpass', 2); },
@@ -41,7 +41,7 @@ class Pehlivan {
   get base() { return R0 * this.s * this.fat * (this.flat ? .8 : 1); }
   get mass() { return (.7 + this.st.guc * .1) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
   get free() { return !this.ko && !this.rise && !this.stun; }
-  headAt() { const h = this.r * .86 + this.st.h * .52 * this.s * this.headS + this.hy, a = this.a; return { x: this.x + Math.sin(a) * h, y: this.y - Math.cos(a) * h, r: this.st.h * .58 * this.s * this.headS }; }
+  headAt() { const h = this.r * .86 + this.st.h * .52 * this.s * this.headS - this.hy, a = this.a; return { x: this.x + Math.sin(a) * h, y: this.y - Math.cos(a) * h, r: this.st.h * .58 * this.s * this.headS }; }
   /* a push that shakes the belly like jelly */
   bump(v, side = 0) { this.vw1 += v; this.vw2 += side; }
   /* thrown through the air */
@@ -69,7 +69,7 @@ function sank(p) {
   p.mode = 'serbet'; p.up = Math.random() < .55; p.vx *= .2; p.vy *= .45; p.t = 0; p.ch = p.q = 0; p.pop = 60; splash(p.x); Ses.cumb(); quake(13); freeze(4);
   if (p.team === 2) { word('PALA GİTTİ!', p.x, 400, 30, '#ffd23e', 60); return; }
   if (M.wait || M.over) { if (M.first !== null && M.first !== p.team) { word('İKİSİ DE GİTTİ!', W / 2, 250, 38, '#ffd23e', 70); if (!M.over) M.wait = Math.min(M.wait, 75); } return; }
-  const t = 1 - p.team, n = Math.min(M.rule.worth || 1, GOAL - M.sc[t]), w = M.men.find((q) => q.team === t); M.first = p.team; M.sc[t] += n; M.last = t; M.lost[p.team]++; M.wait = 108; if (t === 0) { count('serbet'); if (M.humans === 1) M.coins += 2; }
+  const t = 1 - p.team, n = Math.min(M.rule.worth || 1, GOAL - M.sc[t]), w = M.men.find((q) => q.team === t); M.first = p.team; M.sc[t] += n; M.last = t; M.lost[p.team]++; M.wait = 108; if (t === 0) { count('serbet'); if (M.humans === 1) M.coins++; }
   word(pick(['CUMBURLOP!', 'ŞLAP!', 'ŞERBET OLDU!', 'BANDI GİTTİ!', 'TATLI OLDU!']), p.x, 348, 46, '#ffd23e', 80); if (n > 1) word('+2', W / 2, 270, 60, '#fff', 80); Ses.seyirci(M.sc[t] >= GOAL ? 1.4 : .9); for (const f of M.fans) f.vj = -rnd(4, 8);
   bits(w.x, w.y - 80, 40, [KITCOL[M.teams[t].kit], '#ffd23e', '#fff', '#ff5d8f', '#4cd964'], 10, .17, 9, 95); w.joy = 1;
   if (M.sc[t] >= GOAL) { M.over = 1; M.wait = 190; slow(50, .35); if (!M.idle) Ses.zurna(); } else if (M.sc[0] === GOAL - 1 && M.sc[1] === GOAL - 1) setTimeout(() => M && !M.idle && word('SON SAYI!', W / 2, 220, 44, '#ff9d3c', 70), 900);
@@ -79,7 +79,8 @@ function sank(p) {
 function step() {
   if (!M) return; const r = M.rule; M.t++; if (r.step) r.step(M);
   if (!M.idle && !M.over) { const n = M.near > 0 || M.t > 700 ? 6 : 9; if (M.t % n === 0) Ses.davul((M.t / n) | 0); } if (M.near) M.near--;
-  for (const p of M.men) one(p);
+  // (who moves first changes every tick, so that neither side has an edge)
+  if (M.t % 2) for (const p of M.men) one(p); else for (let i = M.men.length; i--;) one(M.men[i]);
   for (let i = 0; i < M.men.length; i++) for (let j = i + 1; j < M.men.length; j++) meet(M.men[i], M.men[j]);
   if (r.rope && !M.wait) rope(r.rope); items(); tip();
   // nobody fell for a while: the tray goes mad and gets smaller
@@ -181,7 +182,7 @@ function floating(p) {
 function wobble(p) {
   const to = p.base * (1 + .7 * Math.max(p.q, p.at * .55)) * (p.mode === 'balon' ? 1.5 - .75 * Math.min(1, p.t / p.life) : 1); p.vr += (to - p.r) * .16; p.vr *= .72; p.r += p.vr;
   p.vw1 -= p.w1 * .075; p.vw1 *= .945; p.w1 = clamp(p.w1 + p.vw1, -.27, .25); p.vw2 -= p.w2 * .06; p.vw2 *= .945; p.w2 = clamp(p.w2 + p.vw2, -.34, .34); p.vsq -= p.sq * .2; p.vsq *= .78; p.sq = clamp(p.sq + p.vsq, -.3, .5);
-  const ax = p.mode === 'yer' ? p.vu : p.vx; p.vha += -p.ha * .12 - (ax - (p.lx || 0)) * .03 * p.dir; p.lx = ax; p.vha *= .86; p.ha = clamp(p.ha + p.vha, -.6, .6); p.vhy += -(p.hy + (p.stun > 8 ? 30 : 0)) * .16; p.vhy *= .82; p.hy = clamp(p.hy + p.vhy, -34, 34);
+  const ax = p.mode === 'yer' ? p.vu : p.vx; p.vha += -p.ha * .12 - (ax - (p.lx || 0)) * .03 * p.dir; p.lx = ax; p.vha *= .86; p.ha = clamp(p.ha + p.vha, -.6, .6); p.vhy += -(p.hy - (p.stun > 8 ? 26 : 0)) * .16; p.vhy *= .82; p.hy = clamp(p.hy + p.vhy, -34, 34);
   if (p.joy && p.mode === 'yer' && p.free) { if (p.t % 26 === 0) { if (!M.idle) Ses.gobek(); p.bump(.1, rnd(-.05, .05)); p.vhy -= 4; } }
   for (const i of [0, 1]) { const z = p.arms[i], s = i ? 1 : -1, t = Loop.tick; let a; // angle from "straight out": plus is up
     if (p.mode === 'balon' || p.ko || p.mode === 'dus') a = Math.sin(t * .55 + i * 2) * 1.3; else if (p.mode === 'serbet') a = Math.sin(t * .3 + i * 2.5) * .9; else if (p.onEdge) a = Math.sin(t * .75 + i * 2.2) * 1.5; else if (p.joy) a = 1.1 + Math.sin(t * .3 + i) * .4; else if (p.ch > 9) a = .1 + p.q * .7 + Math.sin(t * 1.3 + i) * p.q * .16; else if (p.mode === 'hava') a = p.at ? .9 : 1.25; else a = Math.sin(p.ph * 1 + i * PI) * .75 + .1;
@@ -194,7 +195,7 @@ function squashed(p, t) { p.stun = t; p.vsq = .16; p.vw1 -= .17; p.vhy = 9; p.di
 function meet(a, b) {
   if (!alive(a) || !alive(b)) return; const r = M.rule, dx = b.x - a.x, dy = b.y - a.y, R = a.r + b.r, d = hyp(dx, dy) || 1;
   // a hop that ends on the rival's head
-  for (const [t, u] of [[a, b], [b, a]]) if (t.mode === 'hava' && !t.ko && t.vy > .6 && !t.at && u.mode === 'yer' && !u.ko && !M.wait) { const h = u.headAt(), w = 36 * u.s * (r.head ? 1.6 : 1) + u.r * .3; if (Math.abs(t.x - h.x) < w && t.y + t.r * .8 > h.y - h.r * .6 && t.y < u.y - (u.r + t.r) * .34) {
+  for (const [t, u] of [[a, b], [b, a]]) if (t.mode === 'hava' && !t.ko && t.vy > .6 && !t.at && u.mode === 'yer' && !u.ko && !u.stun && !M.wait) { const h = u.headAt(), w = 36 * u.s * (r.head ? 1.6 : 1) + u.r * .3; if (Math.abs(t.x - h.x) < w && t.y + t.r * .8 > h.y - h.r * .6 && t.y < u.y - (u.r + t.r) * .34) {
     const full = u.q > .4, big = t.ch > 9 || t.s > u.s * 1.3; if (full) { const s = -sgn(t.vx || 1); burst(u, 1); u.phi = -PI / 2 + s * .95; u.turn = s * .035; u.life = 48; u.vx = s * 5; u.vy = -4; } else squashed(u, big ? 92 : 78); t.vy = -6.6 * (r.g ? .6 : 1); t.vx = t.want * 0 + sgn(t.vx) * 3.6; t.bump(.2); t.ch = 0; t.q = 0; t.need = 1; M.w += t.mass * 9 * (u.u / L0) * .0011; Ses.ezme(); freeze(6); quake(9); sparks(h.x, h.y - h.r, 12); M.vz = .02; M.at = u.x; if (!full) word(pick(['OTURDU!', 'EZDİ!', 'PRES!']), h.x, h.y - 70, 36, '#ffd23e'); if (t.team === 0) { count('ezme'); if (M.humans === 1) M.coins++; } return; } }
   if (d >= R || a.safe > 0 || b.safe > 0) return; const nx = dx / d, ny = dy / d, ma = a.mass, mb = b.mass, ov = R - d;
   const vel = (p) => (p.mode === 'yer' ? [p.vu * Math.cos(M.th), p.vu * Math.sin(M.th)] : [p.vx, p.vy]), [ax, ay] = vel(a), [bx, by] = vel(b), va = ax * nx + ay * ny, vb = -(bx * nx + by * ny), rel = va + vb, rising = (p) => p.hopT && p.vy < 0;
@@ -211,9 +212,9 @@ function hit(a, b, nx, ny, va, vb) {
   const wasA = a.at, wasB = b.at, balA = a.mode === 'balon', balB = b.mode === 'balon'; const back = (at, w) => (at > 0 && w > .3 ? .8 : 1); /* thrown back by a wall is a little softer than a real blow */ thrown(a, da, -nx, ny, back(wasA, wb)); thrown(b, db, nx, ny, back(wasB, wa)); const lose = da > db ? a : b, win = lose === a ? b : a, wq = lose === a ? wb : wa, counter = wq > .3 && (lose === a ? wasA : wasB) > 0 && Math.min(da, db) < top * .8; if (wa) { a.ch = 0; a.q = 0; a.need = 1; } if (wb) { b.ch = 0; b.q = 0; b.need = 1; } lose.by = win.team;
   const side = sgn(nx); a.bump(.04 + da * .011, side * (.05 + da * .012)); b.bump(.04 + db * .011, -side * (.05 + db * .012)); a.vhy -= da * .5; b.vhy -= db * .5; sparks(x, y, 6 + top, '#ffe9b0', 5 + top * .6); ring(x, y, 40 + top * 9, '#fff'); if (win.mode !== 'balon' && top > 4) win.pop = 0;
   if (top > 8.4) { Ses.gum(); Ses.boing(1.1); freeze(9); quake(9 + top); slow(12, .4); M.vz = .035; M.at = x; word(counter ? pick(['DUVAR!', 'YEMEZLER!', 'GERİ DÖN!']) : balA || balB ? 'ROKET!' : pick(['GÜÜÜM!', 'BOOOİNG!', 'UÇTU UÇTU!', 'ŞLAAAP!']), x, y - 90, 50, counter ? '#7be495' : '#ffd23e', 55); for (const f of M.fans) f.vj = -rnd(3, 8); if (!M.idle) Snd.cheer(.35); }
-  else if (top > 4.6) { Ses.boing(top / 8); Snd.punch(.5); freeze(5); quake(top); M.vz = .012; M.at = x; word(counter ? pick(['SEKTİ!', 'YEMEZLER!', 'NAH-HA!'].slice(0, 2)) : pick(['BOİNG!', 'ŞLAP!', 'GÜM!', 'TOS!']), x, y - 80, 34, counter ? '#7be495' : '#ffb35c', 45); }
+  else if (top > 4.6) { Ses.boing(top / 8); Snd.punch(.5); freeze(5); quake(top); M.vz = .012; M.at = x; word(counter ? pick(['SEKTİ!', 'YEMEZLER!']) : pick(['BOİNG!', 'ŞLAP!', 'GÜM!', 'TOS!']), x, y - 80, 34, counter ? '#7be495' : '#ffb35c', 45); }
   else { Ses.boing(.35); freeze(1); }
-  if (counter) { Ses.kontra(); win.joyT = 30; if (win.team === 0) { count('kontra'); if (M.humans === 1) M.coins += 2; } }
+  if (counter) { Ses.kontra(); win.joyT = 30; if (win.team === 0) { count('kontra'); if (M.humans === 1) M.coins++; } }
 }
 /* d = speed the blow gives, s = side it comes from */
 function thrown(p, d, nx, ny, soft = 1) {
@@ -270,7 +271,7 @@ function drawMan(c, p) {
   const spin = p.ko || p.mode === 'dus' || p.mode === 'balon' || p.mode === 'serbet'; if (spin) { const q = turned(k.belly[0], p.a, d < 0); c.save(); c.rotate(-p.a); c.scale(sx, sy); c.drawImage(q, q.x0, q.y0, BEL, BEL); c.restore(); } else {
   c.save(); c.rotate(clamp(Math.atan2(Math.sin(p.a), Math.cos(p.a)), -.1, .1) * -1); const red = redness(p), w2 = Math.abs(p.w2) < .045 ? 0 : p.w2 - sgn(p.w2) * .045; if (w2) c.transform(1, 0, w2, 1, 0, 0); c.scale(sx * d, sy); c.drawImage(k.belly[red], -BEL / 2, -BEL / 2, BEL, BEL); c.restore(); }
   // head
-  const hw = k.head[0].w, hh = k.head[0].h, puf = p.q * .2, z = YUZ[p.kim]; c.save(); c.translate(d * 5 * s - p.w2 * r * .8, -r * .86 * (1 + p.w1 * .8) - p.hy * -1); let turn; { const v = p.ha * d + (p.joy ? Math.sin(t * .24) * .16 : 0) + (p.stun > 8 ? Math.sin(t * .4) * .1 : 0), all = Math.atan2(Math.sin(p.a + v), Math.cos(p.a + v)); c.rotate((turn = v - clamp(all, -.07, .07))); } const hs = clamp(p.sq * .8 + p.hy * .008, -.3, .34); const kx = 1 + puf + hs, ky = 1 - hs + puf * .4 + (p.mode === 'dus' ? .14 : 0), hx = -hw / 2, hy = -hh * .9; if (spin) { const q = turned(k.head[0], p.a + turn, d < 0); c.save(); c.rotate(-p.a - turn); c.scale(kx, ky); c.drawImage(q, q.x0, q.y0, q.width / scale, q.height / scale); c.restore(); } c.scale(d * kx, ky); if (!spin) c.drawImage(k.head[redness(p)], hx, hy, hw, hh);
+  const hw = k.head[0].w, hh = k.head[0].h, puf = p.q * .2, z = YUZ[p.kim]; c.save(); c.translate(d * 5 * s - p.w2 * r * .8, -r * .86 * (1 + p.w1 * .8) + p.hy); let turn; { const v = p.ha * d + (p.joy ? Math.sin(t * .24) * .16 : 0) + (p.stun > 8 ? Math.sin(t * .4) * .1 : 0), all = Math.atan2(Math.sin(p.a + v), Math.cos(p.a + v)); c.rotate((turn = v - clamp(all, -.07, .07))); } const hs = clamp(p.sq * .8 + p.hy * .008, -.3, .34); const kx = 1 + puf + hs, ky = 1 - hs + puf * .4 + (p.mode === 'dus' ? .14 : 0), hx = -hw / 2, hy = -hh * .9; if (spin) { const q = turned(k.head[0], p.a + turn, d < 0); c.save(); c.rotate(-p.a - turn); c.scale(kx, ky); c.drawImage(q, q.x0, q.y0, q.width / scale, q.height / scale); c.restore(); } c.scale(d * kx, ky); if (!spin) c.drawImage(k.head[redness(p)], hx, hy, hw, hh);
   for (let i = 0; i < p.lumps; i++) { const q = 30 * s; c.drawImage(P.sis(), hx + hw * [.42, .7, .16][i] - q / 2, hy + hh * [.04, .12, .2][i] - q * .6, q, q); }
   if (p.syrup) { c.globalAlpha = Math.min(1, p.syrup / 40); c.drawImage(P.serbet(), hx + hw * .1, hy - 3, hw * .84, hw * .42); c.globalAlpha = 1; } if (p.hat) c.drawImage(P.baklava(), hx + hw * .5 - 24, hy - 24, 48, 37); if (p.biyik) c.drawImage(P.biyik(), hx + hw * (z[6] - .42), hy + hh * (z[7] - .12), hw * .8, hw * .3);
   const wide = p.q > .55 ? .9 + p.q * .5 : p.pop && !p.stun ? 1.15 + Math.min(1, p.pop / 24) * .55 : 0, diz = p.stun > 8 || (p.dizzy && !p.pop); if (wide || diz) for (const i of [3, 0]) { const e = z[i + 2] * hw * (wide || 1.25) * 1.1, ex = hx + hw * z[i], ey = hy + hh * z[i + 1]; if (wide) c.drawImage(P.goz(), ex - e, ey - e, e * 2, e * 2); else { c.save(); c.translate(ex, ey); c.rotate(t * .2 * (i ? 1 : -1)); c.drawImage(P.donuk(), -e, -e, e * 2, e * 2); c.restore(); } }
@@ -289,12 +290,12 @@ function draw(c) {
   for (const f of M.fans) { const p = f.p(), y = f.y + f.j * 2.2 + Math.sin(t * .07 + f.ph) * 2, d = f.x < (M.men[0].x + M.men[M.men.length - 1].x) / 2 ? 1 : -1; const w = p.width / scale, h = p.height / scale; c.save(); c.translate(snap(f.x + (d * -w) / 2), snap(y - h / 2)); c.scale(d, 1); c.drawImage(p, 0, 0, w, h); c.restore(); }
   c.save(); if (Math.abs(M.zoom - 1) > .002) { const x = M.at || W / 2; c.translate(x, 330); c.scale(M.zoom, M.zoom); c.translate(-x, -330); }
   const k = M.L / L0; c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.save(); c.scale(k, .5 + k * .5); c.drawImage((tray[M.tray] || tray.tepsi)(), -350, -26, 700, 74); if (r.stick) c.drawImage(P.bal(), -320, -22, 640, 60); if (r.slip) c.drawImage(P.yag(), -320, -24, 640, 50); if (r.out) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; for (let i = 0; i < 4; i++) { const a = t * .1 + i * TAU / 4; c.beginPath(); c.ellipse(0, 2, 290 - (i % 2) * 90, 20 - (i % 2) * 6, 0, a, a + .7); c.stroke(); } } c.restore(); for (const p of M.men) shadowOf(c, p); c.restore();
-  for (const f of M.items) if (!f.off) item(c, f); const men = M.men.slice().sort((a, b) => (a.pop || a.ko ? 1 : 0) - (b.pop || b.ko ? 1 : 0)); if (r.rope) ropeDraw(c);
+  for (const f of M.items) if (!f.off) item(c, f); const men = M.men.slice().sort((a, b) => (a.mode === 'yer' ? 0 : 1) - (b.mode === 'yer' ? 0 : 1)); if (r.rope) ropeDraw(c);
   for (const p of men) drawMan(c, p); for (const f of M.items) if (f.off) item(c, f);
   for (const w of M.waves) { const q = w.t / 40, h = Math.sin(Math.min(1, q * 1.5) * PI) * 150 * w.k; if (h > 2) c.drawImage(P.sicrama(), w.x - 120 * w.k * (1 + q * .4), SY + 8 - h, 240 * w.k * (1 + q * .4), h); }
   { const p = wave(); c.drawImage(p, snap(-145 + ((t * .8) % 140)), snap(SY - 6), p.width / scale, p.height / scale); c.fillStyle = '#efa124'; c.fillRect(-60, SY + 17.5, W + 120, 60); } for (const w of M.waves) { c.strokeStyle = 'rgba(255,245,200,.8)'; c.globalAlpha = 1 - w.t / 40; c.lineWidth = 3; c.beginPath(); c.ellipse(w.x, SY + 9, 40 + w.t * 5 * w.k, 5 + w.t * .22, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.restore();
   if (M.round === 1 && !M.idle && !M.wait) for (const p of M.men) if (p.team < humans && !p.used && p.mode === 'yer') { const h = p.headAt(), k = KEYCAP[p.team](), y = h.y - h.r - 40 + Math.sin(t * .14) * 5; c.drawImage(k, h.x - k.w / 2, y - k.h / 2, k.w, k.h); }
-  { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { c.save(); c.translate(snap(290) - 290, snap(2) - 2); Bar.draw(c, M.teams, M.sc); c.restore(); { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
+  { const w = WORDS.splice(0); drawFx(c); WORDS.push(...w); drawWords(c); } if (!M.idle) { c.save(); { const kx = Math.ceil(380 * scale) / (380 * scale), ky = Math.ceil(66 * scale) / (66 * scale); c.translate(snap(290) - 290 * kx, snap(2) - 2 * ky); c.scale(kx, ky); } Bar.draw(c, M.teams, M.sc); c.restore(); { const a = Banner.a; if (a) { const x = W / 2 - a.w / 2, y = 130 - a.h / 2; c.translate(snap(x) - x, snap(y) - y); } Banner.draw(c); } }
 }
 const item = (c, f) => { const p = f.k === 'karpuz' ? P.karpuz() : P.baklava(); put(c, p, f.x, f.y, f.a); };
 function ropeDraw(c) { const a = M.men.find((p) => p.team === 0), b = M.men.find((p) => p.team === 1), dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), n = 8, sag = Math.max(0, 1 - d / M.rule.rope) * 70, pt = (t) => [a.x + dx * t, a.y + 24 + dy * t + Math.sin(t * PI) * sag], p = P.ip(); for (let i = 0; i < n; i++) { const [x, y] = pt(i / n), [x2, y2] = pt((i + 1) / n), l = hyp(x2 - x, y2 - y); c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); c.drawImage(p, 0, -6, l + 2, 13); c.restore(); } }

@@ -184,7 +184,7 @@ function step() {
     if (M.t === LAST) { M.dbl = 2; Banner.show('SON 10 SANİYE!', 'Çift puan'); SES.kornaKisa(); } if (M.t > LAST && M.t < TIME && M.t % 60 === 0) SES.tik();
     if (M.t >= TIME && !M.gulls.some((g) => g.pay)) { if (M.sc[0] !== M.sc[1]) finish(); else if (!M.draw2) { M.draw2 = 1; Banner.show('BERABERE!', 'İlk puan kazanır'); } else if (M.t > TIME + 1500) points(M.gulls[0].stack.length > M.gulls[1].stack.length ? 0 : M.gulls[1].stack.length > M.gulls[0].stack.length ? 1 : Math.random() * 2 | 0, 5); }
   } else ending();
-  for (const g of M.gulls) { gullStep(g, M.over ? { d: 0, hit: 0, up: 0 } : BTN[g.p]); payStep(g); } meet(); for (const p of M.men) manStep(p); itemStep(); shoeStep(); poopStep();
+  for (const g of M.t & 1 ? M.gulls : [M.gulls[1], M.gulls[0]]) { gullStep(g, M.over ? { d: 0, hit: 0, up: 0 } : BTN[g.p]); payStep(g); } meet(); for (const p of M.men) manStep(p); itemStep(); shoeStep(); poopStep();
   for (const o of M.owner) { if (o.j) o.j--; if (o.goo) o.goo--; if (o.joy) o.joy--; } { const p = M.t % 8 ? -1 : M.t & 8 ? 1 : 0; if (p >= 0 && M.show[p] < M.sc[p]) M.show[p] += Math.max(5, Math.ceil((M.sc[p] - M.show[p]) / 15) * 5); }
   for (let n = M.fly.length; n--;) { const f = M.fly[n], q = nestAt(f.p); if (++f.t > 13) { M.loot[f.p].push(f.i.k); if (M.loot[f.p].length > 4) M.loot[f.p].shift(); puff(q.x, q.y - 10, 2); M.fly.splice(n, 1); } else { const k = f.t / 13; f.i.x = mix(f.x, q.x + (n % 3 - 1) * 16, k); f.i.y = mix(f.y, q.y - 8, k) - Math.sin(k * PI) * 46; f.i.a += .2; } }
 }
