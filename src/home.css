@@ -1,0 +1,26 @@
+body{height:auto;min-height:100%;padding:26px 16px 34px;overflow-x:hidden;background:var(--bg)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:20px 30px;margin:0 16px 28px}
+.logo{display:block;height:42px;color:var(--ink)}
+.logo svg{display:block;height:100%}
+nav{display:flex;gap:6px;order:2}
+nav button{flex:none;height:44px;padding:0 17px;font:inherit;color:var(--dim);background:none;border:0;border-radius:22px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:var(--ink)}
+nav [aria-pressed=true],nav [aria-pressed=true]:hover{color:var(--on);font-weight:700;background:linear-gradient(100deg,var(--c1),var(--c2));box-shadow:0 0 22px -2px var(--glow)}
+.find{position:relative;display:block;width:260px;margin-left:auto;order:3}
+.find svg{position:absolute;left:15px;top:13px;width:18px;height:18px;color:var(--dim);pointer-events:none}
+input{width:100%;height:44px;padding:0 16px 0 43px;font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:22px;outline:0;appearance:none}
+input::placeholder{color:var(--dim);opacity:1}
+input:focus{border-color:var(--c3);box-shadow:0 0 18px -2px var(--glow)}
+ul{position:relative;z-index:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 0;margin:0 -16px;padding:0 16px;list-style:none}
+.card{position:relative;display:block;padding:0 16px;color:var(--ink);text-decoration:none;outline:0}
+.card::after{content:"";position:absolute;z-index:-1;left:-100px;width:3000px;bottom:0;height:46px;border-top:3px solid var(--led);border-bottom:3px solid var(--edge);background:linear-gradient(var(--pl1),var(--pl2) 85%)}
+.pic{display:block;position:relative;border-radius:20px;box-shadow:0 4px 28px -4px var(--soft)}
+.pic img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:20px}
+.pic::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:0 0 0 3px #fff,0 0 34px 8px var(--glow);opacity:0;transition:opacity .12s}
+.card:hover .pic::after,.card:focus-visible .pic::after{opacity:1}
+.name{display:block;width:fit-content;max-width:100%;height:28px;margin:9px auto 9px;padding:0 14px;font-weight:700;font-size:15px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--tag);border-radius:14px}
+.card:hover .name,.card:focus-visible .name{color:var(--on);background:linear-gradient(100deg,var(--c1),var(--c2))}
+#none{color:var(--dim);margin:0;padding:48px 0;text-align:center}
+@media (min-width:1700px){ul{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:640px){body{padding:18px 8px 26px}ul{margin:0 -8px;padding:0 8px}header{gap:14px;margin:0 8px 20px}.logo{height:32px}.find{flex:1 1 150px;order:1}nav{order:4;width:calc(100% + 16px);margin:-10px -8px;padding:10px 8px;overflow-x:auto;scrollbar-width:none}ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 0}.card{padding:0 8px}.pic,.pic img,.pic::after{border-radius:16px}}
+@media (min-width:641px) and (max-width:1000px){ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
