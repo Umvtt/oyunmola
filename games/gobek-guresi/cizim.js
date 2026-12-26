@@ -23,11 +23,11 @@ const P = {
   yag: cache(() => stamp(640, 50, (c) => { c.fillStyle = 'rgba(255,240,150,.5)'; for (const [x, w] of [[120, 90], [300, 110], [500, 100]]) { c.beginPath(); c.ellipse(x, 24, w, 12, 0, 0, TAU); c.fill(); } c.fillStyle = 'rgba(255,255,255,.8)'; for (const x of [80, 260, 450]) { c.beginPath(); c.ellipse(x, 19, 40, 3, 0, 0, TAU); c.fill(); } })),
   ip: cache(() => stamp(60, 14, (c) => { c.fillStyle = '#7a4a1c'; c.fillRect(0, 1, 60, 12); for (let x = -6; x < 60; x += 10) { c.fillStyle = '#e2b06a'; c.beginPath(); c.moveTo(x, 13); c.quadraticCurveTo(x + 4, 1, x + 13, 1); c.lineTo(x + 9, 13); c.fill(); } }))
 };
-/* trays: 700 x 84, seen a little from above. Feet stand on the line 30 units below the top edge */
+/* trays: 700 x 74, seen a little from above. Feet stand on the line 26 units below the top edge */
 const TEPSI = { tepsi: ['Bakır', 0, '#d9824a'], 'tepsi-cini': ['Çini', 40, '#2f86c9'], 'tepsi-gumus': ['Gümüş', 60, '#b9c2cc'], 'tepsi-lahmacun': ['Lahmacun', 90, '#d9a05a'], 'tepsi-simit': ['Simit', 120, '#c47a2c'], 'tepsi-pizza': ['Pizza', 150, '#e2a848'], 'tepsi-altin': ['Altın', 250, '#f2bd3a'] };
-const tray = {}; for (const k in TEPSI) tray[k] = pic(k, 700, 84, (c) => paintTray(c, k.slice(6), TEPSI[k][2]));
+const tray = {}; for (const k in TEPSI) tray[k] = pic(k, 700, 74, (c) => paintTray(c, k.slice(6), TEPSI[k][2]));
 function paintTray(c, k, col) {
-  const cx0 = 350, cy = 30, rx = 344, ry = 28, food = /lah|sim|piz/.test(k), th = food ? 16 : 24;
+  const cx0 = 350, cy = 26, rx = 346, ry = 25, food = /lah|sim|piz/.test(k), th = food ? 14 : 21;
   const side = c.createLinearGradient(0, 0, 700, 0); for (const [p, v] of [[0, -.65], [.16, -.1], [.3, .45], [.42, 0], [.6, -.3], [.78, .25], [1, -.65]]) side.addColorStop(p, shade(col, v));
   c.fillStyle = side; c.beginPath(); c.ellipse(cx0, cy + th, rx * .94, ry, 0, 0, PI); c.lineTo(cx0 - rx, cy); c.ellipse(cx0, cy, rx, ry, 0, PI, 0, true); c.fill();
   c.fillStyle = 'rgba(40,12,0,.35)'; c.beginPath(); c.ellipse(cx0, cy + th, rx * .94, ry, 0, .1, PI - .1); c.ellipse(cx0, cy + th - 7, rx * .95, ry, 0, PI - .1, .1, true); c.fill();
@@ -79,3 +79,10 @@ function pool(c) {
 let wave = cache(() => stamp(1110, 24, (c) => { c.fillStyle = '#efa124'; const top = (d) => { for (let x = 0; x <= 1110; x += 10) c.lineTo(x, 7 + d + Math.sin(x * TAU / 140) * 4); }; c.beginPath(); c.moveTo(0, 24); top(0); c.lineTo(1110, 24); c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,205,90,.9)'; c.beginPath(); top(5); c.stroke(); c.strokeStyle = '#fff3bb'; c.beginPath(); top(0); c.stroke(); }));
 /* a whole arm, bent at the elbow, two poses: [0] nearly straight, [1] bent up. ox, oy = where the shoulder is */
 const armPic = (o, h, s, bend) => { const w = bend > .3 ? 114 : 124, t = bend > .3 ? 76 : 46, p = stamp(w * s, t * s, (c) => { if (!o || !o.width) return; c.scale(s, s); c.translate(14, t - (bend > .3 ? 16 : 18)); c.rotate(.12); c.drawImage(o, 154, h * 2 + 4, 92, 42, -14, -14, 62, 28); c.translate(34, 0); c.rotate(-.12 - bend); c.drawImage(o, 0, h * 2 + 4, 150, 64, -10, -20, 94, 40); }); p.ox = 14 * s; p.oy = (t - (bend > .3 ? 16 : 18)) * s; return p; };
+/* a small picture already turned: 40 angles, made when first needed. A straight copy costs a fifth of turning it on the spot.
+   ox, oy = the point it turns around, flip = mirrored */
+const TURNS = 40; function turned(p, a, flip) {
+  const n = ((Math.round((a / TAU) * TURNS) % TURNS) + TURNS) % TURNS, key = n + (flip ? TURNS : 0), box = p.turns || (p.turns = []); if (box[key]) return box[key];
+  const an = (n / TURNS) * TAU, c = Math.cos(an), s = Math.sin(an), f = flip ? -1 : 1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [[-p.ox, -p.oy], [p.w - p.ox, -p.oy], [-p.ox, p.h - p.oy], [p.w - p.ox, p.h - p.oy]]) { const u = x * f, X = u * c - y * s, Y = u * s + y * c; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  if (p.round) { x0 = y0 = -p.ox; x1 = y1 = p.ox; } const q = stamp(x1 - x0, y1 - y0, (b) => { b.translate(-x0, -y0); b.rotate(an); b.scale(f, 1); b.drawImage(p, -p.ox, -p.oy, p.w, p.h); }); q.x0 = x0; q.y0 = y0; return (box[key] = q);
+}
