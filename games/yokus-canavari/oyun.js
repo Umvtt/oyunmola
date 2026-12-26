@@ -1,0 +1,31 @@
+// Hill climb: gas and brake only. Three linked points make the jeep; do not land on your head.
+let A, B, C, cam, seed, coins, cans, fuel, dist, money, dead, sky, spin; const R = 19;
+const SK = [['#7fd3ff', '#c9f0a8', '#6fbf4b', '#8a5a33', '#4f9a36'], ['#ffb36b', '#ffd9a0', '#e39a4f', '#9c5a2e', '#c97b34'], ['#25305e', '#4a4f86', '#cfd6ea', '#7b86ad', '#f4f7ff']];
+const hy = x => { const k = clamp(x / 9000, 0, 1), s = clamp((x - 250) / 500, 0, 1); return 380 + s * (Math.sin(x * .0042 + seed) * (55 + 45 * k) + Math.sin(x * .011 + seed * 2) * (24 + 30 * k) + Math.sin(x * .027 + seed * 3) * (5 + 12 * k)); };
+const pt = (x, y, m) => ({ x, y, px: x, py: y, m, g: 0 });
+function fix(a, b, L, s) { const dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy) || 1, q = (d - L) / d * s, w = a.m + b.m; a.x += dx * q * b.m / w; a.y += dy * q * b.m / w; b.x -= dx * q * a.m / w; b.y -= dy * q * a.m / w; }
+Game({
+  title: 'Yokuş Canavarı', modes: [1], pads: ['l', 'r'], ownBg: false, help: '<div><b>→</b> veya <b>D</b> gaz</div><div><b>←</b> veya <b>A</b> fren</div><div>Benzin topla, ters düşme!</div>',
+  reset() { seed = rnd(0, 50); sky = pick(SK); bgDirty = true; A = pt(120, 340, 1); B = pt(196, 340, 1); C = pt(156, 296, .7); cam = 0; fuel = 100; money = dead = spin = 0; dist = 0; coins = []; cans = []; for (let i = 0; i < 160; i++) { const x = 600 + i * 260 + rnd(0, 90); for (let j = 0; j < 3; j++) coins.push({ x: x + j * 34, d: 40 + Math.sin(j / 2 * Math.PI) * 20 }); } for (let x = 1100; x < 60000; x += 1150 + x * .02) cans.push({ x }); },
+  bot(p, i) { const a = Math.atan2(B.y - A.y, B.x - A.x); if (!A.g && !B.g) { if (a < -.35) i.l = 1; else if (a > .1) i.r = 1; } else if (a > -.75) i.r = 1; },
+  step() {
+    const gas = !dead && fuel > 0 ? P[0].r - P[0].l : 0; if (!dead && fuel > 0) fuel -= gas > 0 ? .075 : .035; const air = !A.g && !B.g;
+    for (const q of [A, B, C]) { const vx = (q.x - q.px) * .997, vy = (q.y - q.py) * .999; q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + .3; }
+    if (air && gas) { const a = Math.atan2(B.y - A.y, B.x - A.x), nx = -Math.sin(a) * .15 * gas, ny = Math.cos(a) * .15 * gas; A.x += nx; A.y += ny; B.x -= nx; B.y -= ny; }
+    for (let k = 0; k < 4; k++) { fix(A, B, 76, 1); fix(A, C, 58, .35); fix(B, C, 62, .35); }
+    for (const q of [A, B]) { q.g = 0; const s = (hy(q.x + 4) - hy(q.x - 4)) / 8, L = hyp(1, s), nx = s / L, ny = -1 / L, d = (q.y - hy(q.x)) / L + R; if (d > 0) { q.g = 1; q.x += nx * d; q.y += ny * d; const tx = 1 / L, ty = s / L; let v = (q.x - q.px) * tx + (q.y - q.py) * ty; const vn = Math.min(0, ((q.x - q.px) * nx + (q.y - q.py) * ny)) * .1; v = clamp(v + gas * (gas > 0 ? .21 : .27) * (v < 0 && gas > 0 || v > 0 && gas < 0 ? 1.5 : 1), -5.5, 11.5) * (gas ? 1 : .994); q.px = q.x - tx * v - nx * vn; q.py = q.y - ty * v - ny * vn; if (gas > 0 && tick % 6 === 0) burst(q.x - cam - 8, q.y + 14, 1, sky[3], 2, .1, 6, 16); } }
+    const vx = B.x - B.px; spin += vx / R + (air ? gas * .2 : 0); if (gas && tick % 7 === 0) Snd.tone(70 + Math.abs(vx) * 14, .09, 'sawtooth', .022); const hx = C.x - (B.x - A.x) * .05, up = C;
+    if (!dead && up.y + 6 > hy(up.x)) { dead = 1; Snd.boom(); shake = 12; burst(hx - cam, up.y, 26, ['#ffd23e', '#ff7a1a', '#555'], 7); }
+    for (const c of coins) if (!c.t && Math.abs(c.x - C.x) < 55 && Math.abs(hy(c.x) - c.d - C.y - 10) < 62) { c.t = 1; money++; Snd.coin(); } for (const c of cans) if (!c.t && Math.abs(c.x - C.x) < 55 && Math.abs(hy(c.x) - 34 - C.y - 10) < 75) { c.t = 1; fuel = 100; toast('BENZİN!'); Snd.score(); }
+    dist = Math.max(dist, (A.x - 120) / 20 | 0); cam = mix(cam, C.x - 290 + vx * 12, .1); if (fuel <= 0 && Math.abs(vx) < .25 && !dead) dead = 1; if (dead && !overT) { const s = dist + money * 2, b = best('yokus', s); finish(dist + ' metre', 'Puan ' + s + '   En iyi ' + b); }
+  },
+  background(c) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); circ(c, 780, 100, 44, '#fff6c8'); if (sky !== SK[2]) clouds(c, '#ffffffcc', [[120, 100, 1], [470, 70, .8]]); },
+  draw(c) {
+    c.globalAlpha = .5; c.fillStyle = sky[4]; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 40) c.lineTo(x, 330 + Math.sin((x + cam * .3) * .008) * 45 + Math.sin((x + cam * .3) * .019) * 18); c.lineTo(W, H); c.fill(); c.globalAlpha = 1;
+    c.beginPath(); c.moveTo(-10, H + 10); const o = -(((cam % 14) + 14) % 14); for (let x = o - 14; x <= W + 20; x += 14) c.lineTo(x, hy(x + cam)); c.lineTo(W + 20, H + 10); c.closePath(); c.fillStyle = sky[3]; c.fill(); c.lineJoin = 'round'; c.strokeStyle = DARK; c.lineWidth = 20; c.stroke(); c.strokeStyle = sky[2]; c.lineWidth = 13; c.stroke();
+    for (const q of coins) { const x = q.x - cam; if (!q.t && x > -20 && x < W + 20) { const y = hy(q.x) - q.d; circ(c, x, y, 11, '#ffd23e', DARK, 3); circ(c, x, y, 5, '#ffb01f'); } } for (const q of cans) { const x = q.x - cam; if (!q.t && x > -30 && x < W + 30) { const y = hy(q.x) - 36; box(c, x - 15, y - 18, 30, 36, 6, '#ff4b3e', DARK, 4); limb(c, [x - 6, y - 24, x + 8, y - 24], 5, '#ff4b3e'); poly(c, [x, y - 9, x + 7, y + 4, x, y + 11, x - 7, y + 4], '#fff'); } }
+    const a = Math.atan2(B.y - A.y, B.x - A.x), mx = (A.x + B.x) / 2 - cam, my = (A.y + B.y) / 2; c.save(); c.translate(mx, my); c.rotate(a); head(c, -8, -50, 17, dead ? .5 : 0, 1, '#27a5ff', dead ? -1 : A.g || B.g ? 0 : 1); poly(c, [-52, -30, -44, -36, 16, -36, 34, -26, 56, -20, 56, -4, -52, -4], '#ff7a1a', DARK, 4); limb(c, [-38, -36, -38, -72, 6, -72], 5, '#fff'); box(c, 40, -20, 12, 8, 3, '#ffe9a8', DARK, 2); c.fillStyle = '#fff'; c.fillRect(-34, -22, 54, 6); c.restore();
+    for (const q of [A, B]) { c.save(); c.translate(q.x - cam, q.y); c.rotate(spin); circ(c, 0, 0, R, '#33303d', DARK, 4); circ(c, 0, 0, 9, '#c9ccd8', DARK, 3); c.fillStyle = '#c9ccd8'; for (let i = 0; i < 4; i++) { c.rotate(TAU / 4); c.fillRect(11, -2, 5, 4); } c.restore(); }
+    txt(c, dist + ' m', 20, 34, 34, '#fff', 'left'); circ(c, 32, 74, 11, '#ffd23e', DARK, 3); txt(c, money, 52, 75, 22, '#fff', 'left'); box(c, W / 2 - 130, 16, 260, 24, 9, '#0007', DARK, 4); if (fuel > 1) box(c, W / 2 - 127, 19, 254 * fuel / 100, 18, 7, fuel < 25 ? '#ff4b3e' : '#4cd964'); txt(c, 'BENZİN', W / 2, 29, 13);
+  }
+});

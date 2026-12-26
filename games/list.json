@@ -1,1 +1,19 @@
-[]
+[
+  {"id": "cilgin-basket", "name": "Çılgın Basket", "cat": ["2-kisilik", "spor"]},
+  {"id": "cilgin-futbol", "name": "Çılgın Futbol", "cat": ["2-kisilik", "spor"]},
+  {"id": "drift-yarisi", "name": "Drift Yarışı", "cat": ["2-kisilik", "yaris"]},
+  {"id": "tank-labirenti", "name": "Tank Labirenti", "cat": ["2-kisilik", "aksiyon"]},
+  {"id": "yokus-canavari", "name": "Yokuş Canavarı", "cat": ["yaris", "aksiyon"]},
+  {"id": "itis-kakis", "name": "İtiş Kakış", "cat": ["2-kisilik", "aksiyon"]},
+  {"id": "ipte-sallan", "name": "İpte Sallan", "cat": ["aksiyon"]},
+  {"id": "kivrik-yilanlar", "name": "Kıvrık Yılanlar", "cat": ["2-kisilik", "aksiyon"]},
+  {"id": "penalti", "name": "Penaltı Kapışması", "cat": ["2-kisilik", "spor"]},
+  {"id": "blok-doldur", "name": "Blok Doldur", "cat": ["bulmaca"]},
+  {"id": "cilgin-voleybol", "name": "Çılgın Voleybol", "cat": ["2-kisilik", "spor"]},
+  {"id": "kule-yap", "name": "Kule Yap", "cat": ["aksiyon"]},
+  {"id": "halat", "name": "Halat Çekme", "cat": ["2-kisilik", "spor"]},
+  {"id": "dart-carki", "name": "Dart Çarkı", "cat": ["aksiyon"]},
+  {"id": "renk-tupleri", "name": "Renk Tüpleri", "cat": ["bulmaca"]},
+  {"id": "meyve-karmasi", "name": "Meyve Karması", "cat": ["bulmaca"]},
+  {"id": "cati-kapismasi", "name": "Çatı Kapışması", "cat": ["2-kisilik", "aksiyon"]}
+]
