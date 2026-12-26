@@ -1,7 +1,7 @@
 /* Tavuk Kapmaca. Two kids chase chickens round a farmyard and stack them on their heads, one button each.
    Tap: jump on. Hold: turn round in the air. A tower that comes home counts 1, 3, 6, 10, 15 ..., so a tall one is worth it, but it wobbles.
    Jump into the other one to scatter their chickens, and mind the fox. */
-const FL = 478, GOAL = 3, ROUND = 60 * 20, TEAM = ['#ff7a1f', '#19c4d8'], KIT = ['turuncu', 'turkuaz'], HOME = 104, LIMIT = 50, BREATH = 12;
+const FL = 478, GOAL = 3, ROUND = 60 * 20, TEAM = ['#ff7a1f', '#19c4d8'], KIT = ['turuncu', 'turkuaz'], HOME = 104, LIMIT = 50, BREATH = 12, HOLD = 13;
 let M = null;
 const PICS = ['a-ciftlik', 'tavuk', 'tavuk-panik', 'tavuk-altin', 'horoz', 'civciv', 'tilki', 'kumes', 'inek', 'saman', 'traktor', 'kaz', 'trambolin'];
 
@@ -20,6 +20,17 @@ const baa = (h = 1) => { if (Loop.tick - (M.baaT || -9) < 5) return; M.baaT = Lo
 const feathers = (x, y, n) => bits(x, y, n, ['#ffffff', '#fff6ea', '#ffe3c4'], 5, .045, 8, 90);
 const crow = () => { for (const [f, g, a, d] of [[620, 640, 0, .12], [700, 720, .16, .12], [880, 1020, .32, .2], [1000, 620, .54, .42]]) Snd.tone(f, g, d, 'sawtooth', .055, a); };
 const honk = () => { for (const a of [0, .16]) { Snd.tone(520, 330, .09, 'sawtooth', .07, a); Snd.tone(480, 260, .12, 'sawtooth', .06, a + .05); } };
+
+/* big words get a free place: below the score strip, not on the round's name, not on each other. All words rise at the same speed, so a free place stays free */
+const wordAt = word; word = (s, x, y, size = 26, col = '#fff', life = 48) => {
+  if (WORDS.some((w) => w.s === s && w.t < 30 && Math.abs(w.x - x) < 160)) return; // the same word is still there
+  wordAt(s, x, y, size, col, life); const n = WORDS.pop(), tall = (w) => w.img.h * .66, top = 136 + life * .35 + tall(n) / 2, now = (w) => w.y - w.t * .35; n.size = size; n.s = s;
+  const free = (y) => y >= top && y < H - 40 && !(Banner.t < 88 && Banner.a && Math.abs(y - 200) < 58 + tall(n) / 2 && Math.abs(n.x - W / 2) < (Math.max(Banner.a.w, Banner.b ? Banner.b.w : 0) + n.img.w) / 2) && !WORDS.some((w) => Math.abs(now(w) - y) < (tall(w) + tall(n)) / 2 && Math.abs(w.x - n.x) < (w.img.w + n.img.w) / 2 - 8);
+  // the big ones (countdown, winner) keep their place and wipe what is under them
+  if (size >= 44) { n.y = Math.max(n.y, top); for (let i = WORDS.length; i--;) { const w = WORDS[i]; if (w.size < size && Math.abs(now(w) - n.y) < (tall(w) + tall(n)) / 2 && Math.abs(w.x - n.x) < (w.img.w + n.img.w) / 2 - 8) WORDS.splice(i, 1); } }
+  const y0 = Math.max(n.y, top); for (let d = 0; d <= 130; d += 10) for (const y of [y0 - d, y0 + d]) if (free(y)) { n.y = y; WORDS.push(n); if (WORDS.length > 6) WORDS.shift(); return; }
+  if (size >= 44) WORDS.push(n);
+};
 
 /* ---------- match and rounds ---------- */
 function newMatch(o, idle) {
@@ -65,9 +76,9 @@ function kidStep(p) {
   const heavy = p.tower.reduce((a, s) => a + s.q.up, 0) / 37; w.jump = (r.jump || 9.7) - Math.min(3, heavy * .28);
   // a hop straight after landing is a weak one, and with two chickens up it catches no more: whoever only hammers stays small
   p.gt = p.ground ? (p.gt || 0) + 1 : 0; if (b.hit && p.ground && live && !p.bank && !p.ko) { p.weak = p.gt < BREATH ? (p.weak || 0) + 1 : 0; if (p.weak) w.jump *= .68; if (p.weak === 4 && !M.idle) word('NEFES AL!', p.x, p.y - 150, 24, '#fff', 36); }
-  p.step({ d: n ? 1 : 0, hit: b.hit && live && !p.bank ? 1 : 0, up: 0 }, w); if (!hold && p.ground) p.vx += p.run * (w.ice ? .09 : .36) * (1 + p.st.hiz * .035) * (p.team && M.humans === 1 && !M.idle ? Math.min(1.12, .54 + M.level * .6) : 1);
+  p.step({ d: n ? 1 : 0, hit: b.hit && live && !p.bank ? 1 : 0, up: 0 }, w); if (!hold && p.ground) p.vx += p.run * (w.ice ? .09 : .36) * (1 + p.st.hiz * .035) * (p.team && M.humans === 1 && !M.idle ? M.level < .1 ? .42 : Math.min(1.12, .54 + M.level * .6) : 1);
   // the button is still down high in the air: turn round
-  p.held = b.d && !p.ground && !p.ko ? p.held + 1 : 0; if (p.held === 11 && live) turnBack(p);
+  p.held = b.d && !p.ground && !p.ko ? p.held + 1 : 0; if (p.held === HOLD && live) turnBack(p);
   if (!p.ko && ((p.x < 46 && p.run < 0) || (p.x > W - 46 && p.run > 0))) { p.run *= -1; p.vx = p.run * 2; }
   if (r.tramp && p.ground && !p.ko && Math.abs(p.x - W / 2) < 50 && M.ph === 'play' && !p.bank) { p.vy = -13; p.ground = false; p.y -= 8; M.tr = 1; Snd.boing(); p.vsw += rnd(-.3, .3); }
   // the tower swings: every start, stop, turn and landing pushes it
@@ -78,7 +89,7 @@ function kidStep(p) {
   } else p.sway = p.vsw = 0;
   if (live && !p.ko && !p.bank) { if (n && p.ground && Math.abs(p.x - homeX(p)) < 34) startBank(p); else scoop(p); }
 }
-function turnBack(p) { p.run *= -1; p.dir = p.run; p.vx = p.run * Math.max(3.4, Math.abs(p.vx)); p.turnT = 12; Snd.throw(); puff(p.x, p.y + 30, 3); }
+function turnBack(p) { p.team ? M.told2 = 1 : M.told1 = 1; p.run *= -1; p.dir = p.run; p.vx = p.run * Math.max(3.4, Math.abs(p.vx)); p.turnT = 12; Snd.throw(); puff(p.x, p.y + 30, 3); }
 /* place of number j in the tower */
 const lever = (p, j) => { let h = 0; for (let i = 0; i <= j; i++) h += p.tower[i].q.up; return Math.pow(h / 42, 1.35); };
 function spot(p, j) { const h = p.head(); let y = h.y - h.r * .95; for (let i = 0; i < j; i++) y -= p.tower[i].q.up; return { x: h.x + p.sway * lever(p, j) * .9, y: y - p.tower[j].q.up * .5 + (p.sq || 0) * 20, a: p.sway * .045 * (j + 1) * .5 }; }
@@ -111,9 +122,10 @@ function floor(p, dx, by, say) { // p is knocked down
 function clash() {
   const [a, b] = M.men; if (M.ph !== 'play' || a.ko || b.ko || a.rise || b.rise || a.safe > 60 || b.safe > 60) return; const dx = b.x - a.x, dy = b.y - a.y, d = dx < 0 ? -1 : 1;
   // in the air: straight into the other one's tower
-  for (const [p, q] of [[a, b], [b, a]]) if (!p.ground && q.tower.length && !q.safe) for (let j = 0; j < q.tower.length; j++) { const s = spot(q, j); if (Math.abs(s.x - p.x) < 40 && Math.abs(s.y - (p.y - 12)) < 40) { const n = scatter(q, j, sgn(q.x - p.x)); q.safe = 45; q.vsw += sgn(p.vx || 1) * .3; Snd.punch(); freeze(4); quake(7); sparks(s.x, s.y, 10); word(n > 2 ? 'KULEYİ BİÇTİ!' : 'KAPTIRDI!', s.x, s.y - 40, 34, '#ff9d3c'); if (p.team === 0) count('devir'); return; } }
+  for (const [p, q] of [[a, b], [b, a]]) if (!p.ground && !p.weak && q.tower.length && !q.safe) for (let j = 0; j < q.tower.length; j++) { const s = spot(q, j); if (Math.abs(s.x - p.x) < 40 && Math.abs(s.y - (p.y - 12)) < 40) { const n = scatter(q, j, sgn(q.x - p.x)); q.safe = 45; q.vsw += sgn(p.vx || 1) * .3; Snd.punch(); freeze(4); quake(7); sparks(s.x, s.y, 10); word(n > 2 ? 'KULEYİ BİÇTİ!' : 'KAPTIRDI!', s.x, s.y - 40, 34, '#ff9d3c'); if (p.team === 0) count('devir'); return; } }
   if (Math.abs(dx) > 42 || Math.abs(dy) > 88) return;
-  if (a.ground !== b.ground) { const p = a.ground ? b : a, q = p === a ? b : a; if (q.safe || p.vy < -5) return; p.vy = -7.4; p.y -= 4; p.vsw += rnd(-.3, .3); floor(q, sgn(q.x - p.x), p); return; }
+  // a weak hop (straight after landing) knocks nobody over, it only bumps
+  if (a.ground !== b.ground && !(a.ground ? b : a).weak) { const p = a.ground ? b : a, q = p === a ? b : a; if (q.safe || p.vy < -5) return; p.vy = -7.4; p.y -= 4; p.vsw += rnd(-.3, .3); floor(q, sgn(q.x - p.x), p); return; }
   // head on: both bounce back, the higher tower loses its top
   a.vx = -d * 5; b.vx = d * 5; a.run = -d; b.run = d; a.safe = b.safe = 40; Snd.bonk(); Snd.punch(.6); freeze(3); quake(5); sparks((a.x + b.x) / 2, a.y - 40, 9); word('TOS!', (a.x + b.x) / 2, a.y - 150, 32, '#fff'); const hi = a.tower.length > b.tower.length ? a : b.tower.length > a.tower.length ? b : null; if (hi) scatter(hi, Math.max(0, hi.tower.length - 1 - (hi.tower.length > 4 ? 1 : 0)), sgn(hi.vx));
 }
@@ -159,7 +171,7 @@ function foxStep(o) {
 const mind = [{}, {}];
 robot = (i, was) => {
   if (!M || M.ph !== 'play' || !M.men[i]) return 0; const p = M.men[i], q = M.men[1 - i], L = M.idle ? .7 : M.level, B = mind[i]; if (p.ko) return !was && Math.random() < .04 + L * .1 ? 1 : 0; if (p.bank || p.rise) return 0; const w0 = M.world;
-  if (!p.ground) { if (B.turn && p.held < 13) return 1; B.turn = 0; return 0; } if (was || p.gt < BREATH + (1 - L) * 8) return 0; B.turn = 0;
+  if (!p.ground) { if (B.turn && p.held < HOLD + 2) return 1; B.turn = 0; return 0; } if (was || p.gt < BREATH + (1 - L) * 8) return 0; B.turn = 0;
   for (const o of M.obj) if (o.k !== 'suru' && o.k !== 'kaz' && !o.out) { const T = (p.x - o.x) / (o.v - p.vx); if (T > 0 && T < 19 && T > 9 && Math.random() < .08 + L * .5) return 1; }
   const ahead = (q.x - p.x) * p.run, close = (p.vx - q.vx) * p.run, n = p.tower.length; if (ahead > 40 && !q.ko && !q.safe && q.ground && close > 1) { const T = ahead / close; if (T > 24 && T < 40 && (q.tower.length > n || n < 3) && Math.random() < L * .16) return 1; if (T < 20 && T > 10 && n > 1 && Math.random() < L * .2) return 1; }
   // a jump that comes down on a chicken
@@ -195,8 +207,10 @@ function draw(c) {
 }
 function hud(c) {
   Bar.draw(c, M.teams, M.sc); const s = Math.ceil(Math.max(0, M.left) / 60), hot = s <= 5; for (const t of [0, 1]) { const x = t ? 566 : 394; c.drawImage(pill[t](), x - 49, 72, 98, 58); at(c, label(String(M.pts[t]), 40, '#fff'), x, 102, 1 + M.pop[t] * .05); } at(c, label(M.late ? '!' : String(s), 36, hot ? '#ff5a3c' : '#fff'), 480, 102, hot ? 1 + (M.left % 60) / 200 : 1);
+  // first round: how to turn round, until that kid has done it once
+  if (M.round === 1 && M.ph === 'play' && M.t > 150) for (const t of [0, 1]) if (t < M.humans && !(t ? M.told2 : M.told1)) at(c, label('Basılı tut: geri dön', 22, '#fff'), t ? W - 190 : 190, H - 24, 1 + Math.sin(M.t * .12) * .04);
   // what the tower would bring now
-  for (const p of M.men) if (p.tower.length > 1 && !p.bank) { const q = spot(p, p.tower.length - 1); at(c, label('+' + worth(p.tower), 24, TEAM[p.team]), clamp(q.x, 40, W - 40), Math.max(152, q.y - p.tower.at(-1).q.h * .5 - 14)); }
+  for (const p of M.men) if (p.tower.length > 1 && !p.bank) { const q = spot(p, p.tower.length - 1), x = clamp(q.x, 40, W - 40), y = Math.max(152, q.y - p.tower.at(-1).q.h * .5 - 14); if (!WORDS.some((w) => Math.abs(w.x - x) < w.img.w / 2 + 16 && Math.abs(w.y - w.t * .35 - y) < w.img.h / 3 + 12)) at(c, label('+' + worth(p.tower), 24, TEAM[p.team]), x, y); }
 }
 Loop.step = step; Loop.draw = draw;
 
