@@ -19,14 +19,19 @@ const blit = (c, p, x, y) => c.drawImage(p, Math.round(x * scale) / scale, Math.
 function mirror(get, on) { return on ? cache(() => { const p = get(); return stamp(p.w, p.h, (b) => { b.translate(p.w, 0); b.scale(-1, 1); b.drawImage(p, 0, 0, p.w, p.h); }); }) : get; }
 /* turned and squashed copies, made when first needed and kept while there is room. (px, py) is the pivot in the picture, it lands on (X, Y).
    N = steps in a full turn. second = true: only keep a pose that was asked for before, a pose seen for the first time is painted directly */
+/* where a picture really has paint: left and right end of every few rows. Turned stamps are cut tight around it, empty pixels cost as much as full ones */
+function outline(p) {
+  if (p.o) return p.o; const w = p.w, h = p.h, o = []; try { const a = p.getContext('2d').getImageData(0, 0, p.width, p.height).data, k = p.w / p.width, W1 = p.width; for (let y = 0; y < p.height; y += 2) { let i = 0, j = W1 - 1; const r = y * W1 * 4 + 3; while (i < W1 && a[r + i * 4] < 9) i++; if (i === W1) continue; while (a[r + j * 4] < 9) j--; o.push([(i - 1) * k, (y - 1) * k], [(j + 2) * k, (y - 1) * k], [(i - 1) * k, (y + 3) * k], [(j + 2) * k, (y + 3) * k]); } } catch (e) { /* opened as a file: not allowed to look */ }
+  return (p.o = o.length ? o : [[0, 0], [w, 0], [0, h], [w, h]]);
+}
 const SPUN = new Map(), SEEN = new Set(); let spunNo = -1, spunPx = 0;
 function spin(c, img, id, a, sy, px, py, X, Y, N = 96, kx = 1, second = false) {
   if (spunNo !== sizeNo) { SPUN.clear(); SEEN.clear(); spunNo = sizeNo; spunPx = 0; } const n = ((Math.round(a / TAU * N) % N) + N) % N, key = id + '/' + n + '/' + Math.round(kx * 40) + '/' + Math.round(sy * 40); let s = SPUN.get(key);
   if (!s) {
     const t = n * TAU / N, C = Math.cos(t), K = Math.sin(t); if (second && !SEEN.has(key)) { if (SEEN.size > 3000) SEEN.clear(); SEEN.add(key); c.save(); c.translate(X, Y); c.rotate(t); c.scale(kx, sy); c.drawImage(img, -px, -py, img.w, img.h); c.restore(); return; }
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const u of [-px * kx, (img.w - px) * kx]) for (const v of [-py * sy, (img.h - py) * sy]) { const x = u * C - v * K, y = u * K + v * C; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } x0 -= 1; y0 -= 1;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of outline(img)) { const u = (q[0] - px) * kx, v = (q[1] - py) * sy, x = u * C - v * K, y = u * K + v * C; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } x0 -= 1; y0 -= 1;
     s = { x: x0, y: y0, p: stamp(x1 - x0 + 1, y1 - y0 + 1, (b) => { b.translate(-x0, -y0); b.rotate(t); b.scale(kx, sy); b.drawImage(img, -px, -py, img.w, img.h); }) }; SPUN.set(key, s); spunPx += s.p.width * s.p.height;
-    for (const [k, o] of SPUN) { if (spunPx < 9e6 * Math.max(1, scale)) break; SPUN.delete(k); spunPx -= o.p.width * o.p.height; }
+    for (const [k, o] of SPUN) { if (spunPx < 8e6 * Math.max(1, scale * scale)) break; SPUN.delete(k); spunPx -= o.p.width * o.p.height; }
   }
   blit(c, s.p, X + s.x, Y + s.y);
 }
@@ -88,11 +93,11 @@ class Adam {
   }
   body(c) {
     const p = this.pic().b, s = S * this.z; if (this.fly && this.y > 900) return; this.arm(c, 1);
-    if (Math.abs(this.a) < .012 && this.z === 1) blit(c, p, this.x - 31 * s, this.y - 57 * s); else spin(c, p, 'b' + this.kim + this.kit + this.k, this.a, this.z, 31 * S, 57 * S, this.x, this.y, 240, this.z, true); this.headDraw(c);
+    spin(c, p, 'b' + this.kim + this.kit + this.k, this.a, this.z, 31 * S, 57 * S, this.x, this.y, 240, this.z, true); this.headDraw(c);
   }
   headDraw(c) {
     const p = this.pic(), z = this.z, d = this.dir, w = this.st.w * this.q, h = this.st.h * this.q, [x, y] = this.neck(), F = this.f, X = (u) => (u - .5) * w * d, Y = (v) => (v - .93) * h, t = this.tint || (this.red > .7 ? 'r2' : this.red > .3 ? 'r1' : ''), an = this.a + this.ha, kx = (1 - this.sq) * z, ky = (1 + this.sq) * z, C = Math.cos(an), K = Math.sin(an), at = (u, v) => [x + u * kx * C - v * ky * K, y + u * kx * K + v * ky * C];
-    if (Math.abs(an) < .02 && Math.abs(this.sq) < .012 && z === 1) blit(c, p.tint(t), x - w / 2, y - h * .93); else spin(c, p.tint(t), 'h' + this.kim + this.k + t, an, ky, w / 2, h * .93, x, y, 240, kx, true);
+    spin(c, p.tint(t), 'h' + this.kim + this.k + t, an, ky, w / 2, h * .93, x, y, 240, kx, true);
     for (const m of this.mess) { const [u, v] = at(X(m.x), Y(m.y)), q = splatOf(m.f || M.flav, m.s, Math.round(m.a * 3) & 7), k = Math.min(1, .4 + m.t * .12); if (k < 1) c.drawImage(q, u - q.w * k / 2, v - q.h * k / 2, q.w * k, q.h * k); else blit(c, q, u - q.w / 2, v - q.h / 2); }
     if (this.lump || this.ice || this.wide) {
       c.save(); c.translate(x, y); c.rotate(an); c.scale(kx, ky); if (this.lump) { const k = this.lump * (1 + Math.sin(Loop.tick * .3) * .06); c.drawImage(lumpPic(), X(F.n[0]) - 32 * k, Y(F.n[1]) - 30 * k, 64 * k, 60 * k); } if (this.ice) c.drawImage(icePic(), -w * .42, Y(F.h[1]) - 6, w * .84, 74);
@@ -207,6 +212,7 @@ function splash(x, y, n = 34) { ring(x, y, 130, '#fff'); bits(x, y, n, [FLAV[M.f
 
 /* ---------- how a round ends: small scenes ---------- */
 function win(team, how) {
+  if (M.ph !== 'son') SIGN = null;
   if (M.ph === 'son') return; M.ph = 'son'; if (how === 'slap') M.hearts = 0; if (how === 'dustu') M.loose = M.maxL; M.tl = []; M.how = how; const p = M.cu, s = M.se, c = M.cone, mine = team === 0, q = M.trick; let end = 128;
   if (how === 'kap') {
     c.on = 'el'; const bait = q && M.baited; freeze(7); quake(12); slow(20, .4); ses('kap'); ring(c.x, c.y, 120, '#7be495'); sparks(c.x, c.y, 16); word(bait ? 'KANDIRDI!' : pick(['KAPTI!', 'YAKALADI!', 'BENİM!']), W / 2, 150, 56, '#7be495', 70); point(team); if (mine) { count('kap'); if (bait) { count('kandir'); if (M.humans === 1) M.coins++; } }
@@ -254,7 +260,7 @@ function step() {
   }
   if (SIGN && ++SIGN.t > SIGN.m) SIGN = null; scene(); for (const p of M.men) p.step(); if (M.fire) { M.fire--; const [x, y] = M.cu.face('m'); for (let i = 0; i < 2 && FX.length < 150; i++) FX.push({ k: 3, x, y, vx: M.cu.dir * rnd(9, 17), vy: rnd(-2.5, 2.5), g: 0, s: rnd(18, 34), t: 0, m: rnd(16, 26) }); if (M.fire === 26) { M.se.tint = 'kara'; M.se.shake = 20; M.se.laugh = 0; } if (M.fire === 1) after(30, () => { if (M.se.tint === 'kara') M.se.tint = ''; }); }
   for (const p of M.peek) { const up = (M.duel && !M.over) || (M.cat && !M.over) ? -70 : M.ph === 'son' ? 66 + Math.sin(M.t * .35 + p.ph) * 14 : 40 + Math.sin(Loop.tick * .05 + p.ph) * 7; p.v = (p.v + (up - p.y) * .12) * .72; p.y += p.v; }
-  if (M.flying) { const f = M.flying; f.vy += f.g; f.x += f.vx; f.y += f.vy; f.a += .09; } for (let i = M.drops.length; i--;) { const f = M.drops[i]; f.v += .6; f.y += f.v; const h = f.p.head(); if (f.z) { f.x += (h.x - f.x) * .12; if (f.y > h.y - 92) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.25, .75), y: rnd(.08, .3), s: .4, a: rnd(-1, 1), t: 0 }); f.p.vsq -= .2; f.p.haty = -26; f.p.hatv = -5; ses('plop', .5); bits(f.x, f.y, 5, [FLAV[f.k][2], '#fff'], 5, .3, 8, 30); } } else if (f.y > h.y - 80) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.2, .8), y: rnd(.05, .5), s: .62, a: rnd(-1, 1), t: 0, f: f.k }); f.p.wide = 1; f.p.vsq -= .2; ses('plop'); quake(8); bits(f.x, f.y, 10, [FLAV[f.k][2], '#fff'], 8, .3, 10, 40); } } }
+  if (M.flying) { const f = M.flying; f.vy += f.g; f.x += f.vx; f.y += f.vy; f.a += .09; } for (let i = M.drops.length; i--;) { const f = M.drops[i]; f.v += .6; f.y += f.v; const h = f.p.head(); if (f.z) { f.x += (h.x - f.x) * .12; if (f.y > h.y - 92) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.25, .75), y: rnd(.08, .3), s: .4, a: rnd(-1, 1), t: 0 }); f.p.vsq -= .2; f.p.haty = -26; f.p.hatv = -5; ses('plop', .5); bits(f.x, f.y, 5, [FLAV[f.k][2], '#fff'], 5, .3, 8, 30); } } else if (f.y > h.y - 80) { M.drops.splice(i, 1); f.p.mess.push({ x: rnd(.2, .8), y: rnd(.05, .5), s: .62, a: rnd(-1, 1), t: 0, f: f.k }); f.p.wide = 1; f.p.vsq -= .2; ses('plop'); quake(8); bits(f.x, f.y, 10, [FLAV[f.k][2], '#fff'], 8, .3, 10, 40); } }
 }
 /* hands, leaning and little poses */
 function scene() {
@@ -306,7 +312,7 @@ robot = (team, was) => {
 function drawScoop(c, k, x, y, a, z) { if (z <= 0) return; if (z > 1.2) spin(c, BIG[k](), 'S' + k, a, z / 1.75, 86.5, 112, x, y, 240, z / 1.75); else spin(c, SCOOP[k](), 's' + k, a, z, 49.5, 64, x, y, 240, z); }
 function drawCone(c, x, y, a, sa, z, k, q = 1) { spin(c, conePic(), 'c', a, q, 31, 14, x, y, 240, q); drawScoop(c, k, x, y, a + sa, z); }
 /* the stick keeps its shape: seen from further away it is smaller as a whole */
-function drawStick(c, h, tip) { const dx = tip.x - h.x, dy = tip.y - h.y, k = clamp((hyp(dx, dy) + 52) / 340, .3, 1.35); c.save(); c.translate(tip.x, tip.y); c.rotate(Math.atan2(dy, dx)); c.drawImage(stickPic(), 22 - 340 * k, -10 * Math.max(k, .8), 340 * k, 20 * Math.max(k, .8)); c.restore(); }
+function drawStick(c, h, tip) { const dx = tip.x - h.x, dy = tip.y - h.y, k = Math.round(clamp((hyp(dx, dy) + 56) / 340, .3, 1.35) * 10) / 10; spin(c, stickPic(), 'q', Math.atan2(dy, dx), Math.max(k, .8), 318, 10, tip.x, tip.y, 240, k, true); }
 /* paints a picture that stands behind the counter: everything under the edge is cut off */
 function behind(c, p, x, y) { const n = Math.min(p.height, Math.round((CART + 1 - y) * scale)); if (n > 0) c.drawImage(p, 0, 0, p.width, n, Math.round((x - p.w / 2) * scale) / scale, Math.round((CART + 1) * scale - n) / scale, p.width / scale, n / scale); }
 const FULL = {}, fullPic = (k) => (FULL[k] ||= cache(() => stamp(99, 176, (c) => { c.drawImage(conePic(), 18, 50, 62.5, 125); c.drawImage(SCOOP[k](), 0, 0, 99, 89.5); })))();
@@ -346,12 +352,12 @@ function dark(c) {
   const x = clamp(M.cone.x, 0, W), y = clamp(M.cone.y - 10, 40, H), y0 = Math.max(0, y - 170), hh = Math.min(H, y + 170) - y0; c.fillStyle = '#060308'; c.fillRect(-30, -30, W + 60, Math.max(0, y - 169) + 30); c.fillRect(-30, y + 169, W + 60, H); c.fillRect(-30, y0, Math.max(0, x - 169) + 30, hh); c.fillRect(x + 169, y0, W, hh); c.drawImage(eyeHole(), 0, y0 - y + 170, 340, hh, x - 170, y0, 340, hh);
   for (const p of M.men) for (const j of [0, 2]) { const [ex, ey] = p.spot(p.f.e[j], p.f.e[j + 1]), g = p.G ? 1.3 : 1, b = (Loop.tick + p.blink) % 150 < 6 ? .1 : 1; if (hyp(ex - x, ey - y) < 100) continue; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 15 * g, 18 * g * b, 0, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(ex + clamp((x - ex) * .02, -6, 6), ey + clamp((y - ey) * .03, -5, 5), 7, 0, TAU); c.fill(); }
 }
-const TINY = {};
 /* hearts = patience of the customer, small scoops over the seller = what still can fall on them */
+const MET = [{}, {}]; function metPic(k, key, w, paint) { const m = MET[k]; key += '/' + sizeNo; if (m.key !== key) { m.key = key; m.p = stamp(w, 40, paint); } return m.p; }
 function meters(c) {
-  if (M.ph === 'gir') return; const cx0 = M.cu.x0, sx = M.se.x0, n = M.maxH, m = M.maxL, dark = heartPic[0](), red = heartPic[1](), low = M.hearts < 1 && Loop.tick % 20 < 10 ? 3 : 0;
-  for (let i = 0; i < n; i++) { const f = clamp(M.hearts - (n - 1 - i), 0, 1), x = cx0 - n * 21 + i * 42 + 2, h = Math.round(red.height * f), y = 22 + (f > 0 ? low : 0); if (f < 1) blit(c, dark, x, y); if (h > 0) c.drawImage(red, 0, red.height - h, red.width, h, Math.round(x * scale) / scale, (Math.round(y * scale) + red.height - h) / scale, red.width / scale, h / scale); }
-  const p = (TINY[M.flav] ||= cache(() => stamp(38, 34.4, (b) => b.drawImage(SCOOP[M.flav](), 0, 0, 38, 34.4))))(); for (let i = M.loose; i < m; i++) blit(c, p, sx - m * 19 + i * 38, 24 + (M.loose === m - 1 && Loop.tick % 16 < 8 ? 4 : 0));
+  if (M.ph === 'gir') return; const n = M.maxH, m = M.maxL, f = Math.ceil(M.hearts * 14) / 14, low = M.hearts < 1 && Loop.tick % 20 < 10 ? 3 : 0;
+  const a = metPic(0, f + '/' + n, n * 42, (b) => { for (let i = 0; i < n; i++) { const v = clamp(f - (n - 1 - i), 0, 1), r = heartPic[1](), h = Math.round(r.height * v); if (v < 1) b.drawImage(heartPic[0](), i * 42 + 2, 0, 38, 36); if (h > 0) b.drawImage(r, 0, r.height - h, r.width, h, i * 42 + 2, 36 * (1 - v), 38, 36 * v); } }); blit(c, a, M.cu.x0 - n * 21, 22 + low);
+  if (M.loose < m) { const l = M.loose, p = metPic(1, l + '/' + m + M.flav, (m - l) * 38, (b) => { for (let i = 0; i < m - l; i++) b.drawImage(SCOOP[M.flav](), i * 38, 0, 38, 34.4); }); blit(c, p, M.se.x0 - m * 19 + l * 38, 24 + (l === m - 1 && Loop.tick % 16 < 8 ? 4 : 0)); }
 }
 /* role for a moment in every round, the keys only in the first two rounds */
 const PILLS = {}, pill = (s, z, col) => (PILLS[s + z] ||= cache(() => { const t = textStamp(s, z, col, null), h = Math.round(z * 1.5), w = t.w + 8; return stamp(w, h, (b) => { b.fillStyle = 'rgba(20,8,6,.84)'; b.beginPath(); b.roundRect(0, 0, w, h, h * .4); b.fill(); b.drawImage(t, 4, h / 2 - z * .93, t.w, t.h); }); }))();

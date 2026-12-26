@@ -39,7 +39,7 @@ class Pehlivan {
   make() { const s = this.s, o = IMG['o-' + this.kim], f = IMG['f-' + this.kit], st = this.st, k = 1.42 * s * this.headS * (st.w > 80 ? 1.12 : 1), w = st.w * k, h = st.h * k, head = cut(o, 0, 0, Math.round(st.w * 2), st.h * 2, w, h), belly = bellyPic(this.kim, this.kit, this.kemer), H2 = st.h, B = redOf(belly, .27), D = redOf(head, .5); for (const p of B) { p.ox = p.oy = BEL / 2; p.round = 1; } D[0].ox = w / 2; D[0].oy = h * .9; return { head: D, belly: B, arm: [armPic(o, H2, s, .15), armPic(o, H2, s, .6)], shorts: cut(f, 0, 194, 124, 62, 98 * s, 42 * s), shoe: cut(f, 128, 0, 80, 48, 54 * s, 32 * s) }; }
   get leg() { return LEGH * this.s * (1 - this.sq * .5); }
   get base() { return R0 * this.s * this.fat * (this.flat ? .8 : 1); }
-  get mass() { return (.7 + this.st.guc * .1) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
+  get mass() { return (.85 + this.st.guc * .05) * Math.pow(this.s, .8) * this.fat * (1 + .5 * this.q) * (this.flat ? .75 : 1) * (this.heavy || 1); }
   get free() { return !this.ko && !this.rise && !this.stun; }
   headAt() { const h = this.r * .86 + this.st.h * .52 * this.s * this.headS - this.hy, a = this.a; return { x: this.x + Math.sin(a) * h, y: this.y - Math.cos(a) * h, r: this.st.h * .58 * this.s * this.headS }; }
   /* a push that shakes the belly like jelly */
@@ -86,7 +86,7 @@ function step() {
   for (let i = 0; i < M.men.length; i++) for (let j = i + 1; j < M.men.length; j++) meet(M.men[i], M.men[j]);
   if (r.rope && !M.wait) rope(r.rope); items(); tip();
   // nobody fell for a while: the tray goes mad and gets smaller
-  if (M.t === 540 && !M.wait) { M.mad = 1; word('TEPSİ KÜÇÜLÜYOR!', W / 2, 180, 38, '#ff9d3c', 90); Efe.tin(1.5); quake(8); } if (M.mad && !M.wait) M.L = Math.max(80, M.L - .65);
+  if (M.t === 540 && !M.wait) { M.mad = pick([-1, 1]); word('TEPSİ KÜÇÜLÜYOR!', W / 2, 180, 38, '#ff9d3c', 90); Efe.tin(1.5); quake(8); } if (M.mad && !M.wait) M.L = Math.max(80, M.L - .65);
   for (const f of M.fans) { f.vj += .55; f.j += f.vj; if (f.j > 0) { f.j = 0; f.vj = Math.random() < (M.wait ? .12 : .012) ? -rnd(2, 5) : 0; } }
   for (let i = M.waves.length; i--;) if (++M.waves[i].t > 40) M.waves.splice(i, 1);
   M.vz += (1 - M.zoom) * .05; M.vz *= .8; M.zoom += M.vz;
@@ -95,7 +95,7 @@ function step() {
 /* the tray: slow and heavy, tips to the heavier side */
 function tip() {
   const r = M.rule; let load = 0; for (const p of M.men) if (p.mode === 'yer') load += p.mass * p.u / L0;
-  let to = load * .36 * (r.tip || 1); if (M.mad) to += Math.sin(M.t * .045) * .2; to = clamp(to, -MAXA, MAXA); M.w += (to - M.th) * .0036; M.w *= .965; M.th += M.w; if (Math.abs(M.th) > MAXA) { M.th = MAXA * sgn(M.th); if (Math.abs(M.w) > .004) { Efe.tin(.6); quake(4); } M.w *= -.3; }
+  let to = load * .36 * (r.tip || 1); if (M.mad) to += Math.sin((M.t - 540) * .045) * .2 * M.mad; to = clamp(to, -MAXA, MAXA); M.w += (to - M.th) * .0036; M.w *= .965; M.th += M.w; if (Math.abs(M.th) > MAXA) { M.th = MAXA * sgn(M.th); if (Math.abs(M.w) > .004) { Efe.tin(.6); quake(4); } M.w *= -.3; }
   if (Math.abs(M.w) > .0035 && M.t % 13 === 0) Efe.tepsi(Math.min(1, Math.abs(M.w) * 120));
 }
 /* where a round body touches the tray: u along it, h over it */
@@ -161,6 +161,7 @@ function air(p, r, g, b) {
   if (r.float) { if (p.ch > 6 && p.free) { p.vy -= .62; p.vy = Math.max(p.vy, p.y < 250 ? -.4 : -4.2); p.vx += p.want * .06; } p.vx *= .99; } else if (p.ch > 9) g *= 1.45; // a full belly comes down like a bomb
   if (p.y < 120 && p.vy < 0) p.vy += .3; p.vy = Math.min(13, p.vy + g); p.x += p.vx; p.y += p.vy; if (p.ko) { p.ko = Math.max(2, p.ko - 1); p.a += p.va; } else { const lean = clamp(p.at ? -p.want * .3 : p.vx * .03, -.4, .4); p.a += (lean - p.a) * .2; if (p.at && p.t % 2) flameOf(p); }
   const [u, h] = spot(p.x, p.y), hh = p.leg * (p.ko ? .3 : 1) + p.r * .96, vn = p.vy * Math.cos(M.th) - p.vx * Math.sin(M.th);
+  if (p.ko && p.grip && !M.mad && !M.wait && Math.abs(u) > M.L - 34 && p.vx * u > 0) p.vx *= .72; // the first big blow of a round ends on the rim, not over it
   if (h < hh && h > -4 && vn > 0) { if (Math.abs(u) < M.L + 4) touch(p, u, vn, r); else if (Math.abs(u) < M.L + p.r * .55 && h > p.r * .3) { p.u = u; p.vu = sgn(u) * 1.2; slip(p, sgn(u)); } }
 }
 const flameOf = (p) => { if (p.at > .6) puff(p.x - p.want * p.r * .8, p.y + rnd(-20, 30), 1, p.at > .8 ? 'rgba(255,120,40,.75)' : 'rgba(255,220,160,.6)', 1); };
@@ -214,7 +215,7 @@ function hit(a, b, nx, ny, va, vb) {
   const r = M.rule, B = r.bounce || (r.stick ? 1.2 : 1), wall = (p) => (p.ch > 9 && p.mode === 'yer' ? p.q : 0), pow = (p, v) => p.mass * v * (p.mode === 'balon' ? (r.homing ? 1.5 : 1.1) : p.ko ? .55 : p.at ? 1 + p.at * .28 : p.hopT ? .4 : .8), Ja = pow(a, va), Jb = pow(b, vb), wa = wall(a), wb = wall(b);
   // what each side feels: the rival's blow, less with a full belly; and your own blow thrown back, more against a full belly
   const da = ((Jb * (1 - .66 * wa) + Ja * (.22 + .86 * wb)) / a.mass) * .8 * B, db = ((Ja * (1 - .66 * wb) + Jb * (.22 + .86 * wa)) / b.mass) * .8 * B, top = Math.max(da, db), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-  const wasA = a.at, wasB = b.at, balA = a.mode === 'balon', balB = b.mode === 'balon'; const back = (at, w) => (at > 0 && w > .3 ? .8 : 1); /* thrown back by a wall is a little softer than a real blow */ thrown(a, da, -nx, ny, back(wasA, wb)); thrown(b, db, nx, ny, back(wasB, wa)); const lose = da > db ? a : b, win = lose === a ? b : a, wq = lose === a ? wb : wa, counter = wq > .3 && (lose === a ? wasA : wasB) > 0 && Math.min(da, db) < top * .8; if (wa) { a.ch = 0; a.q = 0; a.need = 1; } if (wb) { b.ch = 0; b.q = 0; b.need = 1; } lose.by = win.team;
+  const wasA = a.at, wasB = b.at, balA = a.mode === 'balon', balB = b.mode === 'balon'; const back = (at, w) => (at > 0 && w > .3 ? .8 : 1); /* thrown back by a wall is a little softer than a real blow */ thrown(a, da, -nx, -ny, back(wasA, wb)); thrown(b, db, nx, ny, back(wasB, wa)); const lose = da > db ? a : b, win = lose === a ? b : a, wq = lose === a ? wb : wa, counter = wq > .3 && (lose === a ? wasA : wasB) > 0 && Math.min(da, db) < top * .8; if (wa) { a.ch = 0; a.q = 0; a.need = 1; } if (wb) { b.ch = 0; b.q = 0; b.need = 1; } lose.by = win.team;
   const side = sgn(nx); a.bump(.04 + da * .011, side * (.05 + da * .012)); b.bump(.04 + db * .011, -side * (.05 + db * .012)); a.vhy -= da * .5; b.vhy -= db * .5; sparks(x, y, 6 + top, '#ffe9b0', 5 + top * .6); ring(x, y, 40 + top * 9, '#fff'); if (win.mode !== 'balon' && top > 4) win.pop = 0;
   if (top > 8.4) { Efe.gum(); Efe.boing(1.1); freeze(9); quake(9 + top); slow(12, .4); M.vz = .035; M.at = x; word(counter ? pick(['DUVAR!', 'YEMEZLER!', 'GERİ DÖN!']) : balA || balB ? 'ROKET!' : pick(['GÜÜÜM!', 'BOOOİNG!', 'UÇTU UÇTU!', 'ŞLAAAP!']), x, y - 90, 50, counter ? '#7be495' : '#ffd23e', 55); for (const f of M.fans) f.vj = -rnd(3, 8); if (!M.idle) Ses.ooh(.6); }
   else if (top > 4.6) { Efe.boing(top / 8); Efe.vur(.9); freeze(5); quake(top); M.vz = .012; M.at = x; word(counter ? pick(['SEKTİ!', 'YEMEZLER!']) : pick(['BOİNG!', 'ŞLAP!', 'GÜM!', 'TOS!']), x, y - 80, 34, counter ? '#7be495' : '#ffb35c', 45); }

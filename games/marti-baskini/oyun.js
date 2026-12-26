@@ -36,7 +36,7 @@ function newGull(p, t, look) {
   return { p, kit: t.kit, kim: t.kim[0], look, L, s: L.s || 1, base: L.s || 1, cr: 5.5 + (L.cr || 0) + (st.hiz - 3) * .1, tr: .078 + (L.tr || 0) + (st.zip - 3) * .002, pow: (L.pow || 0) + (st.guc - 3) * .22, x: p ? W - 90 : 90, y: CY + 10, sp: 5, a: 0, dir: p ? -1 : 1, face: p ? -1 : 1, ex: 0, ey: 0, stack: [], ko: 0, safe: 0, blind: 0, big: 0, heat: 0, flap: p * 2, wing: 0, sq: 0, vsq: 0, spin: 0, held: 0, belly: 60, gak: 0, pay: null, bot: null, tail: [0, 0, 0, 0], joy: 0 };
 }
 function newMatch(o, idle) {
-  flat(); M = { ...o, idle, sc: [0, 0], show: [0, 0], coins: 0, t: 0, part: -1, over: 0, rule: RULES[0], men: [], items: [], shoes: [], poops: [], fly: [], loot: [[], []], owner: [{ j: 0, a: 0, goo: 0 }, { j: 0, a: 0, goo: 0 }], wind: 0, tilt: 0, slide: 0, waveT: -1, clash: 0, dbl: 1, draw2: 0, bag: null };
+  tiles = null; M = { ...o, idle, sc: [0, 0], show: [0, 0], coins: 0, t: 0, part: -1, over: 0, rule: RULES[0], men: [], items: [], shoes: [], poops: [], fly: [], loot: [[], []], owner: [{ j: 0, a: 0, goo: 0 }, { j: 0, a: 0, goo: 0 }], wind: 0, tilt: 0, slide: 0, waveT: -1, clash: 0, dbl: 1, draw2: 0, bag: null };
   const mine = LOOK[Mine.ball] ? Mine.ball : 'klasik', all = Object.keys(LOOK).filter((k) => k !== 'karga'); M.gulls = [newGull(0, o.teams[0], idle ? pick(all) : mine), newGull(1, o.teams[1], idle ? pick(all) : o.look || (o.humans === 2 ? pick(all.filter((k) => k !== mine)) : pick(all)))];
   for (const p of [0, 1]) M['own' + p] = headPic(M.teams[p].kim[0], 86); scenery(M.teams.map((t) => KITCOL[t.kit])); M.bagOf = Bag(RULES); if (o.rule0 && !idle) { const b = M.bagOf; let n = 0; M.bagOf = () => (n++ ? b() : b(o.rule0)); } FX.length = SAY.length = 0; const granny = 2 + (Math.random() * 2 | 0); SLOT.forEach((x, i) => { const p = { i, x0: x, x, hot: 0, k: null }; M.men.push(p); reborn(p, i === granny); p.dk = 1; p.t = 14 + i * 9; if (p.nine) p.throwT = CALM + 60; });
   startPart(0); if (!idle) { warmUp(); SES.kornaKisa(); SES.gak(); Ses.music('action'); }
@@ -125,7 +125,7 @@ function launch(p, vx, vy) { const i = p.item; if (!i) return; p.item = null; Ob
 function near(p, up) { let best = null, bd = 1e9; for (const g of M.gulls) { const d = hyp(g.x - p.x, (g.y - 392) * .7); if (d < bd && (!up || !g.ko)) { bd = d; best = g; } } return [best, bd]; }
 function manStep(p) {
   const k = p.k, r = M.rule; p.x = clamp(p.x0 + M.slide, 60, W - 60); const [g, gd] = near(p); if (p.t > 0) p.t--; if (p.goo) p.goo--; if (p.just) p.just--; if (p.jolt) p.jolt--; if (p.lump) p.lump--; p.vsq += -p.sq * .2; p.vsq *= .8; p.sq = clamp(p.sq + p.vsq, -.35, .35);
-  let low = 0, h0 = [-22, 8], h1 = [51, 78], lean = Math.sin(M.t * .04 + p.phase) * .05 + (M.waveT >= 0 ? M.tilt * 2 : 0) + M.wind * .05, tilt = 0, shakeX = 0; const T = M.t + p.i * 17;
+  let low = 0, h0 = [-22, 8], h1 = [51, 78], lean = Math.sin(M.t * .04 + p.phase) * .022 + (M.waveT >= 0 ? M.tilt * 2 : 0) + M.wind * .05, tilt = 0, shakeX = 0; const T = M.t + p.i * 17;
   if (g && Math.abs(g.x - p.x) > 34 && p.st !== 'vur' && p.st !== 'kur') k.dir = g.x > p.x ? 1 : -1; if (g && gd < 420) tilt = -clamp((340 - g.y) / 420, -.1, .42) * k.dir;
   if (p.item && KIND[p.item.k].top) h1 = [26, 6]; if (p.item && p.item.k === 'telefon') h1 = [52, 64]; if (p.item?.k === 'yastik') h1 = [48, 66]; if (p.nine) h1 = p.item ? [46, 66] : [30, -2];
   if (p.st === 'bak') {
@@ -140,9 +140,9 @@ function manStep(p) {
   } else if (p.st === 'egil') { low = .92; h0 = [-20, 90]; h1 = [20, 90]; if (!p.t) setMan(p, 'bak', 0); }
   else if (p.st === 'kur') { // granny takes aim, clearly
     const t = p.aim; k.dir = t.x > p.x ? 1 : -1; h1 = [6, 98]; lean = -.13 * k.dir; if (p.t < 12) shakeX = rnd(-2, 2); if (!p.t) { setMan(p, 'bak', 24); p.throwT = rnd(120, 210) * (r.nine > 2 ? 1.25 : 1); if (p.item) { const i = p.item, F = hyp(t.x - i.x, t.y - i.y) / 10.5, tx = t.x + (t.ko ? 0 : t.face * Math.cos(t.a) * t.sp * F * .92), ty = t.y + Math.sin(t.a) * t.sp * F * .5; M.shoes.push({ x: i.x, y: i.y, vx: clamp((tx - i.x) / F, -11, 11), vy: (ty - i.y) / F - .05 * F, a: 0, va: k.dir * .38, by: p, t: 0 }); p.item = null; p.t = 60; SES.at(); word(pick(['AL SANA!', 'EDEPSİZ!', 'KIŞŞT!']), p.x, 300, 26, '#ff9ccb', 36); p.vsq = .12; } } }
-  else if (p.st === 'igren') { const w = Math.sin(T * .5) * 7; h0 = [-42 + w, 90]; h1 = [50 - w, 92]; shakeX = Math.sin(T * .9) * 2; if (p.item && KIND[p.item.k].top) h1 = [50 - w, 88]; if (!p.t) setMan(p, 'bak', 0); }
+  else if (p.st === 'igren') { const w = 0; h0 = [-42 + w, 90]; h1 = [50 - w, 92]; shakeX = Math.sin(T * .9) * 3; if (p.item && KIND[p.item.k].top) h1 = [50 - w, 88]; if (!p.t) setMan(p, 'bak', 0); }
   else if (p.st === 'sersem') { h0 = [-24, -4]; h1 = [28, -4]; lean = Math.sin(T * .14) * .22; if (!p.t) setMan(p, 'bak', p.item ? 0 : 50); }
-  else if (p.st === 'bagir') { const w = Math.sin(T * .7) * 9; if (p.bald) { h0 = [-37 + w * .4, 104]; h1 = [40 + w * .4, 104]; } else { h0 = [-44, 82 + w]; h1 = [52, 82 - w]; } shakeX = Math.sin(T * 1.7) * 1.8; p.vsq += Math.sin(T * .6) * .012; if (!p.t) setMan(p, 'bak', p.bald ? 90 : rnd(40, 110)); }
+  else if (p.st === 'bagir') { const w = (T >> 3 & 1) * 14 - 7; if (p.bald) { h0 = [-37 + w * .4, 104]; h1 = [40 + w * .4, 104]; } else { h0 = [-44, 82 + w]; h1 = [52, 82 - w]; } shakeX = Math.sin(T * 1.7) * 2.6; if (!p.t) setMan(p, 'bak', p.bald ? 90 : rnd(40, 110)); }
   else if (p.st === 'git') { low = 1; if (!p.t && p.dk > .96) { reborn(p, p.next === undefined ? !!p.nine : p.next); SES.cikis(); return; } }
   if (M.over) { h0 = [-30, 88 + Math.sin(T * .4) * 9]; h1 = [36, 88 - Math.sin(T * .4) * 9]; low = 0; }
   if (p.jolt) low = -.14; if (p.t && p.st === 'bak' && p.dk > .9) low = 1; p.dk += (low - p.dk) * (low > p.dk ? .3 : .16);
@@ -193,7 +193,7 @@ function step() {
   for (let n = M.fly.length; n--;) { const f = M.fly[n], q = nestAt(f.p); if (++f.t > 13) { M.loot[f.p].push(f.i.k); if (M.loot[f.p].length > 4) M.loot[f.p].shift(); M.fly.splice(n, 1); } else { const k = f.t / 13; f.i.x = mix(f.x, q.x + (n % 3 - 1) * 16, k); f.i.y = mix(f.y, q.y - 8, k) - Math.sin(k * PI) * 46; f.i.a += .2; } }
 }
 function finish() {
-  M.over = 1; const w = M.sc[0] > M.sc[1] ? 0 : 1, l = M.gulls[1 - w]; M.win = w; if (M.rule.off) M.rule.off(M); flat(); SES.dudukSon(); freeze(8); quake(10); if (!M.idle) Banner.show('BİTTİ!', ''); else Banner.t = 999; M.items = M.items.filter((i) => !i.hang); if (l.stack.length) spill(l, 3); l.ko = 0; l.safe = 0; l.a = 0; l.big = M.gulls[w].big = 0; M.poops.length = 0;
+  M.over = 1; const w = M.sc[0] > M.sc[1] ? 0 : 1, l = M.gulls[1 - w]; M.win = w; if (M.rule.off) M.rule.off(M); SES.dudukSon(); freeze(8); quake(10); if (!M.idle) Banner.show('BİTTİ!', ''); else Banner.t = 999; M.items = M.items.filter((i) => !i.hang); if (l.stack.length) spill(l, 3); l.ko = 0; l.safe = 0; l.a = 0; l.big = M.gulls[w].big = 0; M.poops.length = 0;
 }
 /* everybody throws a slipper at the loser, the winner sits on the loot */
 function ending() {
@@ -225,11 +225,11 @@ robot = (p, was) => (M ? think(M.gulls[p], M.idle ? .75 : M.level, was) : 0);
 /* On whole pixels a picture is copied as it is, between pixels it has to be mixed, which takes four times as long. blit puts a ready picture on whole pixels. */
 let TX = 0, TY = 0; const at0 = (c, p, x, y) => c.drawImage(p, x, y, p.w, p.h);
 const blit = (c, p, x, y) => { c.setTransform(1, 0, 0, 1, Math.round(TX + x * scale), Math.round(TY + y * scale)); c.drawImage(p, 0, 0); c.setTransform(scale, 0, 0, scale, TX, TY); };
-/* When the sea is rough the whole deck tilts: the backdrop is copied in upright strips, each a bit higher or lower. The engine's own copy underneath is switched off meanwhile. */
-let bigBg = null, bigNo = 0; const flat = () => { if (bigBg) { bgCv = bigBg; bigBg = null; bgOld = true; } };
+/* When the sea is rough the deck tilts against the sea and the city: everything below SEA is cut into narrow upright tiles that sit a bit higher or lower. Each tile has some more water above and planks below */
+const SEA = 298, TILE = 12, MORE = 40; let tiles = null, tileNo = -1;
 function sway(c, tilt) {
-  if (!bigBg || bigNo !== sizeNo) { bigBg = bgCv; bigNo = sizeNo; bgCv = document.createElement('canvas'); bgCv.width = bgCv.height = 1; } const B = bigBg, w = B.width, h = B.height, ox = TX | 0, oy = TY | 0; c.setTransform(1, 0, 0, 1, 0, 0); let x = 0;
-  while (x < w) { const s = Math.round(tilt * (x - w / 2)); let e = x + 6; while (e < w && Math.round(tilt * (e - w / 2)) === s) e++; e = Math.min(w, e); const n = e - x, g = Math.abs(s); if (s > 0) c.drawImage(B, x, 0, n, g + 1, x + ox, oy, n, g + 1); if (s < 0) c.drawImage(B, x, h - g - 1, n, g + 1, x + ox, h - g - 1 + oy, n, g + 1); c.drawImage(B, x, 0, n, h, x + ox, s + oy, n, h); x = e; } c.setTransform(scale, 0, 0, scale, TX, TY);
+  const w = cv.width, y = Math.round(SEA * scale), m = Math.round(MORE * scale), hh = cv.height - y; if (!tiles || tileNo !== sizeNo) { tileNo = sizeNo; tiles = []; for (let x = 0; x < w; x += TILE) { const k = document.createElement('canvas'); k.width = TILE; k.height = hh + 2 * m; const b = k.getContext('2d'); b.drawImage(bgCv, x, y - 3, TILE, 3, 0, 0, TILE, m + 1); b.drawImage(bgCv, x, y + hh - m, TILE, m, 0, m + hh, TILE, m); b.drawImage(bgCv, x, y, TILE, hh, 0, m, TILE, hh); tiles.push(k); } }
+  const ox = TX | 0, oy = TY | 0; c.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < tiles.length; i++) { const s = m - clamp(Math.round(tilt * (i * TILE + TILE / 2 - w / 2)), -m, m); c.drawImage(tiles[i], 0, s, TILE, hh, i * TILE + ox, y + oy, TILE, hh); } c.setTransform(scale, 0, 0, scale, TX, TY);
 }
 /* a thing turned in steps of 15 degrees, every step is painted once and kept */
 const TURN = 24, spun = new Map(); let spunNo = -1;
@@ -239,9 +239,9 @@ function drawItem(c, i) { if (i.age > 330 && !i.roll && !i.hang && i.loose && i.
 /* Turned pictures are slow on a PC without a graphics card, so everybody is painted into a picture of their own, only as often as needed. It reaches a bit below the screen. */
 const LOW = 30, headOf = (p) => (p.nine ? { x: p.k.x + (33 + p.k.a * 100) * p.k.dir, y: p.k.y - 100, r: 48 } : p.k.head());
 function drawMan(c, p) {
-  if (p.dk > .985) return; const k = p.k, big = k.headS > 1.3, i = p.item, top = i && KIND[i.k].top && !p.nine, w = big ? 280 : p.nine ? 224 : top && isWig(i.k) ? 212 : 178, h = LOW + (big ? 330 : p.nine ? 226 : top ? 268 : i && i.k === 'yastik' ? 262 : 226), now = p.sprNo !== sizeNo || p.sprItem !== i || p.sprKim !== p.kim || p.sprH !== h || p.sprW !== w || (p.goo > 0) !== p.sprGoo, every = Math.abs(p.dk - p.sdk) > .012 || Math.abs(p.sq) > .05 ? 2 : p.st === 'vur' || p.st === 'kur' ? 3 : p.st !== 'bak' ? 4 : 9; let s = p.spr;
+  if (p.dk > .985) return; const k = p.k, big = k.headS > 1.3, i = p.item, top = i && KIND[i.k].top && !p.nine, w = big ? 280 : p.nine ? 224 : top && isWig(i.k) ? 212 : 178, h = LOW + (big ? 330 : p.nine ? 226 : top ? 268 : i && i.k === 'yastik' ? 262 : 226), now = p.sprNo !== sizeNo || p.sprItem !== i || p.sprKim !== p.kim || p.sprH !== h || p.sprW !== w || (p.goo > 0) !== p.sprGoo, H0 = k.hands[0], H1 = k.hands[1], look = now ? 99 : Math.abs(H0.x - k.x - p.s0) + Math.abs(H0.y - k.y - p.s1) + Math.abs(H1.x - k.x - p.s2) + Math.abs(H1.y - k.y - p.s3) + Math.abs(k.a - p.s4) * 130 + Math.abs(k.ha - p.s5) * 70 + Math.abs(p.sq - p.s6) * 90 + (k.dir !== p.s7 ? 20 : 0) + (p.goo && p.goo < 22 ? 7 : 0) + (p.bald !== p.s8 ? 20 : 0); let s = p.spr;
   if (!s || p.sprNo !== sizeNo || p.sprH !== h || p.sprW !== w) s = p.spr = stamp(w, h, () => {});
-  if (now || (M.t >= Math.min(p.due, p.sprT + every) && M.brush > 0)) { M.brush--; p.sky = k.y; p.due = M.t + every; const b = s.getContext('2d'); p.sx = k.x; p.sdk = p.dk; p.sprNo = sizeNo; p.sprItem = i; p.sprKim = p.kim; p.sprH = h; p.sprW = w; p.sprGoo = p.goo > 0; p.sprT = M.t; b.imageSmoothingQuality = 'low'; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, s.width, s.height); b.setTransform(scale, 0, 0, scale, Math.round((w / 2 - p.sx) * scale), Math.round((h - H - LOW) * scale)); paintMan(b, p); }
+  if (now || (look > 7 && M.brush > 0 && M.t - p.sprT > 1)) { M.brush--; p.sky = k.y; const b = s.getContext('2d'); p.sx = k.x; p.s0 = H0.x - k.x; p.s1 = H0.y - k.y; p.s2 = H1.x - k.x; p.s3 = H1.y - k.y; p.s4 = k.a; p.s5 = k.ha; p.s6 = p.sq; p.s7 = k.dir; p.s8 = p.bald; p.sprNo = sizeNo; p.sprItem = i; p.sprKim = p.kim; p.sprH = h; p.sprW = w; p.sprGoo = p.goo > 0; p.sprT = M.t; b.imageSmoothingQuality = 'low'; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, s.width, s.height); b.setTransform(scale, 0, 0, scale, Math.round((w / 2 - p.sx) * scale), Math.round((h - H - LOW) * scale)); paintMan(b, p); }
   blit(c, s, k.x - w / 2, H + LOW - h + clamp(k.y - p.sky, -LOW, 400)); const T = headOf(p);
   if (p.nine) { if (p.st === 'kur') mark(c, T.x, T.y - 74); return; }
   if (p.bald && !top) { const t = M.t % 70; if (t < 26) { const z = Math.sin(t / 26 * PI) * 15, x = T.x + 9 * k.dir, y = T.y - T.r * .86; poly(c, [x, y - z, x + z * .2, y - z * .2, x + z, y, x + z * .2, y + z * .2, x, y + z, x - z * .2, y + z * .2, x - z, y, x - z * .2, y - z * .2], '#fff'); } }
@@ -263,29 +263,29 @@ const lumpPic = cache(() => stamp(26, 24, (c) => { gBall(c, 13, 14, 11.5, '#ff6a
 const goo = (c, x, y, k, t) => { const z = 82 * k, d = Math.min(14, (170 - t) * .14); c.globalAlpha = Math.min(1, t / 20); c.drawImage(messPic(), x - z / 2, y - z * .5 + d * .4, z, z * 1.05 + d); c.globalAlpha = 1; };
 const markPic = cache(() => textStamp('!', 40, '#ff4a3a', '#fff')), mark = (c, x, y) => { const p = markPic(); blit(c, p, x - p.w / 2, y - p.h / 2 + Math.sin(M.t * .7) * 3); };
 /* a gull from its parts: far wing, body, scarf, head, near wing. Poses are painted once and kept, cut close, because empty pixels cost time too */
-const gullSpr = new Map(); let gullNo = -1; const BEATS = 6;
+const gullSpr = new Map(); let gullNo = -1; const BEATS = 5;
 const wingAt = (g, dive) => { if (g.ko) return [g.flap & 1 ? .9 : -.6, -.35]; if (dive) return [.62 + (g.flap & 1 ? .08 : 0), -1.12]; const u = Math.sin(g.flap / BEATS * TAU), k = .2 + .72 * u; return [Math.abs(k) < .22 ? .22 * (k < 0 ? -1 : 1) : k, -.42 + u * .16]; };
-/* turn: 1 = side view, smaller = half way through a turn */
-function pose(look, kim, col, z, A, B, ko, dive, open, mess, dir, turn) {
-  if (gullNo !== sizeNo || gullSpr.size > 700) { gullSpr.clear(); gullNo = sizeNo; } const key = look + kim + col + z + '|' + A + '|' + B + ko + dive + open + mess + dir + turn; let s = gullSpr.get(key); if (s) return s;
-  const g = { flap: B, ko }, a = ko ? A / 16 * TAU : A / 6 * .86, [wk, wa] = wingAt(g, dive), fx = z * turn * dir, m0 = new DOMMatrix_(fx, z, a); let x0 = 0, y0 = 0, x1 = 0, y1 = 0; const see = (m, x, y) => { const [u, v] = m.at(x, y); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }, quad = (m, x, y, w, h) => { see(m, x, y); see(m, x + w, y); see(m, x, y + h); see(m, x + w, y + h); };
+function pose(look, kim, col, z, A, B, ko, dive, open, dir) {
+  if (gullNo !== sizeNo || gullSpr.size > 700) { gullSpr.clear(); gullNo = sizeNo; } const key = look + kim + col + z + '|' + A + '|' + B + ko + dive + open + dir; let s = gullSpr.get(key); if (s) return s;
+  if (dir < 0) { const m = pose(look, kim, col, z, A, B, ko, dive, open, 1); s = stamp(m.w, m.h, (c) => { c.setTransform(-1, 0, 0, 1, Math.ceil(m.w * scale), 0); c.drawImage(m, 0, 0); }); s.ox = -m.ox - Math.ceil(m.w * scale) / scale; s.oy = m.oy; gullSpr.set(key, s); return s; }
+  const g = { flap: B, ko }, a = ko ? A / 8 * TAU : A / 5 * .86, [wk, wa] = wingAt(g, dive), fx = z, m0 = new DOMMatrix_(fx, z, a); let x0 = 0, y0 = 0, x1 = 0, y1 = 0; const see = (m, x, y) => { const [u, v] = m.at(x, y); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }, quad = (m, x, y, w, h) => { see(m, x, y); see(m, x + w, y); see(m, x, y + h); see(m, x + w, y + h); };
   quad(m0, -58, -31, BODY[0], BODY[1]); quad(m0, NECK[0] - 24, NECK[1] - (LOOK[look].hat || LOOK[look].head ? 66 : 32), 72, LOOK[look].hat || LOOK[look].head ? 92 : 58); for (const [ox, d] of [[0, 0], [15, .22]]) { const m = m0.then(SHO[0] + ox, SHO[1], wa + d, wk); quad(m, -WING[2], -WING[3], WING[0], WING[1]); }
-  x0 = Math.floor(x0 * scale) / scale - 1; y0 = Math.floor(y0 * scale) / scale - 1; s = stamp(x1 - x0 + 2, y1 - y0 + 2, (c) => { c.translate(-x0, -y0); c.scale(fx, z); c.rotate(a); paintGull(c, look, kim, col, wk, wa, ko, dive, open, mess); }); s.ox = x0; s.oy = y0; gullSpr.set(key, s); return s;
+  x0 = Math.floor(x0 * scale) / scale - 1; y0 = Math.floor(y0 * scale) / scale - 1; s = stamp(x1 - x0 + 2, y1 - y0 + 2, (c) => { c.translate(-x0, -y0); c.scale(fx, z); c.rotate(a); paintGull(c, look, kim, col, wk, wa, dive, open); }); s.ox = x0; s.oy = y0; gullSpr.set(key, s); return s;
 }
 /* small turn and stretch sum, to know how much room a pose needs */
 class DOMMatrix_ { constructor(kx, ky, a, x = 0, y = 0, up = null) { Object.assign(this, { kx, ky, c: Math.cos(a), s: Math.sin(a), x, y, up }); } at(x, y) { if (this.up) { y *= this.ky; const u = x * this.c - y * this.s + this.x, v = x * this.s + y * this.c + this.y; return this.up.at(u, v); } return [(x * this.c - y * this.s) * this.kx, (x * this.s + y * this.c) * this.ky]; } then(x, y, a, ky) { return new DOMMatrix_(1, ky, a, x, y, this); } }
-function paintGull(c, look, kim, col, wk, wa, ko, dive, open, mess) {
+function paintGull(c, look, kim, col, wk, wa, dive, open) {
   const P = gullPic(look, kim, col), wing = (p, ox, d) => { c.save(); c.translate(SHO[0] + ox, SHO[1]); c.rotate(wa + d); c.scale(1, wk); at0(c, p, -WING[2], -WING[3]); c.restore(); };
-  wing(P.far(), 15, .22); at0(c, P.body(), -58, -31); c.save(); c.translate(NECK[0], NECK[1]); if (dive) c.rotate(-.12); at0(c, open ? P.open() : P.shut(), -HX, -HY); if (mess) c.drawImage(messPic(), -14, -32, 46, 48); c.restore(); if (P.scarf) { c.save(); c.translate(33, -10); c.rotate(.42); at0(c, P.scarf(), -17, -7); c.restore(); } wing(P.wing(), 0, 0);
+  wing(P.far(), 15, .22); at0(c, P.body(), -58, -31); c.save(); c.translate(NECK[0], NECK[1]); if (dive) c.rotate(-.12); at0(c, open ? P.open() : P.shut(), -HX, -HY); c.restore(); if (P.scarf) { c.save(); c.translate(33, -10); c.rotate(.42); at0(c, P.scarf(), -17, -7); c.restore(); } wing(P.wing(), 0, 0);
 }
 /* painted before the start, so that nothing has to be painted for the first time in the middle of a dive */
 function warmUp() {
-  for (const g of M.gulls) { const f = (...a) => pose(g.look, g.kim, KITCOL[g.kit], g.base, ...a); for (const d of [1, -1]) { for (let A = -5; A < 4; A++) for (let B = 0; B < BEATS; B++) f(A, B, false, false, false, false, d, 1); for (let A = 4; A < 8; A++) for (const B of [0, 1]) for (const open of [false, true]) f(A, B, false, true, open, false, d, 1); } }
+  for (const g of M.gulls) { const f = (...a) => pose(g.look, g.kim, KITCOL[g.kit], g.base, ...a); for (const d of [1, -1]) { for (let A = -4; A < 3; A++) for (let B = 0; B < BEATS; B++) f(A, B, false, false, false, d); for (let A = 3; A < 6; A++) for (const B of [0, 1]) for (const open of [false, true]) f(A, B, false, true, open, d); } for (let A = 0; A < 8; A++) for (const B of [0, 1]) f(A, B, true, false, true, 1); }
   for (const [s, z, k] of [['PERUĞUM!', 34, '#ff9ad0'], ['TERLİĞİM!', 34, '#ff9ad0'], ['TERLİK!', 44, '#ff9ccb'], ['ÇALDI!', 44, '#7fe3ff'], ['ŞLAK!', 44, '#ff9d3c'], ['+5', 26, '#ffd23e'], ['+15', 30, '#ffd23e']]) textStamp(s, z, k); for (let n = 0; n < 10; n++) digit(n);
 }
 function drawGull(c, g, look = g.look, col = KITCOL[g.kit]) {
-  if (g.safe && !M.over && g.safe % 10 < 4) return; const ko = g.ko > 0, dive = !ko && g.a > .55, A = ko ? ((Math.round((g.spin + g.a * .8 * g.face) / TAU * 16) % 16) + 16) % 16 : clamp(Math.round(g.a * 6), -6, 7), B = ko ? g.ko >> 3 & 1 : dive ? M.t >> 2 & 1 : ((Math.round(g.flap / TAU * BEATS) % BEATS) + BEATS) % BEATS, open = ko || !!(g.gak || g.joy || (dive && !(g.stack && g.stack.length))), f = Math.abs(g.face), turn = ko || f > .85 ? 1 : f > .6 ? .72 : f > .3 ? .45 : .22, z = g.base || 1, q = (g.s || 1) / z, sq = Math.abs(g.sq || 0) < .09 ? 0 : g.sq, s = pose(look, g.kim, col, z, A, B, ko, dive, open, !!g.blind, g.face < 0 && !ko ? -1 : 1, turn);
-  if (!sq && Math.abs(q - 1) < .02) blit(c, s, g.x + s.ox, g.y + s.oy); else { const kx = q * (1 - sq), ky = q * (1 + sq); c.drawImage(s, g.x + s.ox * kx, g.y + s.oy * ky, s.w * kx, s.h * ky); } if (ko && !M.over) dizzy(c, g.x, g.y - 46, 30);
+  if (g.safe && !M.over && g.safe % 10 < 4) return; const ko = g.ko > 0, dive = !ko && g.a > .5, A = ko ? ((Math.round((g.spin + g.a * .8 * g.face) / TAU * 8) % 8) + 8) % 8 : clamp(Math.round(g.a * 5), dive ? 3 : -4, dive ? 5 : 2), B = ko ? g.ko >> 3 & 1 : dive ? M.t >> 2 & 1 : ((Math.round(g.flap / TAU * BEATS) % BEATS) + BEATS) % BEATS, open = ko || (dive && !(g.stack && g.stack.length)), f = ko ? 1 : clamp(Math.abs(g.face), .2, 1), z = g.base || 1, q = (g.s || 1) / z, sq = Math.abs(g.sq || 0) < .09 ? 0 : g.sq, s = pose(look, g.kim, col, z, A, B, ko, dive, open, g.face < 0 && !ko ? -1 : 1);
+  if (!sq && f > .9 && Math.abs(q - 1) < .02) blit(c, s, g.x + s.ox, g.y + s.oy); else { const kx = q * f * (1 - sq), ky = q * (1 + sq); c.drawImage(s, g.x + s.ox * kx, g.y + s.oy * ky, s.w * kx, s.h * ky); } if (g.blind) { const [bx, by] = beak(g), P = eyeMess(); blit(c, P, bx - g.face * 8 - P.w / 2, by - 12 - P.h / 2); } if (ko && !M.over) dizzy(c, g.x, g.y - 46, 30);
 }
 /* the player in the nest with the loot in front, one picture that is painted again only when something moves */
 function drawOwner(c, p) {
@@ -295,21 +295,28 @@ function drawOwner(c, p) {
     M.loot[p].forEach((k, i) => { const K = KIND[k], z = Math.min(1, 42 / K.w); b.drawImage(K.p(), x - 42 + i * 28 - K.w * z / 2, y + 42 - (i % 2) * 5 - K.h * z / 2, K.w * z, K.h * z); }); at0(b, nestFront(col), x - NESTW / 2, y); if (sad) for (const d of [-1, 1]) { const k = (M.t * .04 + d * .25 + 1) % 1; at0(b, tear(), x + d * (13 + k * 10) - 5, y - 8 + k * 34); } }
   blit(c, o.spr, n.x - w / 2, n.y - NESTUP + NESTH - h);
 }
+const eyeMess = pic('leke', 46, 48);
 const clockPics = {}, clock = (s, hot) => (clockPics[s + (hot ? 'h' : '')] ||= cache(() => stamp(74, 40, (c) => { c.fillStyle = hot ? '#d8281a' : 'rgba(18,9,5,.82)'; c.beginPath(); c.roundRect(2, 2, 70, 34, 13); c.fill(); text(c, s, 37, 20, 23, '#fff', 'center', null); })));
 /* over an empty gull a coloured arrow, under a loaded one what the tower is worth */
 const tagPics = {}, tag = (kit, s, below) => (tagPics[kit + s + !!below] ||= cache(() => stamp(84, 44, (c) => { const col = KITCOL[kit]; if (!s) { poly(c, [22, 14, 62, 14, 42, 43], '#fff'); poly(c, [27, 17, 57, 17, 42, 38], col); return; } c.fillStyle = '#fff'; c.beginPath(); c.roundRect(8, below ? 9 : 1, 68, 33, 12); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(11, below ? 12 : 4, 62, 27, 9); c.fill(); poly(c, below ? [35, 12, 49, 12, 42, 2] : [35, 31, 49, 31, 42, 43], col); text(c, s, 42, below ? 26 : 18, below ? 23 : 18, '#fff', 'center', 'rgba(40,12,0,.55)'); })));
 /* the numbers of the score are put together from ready figures, so that counting up costs nothing */
 const digits = {}, digit = (n) => (digits[n] ||= cache(() => stamp(26, 34, (c) => text(c, n, 13, 18, 27, '#fff', 'center', 'rgba(0,0,0,.4)'))))(), NONE = ['', ''];
-function drawScore(c) { { const ex = Math.round(TX + 290 * scale) - 290 * scale, ey = Math.round(TY + 2 * scale) - 2 * scale; c.setTransform(scale, 0, 0, scale, ex, ey); Bar.draw(c, M.teams, NONE); c.setTransform(scale, 0, 0, scale, TX, TY); } M.show.forEach((v, p) => { const s = String(v), d = s.length > 2 ? 15.5 : 17; for (let i = 0; i < s.length; i++) blit(c, digit(s[i]), 290 + (p ? 225 : 155) + (i - (s.length - 1) / 2) * d - 13, 20); }); }
+/* score, names and clock are one picture, painted again only when a number changes */
+let panel = null, panelKey = '';
+function drawScore(c) {
+  const left = Math.max(0, Math.ceil((TIME - M.t) / 60)), hot = M.t > LAST, key = M.show.join() + sizeNo + (M.over ? '' : M.draw2 ? 'x' : left) + M.teams.map((t) => t.kim[0] + t.kit).join(); if (!panel || panel.no !== sizeNo) { panel = stamp(380, 106, () => {}); panel.no = sizeNo; panelKey = ''; }
+  if (key !== panelKey) { panelKey = key; const b = panel.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, panel.width, panel.height); b.setTransform(scale, 0, 0, scale, (190 - W / 2) * scale, 0); Bar.draw(b, M.teams, NONE); M.show.forEach((v, p) => { const s = String(v), d = s.length > 2 ? 15.5 : 17; for (let i = 0; i < s.length; i++) at0(b, digit(s[i]), 290 + (p ? 225 : 155) + (i - (s.length - 1) / 2) * d - 13, 20); }); if (!M.over) at0(b, clock(M.draw2 ? 'GOL!' : left, hot)(), W / 2 - 37, 64); }
+  blit(c, panel, W / 2 - 190, 0);
+}
 const BEAM = 182, nightPic = cache(() => stamp(BEAM * 2, BEAM * 2, (c) => { const g = c.createRadialGradient(BEAM, BEAM, 74, BEAM, BEAM, BEAM - 3); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgb(8,5,16)'); c.fillStyle = g; c.fillRect(0, 0, BEAM * 2, BEAM * 2); }));
 function draw(c) {
-  if (!M || !M.men.length) return; { const m = c.getTransform(); TX = m.e; TY = m.f; } const r = M.rule; if (M.tilt) sway(c, M.tilt); else if (bigBg) { flat(); } const beam = r.dark && !M.over ? lamp() : 0; for (const p of [0, 1]) if (!beam || Math.abs(beam - nestAt(p).x) < BEAM + 50) drawOwner(c, p);
+  if (!M || !M.men.length) return; { const m = c.getTransform(); TX = m.e; TY = m.f; } const r = M.rule; if (Math.abs(M.tilt) > .002) sway(c, M.tilt); const beam = r.dark && !M.over ? lamp() : 0; for (const p of [0, 1]) if (!beam || Math.abs(beam - nestAt(p).x) < BEAM + 50) drawOwner(c, p);
   M.brush = 1; for (let n = 0; n < 6; n++) { const p = M.men[(n + M.t) % 6]; if (!beam || Math.abs(p.x - beam) < 260) drawMan(c, p); } const d = M.dog; if (d) { c.save(); c.translate(d.x, RY + 14 - d.y + deck(d.x)); c.rotate(d.st === 'hop' ? clamp(-d.vy * .03, -.4, .4) * d.dir : .12 * d.dir); c.scale(d.dir * (d.st === 'cok' ? 1.12 : 1), d.st === 'cok' ? .84 : 1); at0(c, dogPic(), -48, -140); c.restore(); }
   if (beam) night(c); if (r.draw && !M.over) r.draw(M, c); for (const i of M.items) drawItem(c, i); for (const o of M.poops) { const P = dropPic(); if (o.s === 1) blit(c, P, o.x - P.w / 2, o.y - P.h / 2); else put(c, P, o.x, o.y, 0, o.s); }
   if (M.crow) { drawGull(c, M.crow, 'karga', null); for (const i of M.crow.stack) drawItem(c, i); } const [a, b] = M.gulls; for (const g of a.ko ? [b, a] : [a, b]) { drawGull(c, g); for (const i of g.stack) drawItem(c, i); if (g.pay) for (const i of g.pay.items.slice(g.pay.i)) drawItem(c, i); }
   for (const f of M.fly) { const P = turned(f.i.k, f.i.a, f.i.left); blit(c, P, f.i.x - P.w / 2, f.i.y - P.h / 2); } for (const s of M.shoes) { const P = turned('terlik', s.a, 0, 1.1); blit(c, P, s.x - P.w / 2, s.y - P.h / 2); }
   drawFx(c); if (M.idle) { drawSay(c); return; } if (!M.over) for (const g of M.gulls) if (!g.ko) { const n = g.stack.length; if (n) { blit(c, tag(g.kit, String(worth(g)), 1)(), g.x - 42, g.y + 32 * g.s); if (g.p < M.humans && M.part === 0) { const q = nestAt(g.p); blit(c, tag(g.kit, '')(), q.x - 42, q.y - 134 + Math.sin(M.t * .16) * 6); } } else blit(c, tag(g.kit, M.humans === 1 && !g.p && M.t < 420 ? 'SEN' : '')(), g.x - 42, g.y - 84 * g.s - (LOOK[g.look].hat ? 20 : 0) + Math.sin(M.t * .12) * 3); }
-  drawSay(c); drawScore(c); if (!M.over) { const s = Math.max(0, Math.ceil((TIME - M.t) / 60)), hot = M.t > LAST, P = clock(M.draw2 ? 'GOL!' : s, hot)(); blit(c, P, W / 2 - 37, 64 + (hot && M.t % 60 < 10 ? 3 : 0)); } Banner.draw(c, BANY);
+  drawSay(c); drawScore(c); Banner.draw(c, BANY);
 }
 const lamp = () => W / 2 + Math.sin(M.t * .021) * 350;
 /* power cut: a lamp sweeps over the deck, in the dark only eyes shine */
@@ -322,7 +329,7 @@ Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
 const looks = Object.fromEntries(Object.entries(LOOK).filter(([k]) => k !== 'karga').map(([k, v]) => [k, [v.ad, v.price]]));
-const gullIcon = (k) => iconOf(stamp(124, 104, (c) => { c.translate(56, 76); c.scale(.72, .72); paintGull(c, k, Common.me[0], KITCOL.turuncu, .55, -.6, false, false, false, false); }));
+const gullIcon = (k) => iconOf(stamp(124, 104, (c) => { c.translate(56, 76); c.scale(.72, .72); paintGull(c, k, Common.me[0], KITCOL.turuncu, .55, -.6, false, false); }));
 const R = (kim, kit, look, level, note, rule) => ({ kim: [kim, 'samet'], kit, look, place: null, level, note, rule });
 function boot() {
   fit(); scenery(['#ff7a2b', '#25b5bd']); const team = V.kadro; V.kadro = () => team().replace('Zıplama', 'Dönüş').replace('Takımını seç', 'Oyuncunu seç').replace('Takımları seç', 'Oyuncuları seç'); Menu({

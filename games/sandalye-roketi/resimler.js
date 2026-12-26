@@ -5,13 +5,18 @@ const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.line
 /* a finished picture, w units wide, in its own proportions. flip: mirrored. Riders are drawn up to BIG times their own size, so their parts are painted that big */
 const art = (name, w, flip, big = 1) => cache(() => { const i = IMG[name]; if (!has(name)) return stamp(2, 2, () => {}); const h = w * i.height / i.width, p = stamp(w * big, h * big, (c) => { if (flip) { c.translate(w * big, 0); c.scale(-1, 1); } c.drawImage(i, 0, 0, w * big, h * big); }); p.w = w; p.h = h; return p; });
 const BIG = 1.2;
+/* the same picture in many sizes, each painted when it is first needed: a picture in its exact size draws two to five times quicker than a scaled one.
+   Call it with the size (always a multiple of 1/32) and whether it is mirrored */
+function sized(w, h, paint) { let m = null, n = -1; return (q, flip) => { if (n !== sizeNo) { m = new Map(); n = sizeNo; } const key = Math.round(q * 32) * (flip ? -1 : 1); let p = m.get(key); if (!p) { p = stamp(w * q, h * q, (c) => { c.imageSmoothingQuality = 'medium'; if (flip) { c.translate(w * q, 0); c.scale(-1, 1); } c.scale(q, q); paint(c); }); p.w = w; p.h = h; m.set(key, p); } return p; }; }
+const step32 = (v) => Math.round(v * 32) / 32;
 
 /* ---------- chairs. seat: how high the seat is over the ground (always near 62), dx: where the kid sits, sideways ---------- */
 const CHAIRS = {
   ofis: { ad: 'Ofis', para: 0, pic: 'sandalye', w: 80 }, kirmizi: { ad: 'Yarışçı', para: 40, pic: 'sandalye-kirmizi', w: 80 }, pembe: { ad: 'Sakızlı', para: 50, pic: 'sandalye-pembe', w: 80 }, siyah: { ad: 'Müdür', para: 60, pic: 'sandalye-siyah', w: 80 },
-  tahta: { ad: 'Okul', para: 80, pic: 'sandalye-tahta', w: 98, dx: 6 }, ordek: { ad: 'Dev ördek', para: 100, pic: 'ordek', w: 122, dx: -14, flip: 1, low: 4 }, koyun: { ad: 'Koyun', para: 150, pic: 'koyun', w: 128, dx: -8 }, taht: { ad: 'Taht', para: 250, pic: 'sandalye-kral', w: 126, dx: 2 }
+  tahta: { ad: 'Okul', para: 80, pic: 'sandalye-tahta', w: 98, dx: 6 }, ordek: { ad: 'Dev ördek', para: 100, pic: 'ordek', w: 122, dx: 22, flip: 1, low: 4 }, koyun: { ad: 'Koyun', para: 150, pic: 'koyun', w: 128, dx: 14 }, taht: { ad: 'Taht', para: 250, pic: 'sandalye-kral', w: 126, dx: 2 }
 };
-const chairPic = {}; for (const k in CHAIRS) chairPic[k] = art(CHAIRS[k].pic, CHAIRS[k].w, CHAIRS[k].flip, BIG);
+const SHAPE = { sandalye: 280 / 183, 'sandalye-tahta': 260 / 193, 'sandalye-kral': 300 / 244, koyun: 195 / 260, ordek: 143 / 150 }, chairPic = {};
+for (const k in CHAIRS) { const C = CHAIRS[k], h = C.w * (SHAPE[C.pic] || SHAPE.sandalye); chairPic[k] = sized(C.w, h, (c) => { if (!has(C.pic)) return; if (C.flip) { c.translate(C.w, 0); c.scale(-1, 1); } c.drawImage(IMG[C.pic], 0, 0, C.w, h); }); }
 
 /* the extinguisher: the nozzle points right from (0, 0), the red bottle hangs under it */
 const TUP = { w: 66, x: 20, y: 13 }, tupPic = art('tup', TUP.w, 0, BIG);
@@ -55,7 +60,7 @@ function setRoof(g) { GEO.g = g; GEO.top = 0; GEO.top = MIDY - sy(0) - (1 - g) *
 function rim(F, a, grow = 0) { const u = Math.cos(a), v = Math.sin(a), p = F.n ? 4 : 14, r = 1 / Math.pow(Math.abs(u) ** p + Math.abs(v) ** p, 1 / p); return [u * r * (F.A + grow), v * r * (F.B + grow)]; }
 function roofPath(c, F, dy = 0, rough = 1, n = 64) { c.beginPath(); let s = 11; for (let i = 0; i < n; i++) { const [x, y] = rim(F, i * TAU / n); s = (s * 16807) % 2147483647; const k = rough ? 1 - (s / 2147483647) * .055 : 1; c.lineTo(sx(x * k, y * k), sy(y * k) + dy); } c.closePath(); }
 
-const cityPic = cache(() => stamp(W, H, (c) => { c.fillStyle = '#170b06'; c.fillRect(0, 0, W, H); const q = IMG['a-cati']; if (has('a-cati')) { const k = 540 / 632; c.drawImage(q, (W - q.width * k) / 2, 0, q.width * k, q.height * k); } const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,8,12,.35)'); g.addColorStop(.5, 'rgba(20,8,8,.4)'); g.addColorStop(1, 'rgba(18,7,5,.72)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }));
+const cityPic = cache(() => stamp(W, H, (c) => { c.imageSmoothingQuality = 'high'; c.fillStyle = '#1c0c07'; c.fillRect(0, 0, W, H); const q = IMG['a-cati'], k = 960 / 1440, h = 630 * k; if (has('a-cati')) c.drawImage(q, 0, 0, 1440, 630, 0, 0, W, h); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,8,12,.18)'); g.addColorStop(.42, 'rgba(20,8,8,.12)'); g.addColorStop(.7, 'rgba(24,9,6,.55)'); g.addColorStop(.79, 'rgba(24,10,6,1)'); g.addColorStop(1, 'rgba(12,5,4,1)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }));
 const roofAt = (c, dy = 0) => { const s = PX * GEO.g, i = IMG['a-cati-ust']; if (has('a-cati-ust')) c.drawImage(i, CX - RIM.x * s, GEO.top - RIM.y0 * s + dy, i.width * s, i.height * s); };
 /* brick wall cut out of the same picture, from height y down to the bottom of the screen */
 function wallAt(c, y, x0, x1) { const s = PX * GEO.g, i = IMG['a-cati-ust'], y0 = 516, h = 168, x = CX - RIM.x * s; c.save(); c.beginPath(); c.rect(x0, y - 2, x1 - x0, H); c.clip(); for (let n = 0; y + n * h * s < H; n++) c.drawImage(i, 60, y0, 1320, h, x + 60 * s, y + n * h * s, 1320 * s, h * s + 1); const g = c.createLinearGradient(0, y, 0, y + 260); g.addColorStop(0, 'rgba(20,8,5,.1)'); g.addColorStop(1, 'rgba(20,8,5,.8)'); c.fillStyle = g; c.fillRect(x0, y - 2, x1 - x0, H); c.restore(); }
