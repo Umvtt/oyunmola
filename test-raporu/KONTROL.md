@@ -18,6 +18,34 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 7. Tavuk Kapmaca: 8/10, PASS. Uçan İnek and Kaygan Penguen polish: PASS (26 Dec)
+Branch claude/oyunlar-c-kizak-penguen-inek, commit **4abcee8**. All four games on that commit pass (Tepsi Kızağı is unchanged since 20d4371).
+
+| Rule | Tavuk Kapmaca |
+|---|---|
+| Clear in five seconds | Mostly. "Üstlerine zıpla, kümese götür" says it and the kids run by themselves. That holding the button turns you round is only told in the menu |
+| Funny | Yes: towers of flapping chickens on a screaming head, a cow on the head, a fox that steals, the winner's chickens trample the loser |
+| Hammering against rival 1 | Wins 11 of 24, so it doesn't beat it (the builder saw 8 of 8). Against rivals 3, 6, 9 and 12: 2 of 96 |
+| Good timing | Beats hammering 84 to 0. Against rivals 1/3/6/9/12: 100/87/61/48/65%. A middling player: 100/87/41/59/52% |
+| Doing nothing, or only holding | Never wins |
+| Fair sides | Good players 144 to 146. Hammering 379 to 326 for the left (54%), just at the edge of chance |
+| Rounds | 23 s, longest 38 s. Matches 70 to 103 s on average, a 3 to 2 can pass 2 minutes by a little. None got stuck |
+| 18 kinds of round | All played, the button works in each |
+| Out of the picture | The kids never. A tower top 1 to 3% of the time |
+| Menü and coins, streak, saves, card, Turkish, no other sites | Pass |
+| Size | 840 KB |
+| Speed at 6x, low sharpness | 21 ms, slowest 29 (Çılgın Basket the same minute 17 and 22). About as heavy as Tepsi Kızağı |
+| Words over each other | True, 17% of the time two words overlap, and 10% of the time one slides behind the score. The score itself stays readable, so no fail |
+
+Worth doing, most helpful first:
+1. Give the words a place: when a new one lands on an old one, move it up a line or drop the smaller ("TOS!", "HAVADA KAPTI!"). Keep words out of the strip under the score.
+2. Show "Basılı tut: geri dön" in the first round until the player has done it once.
+3. Rival 1 beats someone who presses slowly 16 of 23 times. Make it a bit slower for the very first match.
+
+Uçan İnek: the clouds are misty now and the helmet leaves the cow's face free. Kaygan Penguen: no hat is cut off any more, and it's slightly lighter.
+Pictures: ekran/tavuk-ilk-tur.jpg, tavuk-turlar-1.jpg, tavuk-turlar-2.jpg, penguen-sapkalar.jpg, inek-uzun-ucus.jpg.
+Still not seen: a real browser, the menu look, real sound, a school PC.
+
 ## 4, 5, 6 on the newest version, with the last pictures: all three PASS (26 Dec)
 Commit 20d4371. This is the version for Umut.
 
