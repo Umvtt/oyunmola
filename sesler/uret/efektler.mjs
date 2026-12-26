@@ -112,13 +112,13 @@ S.splash = { level: -15, j: .07, m: 3, p: 4, k: [
   () => { luck(172); const o = buf(.62); add(o, osc(.13, bend([0, 250], [.03, 215], [.12, 780]), hold(.13, .004, .05)), .01, 1.1); add(o, filt(noise(.3, line([0, 0], [.02, .8], [.09, .3], [.3, 0])), 'bp', bend([0, 1100], [.2, 3400]), .8), 0, .8); for (let i = 0; i < 9; i++) add(o, drop(rnd(600, 1500), rnd(.03, .06)), .13 + rnd() * .36, rnd(.15, .4)); return small(o, .14, .2); }
 ] };
 /* engine: a small putt-putt motor. 24 beats, so the loop is exact; lead = the same motor just before, so any player loops it cleanly */
-S.engine = { b: 30, level: -22, j: 0, m: 4, p: 4, loop: [.12, 1.2], k: [
+S.engine = { b: 30, level: -22, j: 0, m: 4, p: 4, loop: [.12, 1.32], k: [
   () => { luck(181); const N = 24, L = 1.2, gap = L / N, o = buf(L), n = o.length, ring = Array.from({ length: N }, (_, i) => ({ g: (i % 2 ? .74 : 1) * rnd(.86, 1.08), at: i * gap + rnd(-.0014, .0014), f: (i % 2 ? 108 : 121) * rnd(.97, 1.03), h: rnd(.7, 1.2) }));
     for (const b of ring) { const p = buf(.17); add(p, osc(.17, bend([0, b.f * 1.7], [.02, b.f], [.17, b.f * .85]), hit(.03, .0015)), 0, 1); add(p, modes(.17, b.f * 2.6, [[1, .55, .02], [2.1, .35, .012], [3.7, .22, .007]])); add(p, filt(noise(.06, hit(.009, .001)), 'bp', 1300 * b.h, .8), 0, .9); add(p, crack(.012, 3000, 1, .002), 0, .3); for (let i = 0; i < p.length; i++) o[(Math.round(b.at * SR) + i + n) % n] += p[i] * b.g; }
     sat(norm(o), 2.4); const pad = Math.round(.12 * SR), out = new Float64Array(n + pad * 2); for (let i = 0; i < out.length; i++) out[i] = o[(i - pad + n * 2) % n]; return out; },
 ] };
 /* skid: rubber singing on the road. The middle half second also loops */
-S.skid = { level: -19, j: .05, m: 3, p: 4, loop: [.2, .6], k: [
+S.skid = { level: -19, j: .05, m: 3, p: 4, loop: [.2, .8], k: [
   () => { luck(191); const L = .6, n = Math.round(L * SR), pad = Math.round(.2 * SR), w = [3, 5, 8, 13].map((k) => [k, rnd(0, 6)]), wig = (t) => w.reduce((s, [k, p]) => s + Math.sin(TAU * k * t / L + p) / k ** .5, 0) / 2.2;
     const base = buf(L * 2); for (const [cyc, g, h] of [[552, 1, 1], [829, .62, .8], [1236, .45, 1.2], [1658, .25, .6]]) { let p = 0; add(base, fill(L * 2, (t) => { const f = cyc / L * (1 + .034 * h * wig(t)); p += f / SR; return Math.sin(TAU * p) * (.75 + .25 * wig(t + .1 * h)); }), 0, g); } sat(norm(base), 2.2);
     const raw = filt(noise(L * 2.2), 'bp', 2700, .9), x = Math.round(.08 * SR); const hiss = new Float64Array(n); for (let i = 0; i < n; i++) hiss[i] = i < x ? raw[i + n + 4800] * Math.sqrt(1 - i / x) + raw[i + 4800] * Math.sqrt(i / x) : raw[i + 4800];

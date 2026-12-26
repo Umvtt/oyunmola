@@ -97,10 +97,15 @@ var Ses = (() => {
     if (cur && cur.n !== n) { fade(cur, .5); cur = null; } if (!n || cur) return;
     if (mixed.has(n)) { cur = voiceOf(mixed.get(n)); cur.n = n; cur.g.gain.setTargetAtTime(M_VOL, ac.currentTime, .15); return; }
     const id = ++job; withKit(() => {
-      if (id !== job || want !== n) return; const steps = api.mix(api.score[n], kit, M_RATE);
-      const turn = () => { if (id !== job) return; const end = performance.now() + 5; let r; do r = steps.next(); while (!r.done && performance.now() < end); if (!r.done) return void setTimeout(turn, 14);
-        try { const [a, b] = r.value, buf = ac.createBuffer(2, a.length, M_RATE); buf.getChannelData(0).set(a); buf.getChannelData(1).set(b); if (mixed.size > 1) mixed.delete(mixed.keys().next().value); mixed.set(n, buf); applyMusic(); } catch (e) { /* no memory: no music */ } };
-      turn();
+      if (id !== job || want !== n) return;
+      const done = ([a, b]) => { if (id !== job) return; try { const buf = ac.createBuffer(2, a.length, M_RATE); buf.getChannelData(0).set(a); buf.getChannelData(1).set(b); if (mixed.size > 1) mixed.delete(mixed.keys().next().value); mixed.set(n, buf); applyMusic(); } catch (e) { /* no memory: no music */ } };
+      /* best: on the other processor core. If that is not allowed: here, 4 ms at a time */
+      const here = () => { const steps = api.mix(api.score[n], kit, M_RATE), turn = () => { if (id !== job) return; const end = performance.now() + 4; let r; do r = steps.next(); while (!r.done && performance.now() < end); r.done ? done(r.value) : setTimeout(turn, 12); }; turn(); };
+      try {
+        const url = URL.createObjectURL(new Blob([`const mix=${api.mix};onmessage=(e)=>{const s=mix(...e.data);let r;do r=s.next();while(!r.done);postMessage(r.value,r.value.map((x)=>x.buffer))}`], { type: 'text/javascript' })), w = new Worker(url); let over = false;
+        const end = (f) => { if (over) return; over = true; w.terminate(); URL.revokeObjectURL(url); f(); };
+        w.onmessage = (e) => end(() => done(e.data)); w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); end(here); }; w.postMessage([api.score[n], kit, M_RATE]);
+      } catch (e) { here(); }
     });
   }
   function voiceOf(buf) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; g.gain.value = 0; src.connect(g); g.connect(tune); src.start(ac.currentTime + .02); return { src, g }; }

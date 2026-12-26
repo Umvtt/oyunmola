@@ -1,6 +1,10 @@
 // Makes the whole pack: node sesler/uret/yap.mjs  (needs Node and ffmpeg with Opus). Writes ses.js and dinle.html one folder up.
-import { execFileSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { execFileSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import EFEKT from './efektler.mjs'; import CALGI from './calgilar.mjs'; import { SR, filt, loud, peak } from './sentez.mjs';
+/* the sounds are worked out on four threads */
+if (!isMainThread) { for (const [n, i] of workerData) { const x = EFEKT[n].k[i](); parentPort.postMessage([n + i, Array.isArray(x) ? x : [x]]); } process.exit(0); }
+const jobs = Object.keys(EFEKT).flatMap((n) => EFEKT[n].k.map((_, i) => [n, i])), slow = (n) => /goal|cheer|ooh/.test(n), made = {}; jobs.sort((a, b) => slow(b[0]) - slow(a[0]));
+await Promise.all([0, 1, 2, 3].map((q) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % 4 === q) }); w.on('message', ([k, x]) => { made[k] = x; }); w.on('error', no); w.on('exit', ok); })));
 const here = (f) => new URL(f, import.meta.url), tmp = mkdtempSync(join(tmpdir(), 'ses-')), keep = process.env.WAV;
 const TEN = 10, db = (v) => TEN ** (v / 20), rows = [];
 /* small and clean: no useless deep rumble, no silence at the end, full height */
@@ -18,7 +22,7 @@ const data = {}, waves = {};
 /* 24 bars that show the shape of a sound on the page */
 const shape = (x) => Array.from({ length: 24 }, (_, i) => { const a = Math.floor(i * x.length / 24), b = Math.floor((i + 1) * x.length / 24); let e = 0; for (let k = a; k < b; k++) e += x[k] ** 2; return Math.min(9, Math.round(Math.sqrt(e / (b - a)) * 22)); }).join('');
 for (const n in EFEKT) {
-  const s = EFEKT[n], k = s.k.map((f, i) => { let x = f(); if (!Array.isArray(x)) x = [x]; x = tidy(x, !s.loop); if (!i) waves[n] = shape(x[0]) + (x[0].length / SR).toFixed(2); const file = pack(`${n}-${i + 1}`, x, s.b || (x.length > 1 ? 46 : 34)); rows.push({ name: `${n} ${i + 1}`, sec: +(x[0].length / SR).toFixed(2), kb: +(file.length / 1024).toFixed(1) }); return { file, l: loud(x.length > 1 ? x[0].map((v, q) => (v + x[1][q]) * .5) : x[0]) }; });
+  const s = EFEKT[n], k = s.k.map((_, i) => { const x = tidy(made[n + i], !s.loop); if (!i) waves[n] = shape(x[0]) + (x[0].length / SR).toFixed(2); const file = pack(`${n}-${i + 1}`, x, s.b || (x.length > 1 ? 46 : 34)); rows.push({ name: `${n} ${i + 1}`, sec: +(x[0].length / SR).toFixed(2), kb: +(file.length / 1024).toFixed(1) }); return { file, l: loud(x.length > 1 ? x[0].map((v, q) => (v + x[1][q]) * .5) : x[0]) }; });
   /* the versions of one sound are close in loudness; one volume for all keeps their character */
   const l = k.reduce((a, b) => a + b.l, 0) / k.length; data[n] = { v: +db(s.level - l).toFixed(3), j: s.j, m: s.m, p: s.p, ...(s.d && { d: s.d }), ...(s.loop && { l: s.loop }), k: k.map((q) => q.file.toString('base64')) };
 }
