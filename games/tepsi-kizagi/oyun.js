@@ -18,7 +18,7 @@ class Racer {
   snow(n, v = 2) { puff(M.sx(this.x) - 20, M.sy(this.y), n, 'rgba(255,248,240,.85)', v); }
   crash(say) {
     this.wreck = 78 - this.st.guc * 3; this.br = 21 * Math.sqrt(this.k); this.ba = this.a; this.boost = this.blaze = 0; this.rider = null; this.bury = 0; this.thrown = 0; this.vy = Math.min(this.vy, 0) * .3 - 3; this.vx = Math.max(3.4, this.vx * .62); this.ground = false; this.y -= 4;
-    Snd.splat(); Snd.punch(.7); freeze(4); quake(9); const x = M.sx(this.x), y = M.sy(this.y); bits(x, y - 20, 18, ['#fff', '#ffe9d8', '#f0d6cc'], 8, .25, 10, 45); this.snow(8, 5); shout(say || pick(['PAT!', 'KÜT!', 'YUVARLANDI!', 'AYYY!']), x, y - 135, 32, '#ffb36b');
+    Ses.fall(.8); Snd.punch(.7); freeze(4); quake(9); const x = M.sx(this.x), y = M.sy(this.y); bits(x, y - 20, 18, ['#fff', '#ffe9d8', '#f0d6cc'], 8, .25, 10, 45); this.snow(8, 5); shout(say || pick(['PAT!', 'KÜT!', 'YUVARLANDI!', 'AYYY!']), x, y - 135, 32, '#ffb36b');
   }
   plant(by) { this.bury = 62 - this.st.guc * 3; this.boost = this.blaze = 0; this.wreck = 0; this.rider = null; this.vx *= .35; this.vy = 0; this.y = M.hy(this.x); this.ground = true; }
   mash() { if (this.wreck > 8) { this.wreck -= 7; this.vsq = .08; this.snow(2); } if (this.bury > 8) { this.bury -= 7; this.snow(3); } }
@@ -95,7 +95,7 @@ function newRound(first) {
   const r = M.rule = bag(first); M.round++; M.front = M.lost ?? (Math.random() < .5 ? 1 : 0); // the loser of the last round starts in front
   M.t = 0; M.over = 0; M.end = 0; M.go = 0; M.world = r; M.gust = 0; M.yeti = M.lav = M.big = null; M.obj = []; M.kick = null; M.close = 0; M.rope = r.rope ? 1 : 0; M.sky = r.dark ? NIGHT : pick(SKIES); background((c) => { const i = IMG['a-dag']; if (!r.dark && has('a-dag')) { const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, 0, i.width * k, i.height * k); } else { paintSky(c, M.sky); if (!r.dark) { c.drawImage(farPic(), -120, 226, 1200, 250); if (cap < .8) c.drawImage(nearPic(), -60, 330, 1200, 210); } } }); // a slow PC gets the near hills painted into the backdrop, others see them move
   const L = M.hill = makeHill(r.id === 'normal' ? 7000 : r.g && r.g < .2 ? 8400 : 7800, r.list || FUN), h = L.h; M.hy = (x) => { const q = clamp(x / STEP, 0, h.length - 2), i = q | 0; return mix(h[i], h[i + 1], q - i); }; M.slope = (x) => { const i = clamp((x / STEP) | 0, 1, h.length - 3), q = clamp(x / STEP - i, 0, 1); return mix(h[i + 1] - h[i - 1], h[i + 2] - h[i], q) / (2 * STEP); };
-  M.z = 1; M.vw = W; M.vh = H; M.cam = { x: -120, y: M.hy(300) - 350 }; M.sx = (x) => x - M.cam.x; M.sy = (y) => y - M.cam.y;
+  M.z = 1.2; M.vw = W / 1.2; M.vh = H / 1.2; M.cam = { x: -120, y: M.hy(300) - 350 }; M.sx = (x) => x - M.cam.x; M.sy = (y) => y - M.cam.y;
   M.run = []; M.teams.forEach((t, i) => M.run.push(new Racer({ i, team: i, kim: t.kim[0], kit: t.kit, pan: M.pans[i], lane: i ? -11 : 15, x: 118 + (i === M.front ? 27 : -27), y: M.hy(110) })));
   for (let i = 0; i < 4; i++) for (let q = 0; q < 9; q++) { const x = mix(800, L.fin - 700, (i + Math.random()) / 4); if (!M.obj.some((o) => Math.abs(o.x - x) < 200)) { M.obj.push({ k: 'cay', x, y: M.hy(x) - rnd(64, 120), on: 1, w: rnd(0, 6), a: 0 }); break; } }
   M.trees = []; for (let x = 200; x < L.fin + 1200; x += rnd(120, 420)) M.trees.push([x, rnd(.55, 1)]); M.dots = []; for (let x = 0; x < L.fin + 1700; x += rnd(28, 70)) M.dots.push([x, rnd(24, 210), rnd(8, 34)]);
@@ -120,7 +120,7 @@ function win(p) {
 /* the camera pulls back when somebody flies high or the two are far apart, so the snow below stays in the picture */
 function camera() {
   const [a, b] = M.run, lead = Math.max(a.x, b.x), last = Math.min(a.x, b.x), F = M.hill.fin, near = (p) => p.x > last - 5 && p.x < lead + 5 && lead - p.x < 700, top = Math.min(...M.run.filter(near).map((p) => p.y)), low = Math.max(M.hy(lead) + 40, M.hy(lead + 260)), ox = M.cam.x, oy = M.cam.y;
-  const z = clamp(Math.min(385 / Math.max(270, low - top + 60), 720 / Math.max(400, lead - last + 190)), .56, 1); M.z += (z - M.z) * (z < M.z ? .09 : .025); M.vw = W / M.z; M.vh = H / M.z;
+  const z = clamp(Math.min(385 / Math.max(270, low - top + 60), 720 / Math.max(400, lead - last + 190)), .56, 1.2); M.z += (z - M.z) * (z < M.z ? .09 : .025); M.vw = W / M.z; M.vh = H / M.z;
   const tx = Math.min(Math.max(lead - M.vw * .5, Math.min(last - 100, lead - M.vw * .34)), F - 160); M.cam.x += (tx - M.cam.x) * (M.t < 46 ? .02 : .14);
   const base = mix(M.hy(lead), M.hy(lead + 260), .5) - M.vh * .66, ty = Math.max(Math.min(base, top - 195 / M.z), M.hy(lead) + 60 - M.vh); M.cam.y += (ty - M.cam.y) * .16; const dx = M.cam.x - ox, dy = M.cam.y - oy; for (const p of FX) if (!p.w) { p.x -= dx; p.y -= dy; } for (const w of WORDS) { const h = w.img.w / 2 + 6; w.x = clamp(w.x - dx * .4, h, M.vw - h); w.y = clamp(w.y - dy * .4, 100 / M.z, M.vh - 40); }
 }
@@ -194,14 +194,14 @@ function draw(c) {
   // hill: four flat colours, light on top
   const P = []; for (let x = Math.floor((C.x - 30) / 25) * 25; x < C.x + VW + 50; x += 25) P.push(x - C.x, M.hy(x) - C.y); const n = P.length, shape = (d, e) => { // a band from d to e under the surface; bands hardly overlap, so every pixel is painted about once
     let a = 0, b = n - 2; while (a < n - 4 && P[a + 3] + d > VH) a += 2; while (b > a + 2 && P[b - 1] + d > VH) b -= 2; if (P[a + 1] + d > VH && P[b + 1] + d > VH) return; c.beginPath(); c.moveTo(P[a], P[a + 1] + d); for (let i = a + 2; i <= b; i += 2) c.lineTo(P[i], P[i + 1] + d); if (e) for (let i = b; i >= a; i -= 2) c.lineTo(P[i], Math.min(VH, P[i + 1] + e)); else { c.lineTo(P[b], VH); c.lineTo(P[a], VH); } c.fill(); };
-  const col = night ? ['#4a3027', '#25140e', '#1a0d09', '#120806'] : r.ice ? ['#f4fbff', '#bfe6f2', '#7fbdd2', '#4d8fae'] : ['#fffaf2', '#f1dfdc', '#c9a7b0', '#94718a']; c.fillStyle = col[0]; shape(-15, 6); c.fillStyle = col[1]; shape(5, 47); c.fillStyle = col[2]; shape(46, 151); c.fillStyle = col[3]; shape(150);
+  const col = night ? ['#54688f', '#222c4a', '#161d35', '#0e1324'] : r.ice ? ['#e9fdff', '#a5e4f2', '#5fb4d2', '#357fa6'] : ['#ffffff', '#dfe6f5', '#a9b8da', '#6f80b0']; c.fillStyle = col[0]; shape(-15, 6); c.fillStyle = col[1]; shape(5, 47); c.fillStyle = col[2]; shape(46, 151); c.fillStyle = col[3]; shape(150);
   c.fillStyle = night ? 'rgba(255,220,180,.08)' : 'rgba(255,255,255,.4)'; for (const [x, d, w] of M.dots) { const sx = x - C.x; if (sx > -40 && sx < VW) { c.beginPath(); c.ellipse(sx, M.hy(x) - C.y + d, w * .7, 2.6, Math.atan(M.slope(x)), 0, TAU); c.fill(); } }
   // finish gate
   const fx = F - C.x; if (fx < VW + 200) { const fy = M.hy(F) - C.y; c.drawImage(flagPic(), fx + 60, fy - 160, 26, 150); }
   for (const o of M.obj) { const x = o.x - C.x, y = o.y - C.y; if (x < -160 || x > VW + 160) continue; if (o.sq) { o.sq -= .08; if (o.sq < 0) o.sq = 0; } const q = o.sq ? Math.sin(o.sq * 9) * .25 * o.sq : 0, sl = o.fly ? 0 : Math.atan(M.slope(o.x));
     if (o.k === 'cay') { const b = Math.sin(Loop.tick * .08 + o.w) * 5; c.drawImage(teaGlow(), x - 38, y - 38 + b, 76, 76); c.drawImage(teaPic(), x - 17, y - 24 + b, 34, 44); } else if (o.k === 'cay2') put(c, teaPic(), x, y - 18, o.a); else if (o.k === 'ocak') c.drawImage(stallPic(), x - 60, y - 186, 220, 190);
     else { const [p, w, h] = o.k === 'koyun' ? [sheepPic(), 80, 67] : o.k === 'kardan' ? [snowmanPic(), 80, 112] : o.k === 'kafa' ? [manHeadPic(), 50, 54] : [trampPic(), 130, 44]; c.save(); c.translate(x, y + 4); c.rotate(o.k === 'kardan' ? sl * .3 : sl); if (o.fly) { c.translate(0, -h / 2); c.rotate(o.a); c.translate(0, h / 2); } else if (o.k === 'koyun') c.translate(0, -Math.abs(Math.sin(Loop.tick * .12 + o.w)) * 5); c.scale(1 + q, 1 - q); c.drawImage(p, -w / 2, -h, w, h); c.restore(); } }
-  if (r.draw) r.draw(M, c); if (M.kick) { const t = M.kick.t, x = -70 + Math.sin(clamp(t / 26, 0, 1) * PI) * 150; c.save(); c.translate(x, 330); c.rotate(-.5 + t * .012); c.scale(1.7, 1.7); c.drawImage(yetiArm(), -20, -20, 90, 40); c.restore(); }
+  if (r.draw) r.draw(M, c); if (M.kick) { const t = M.kick.t, x = -70 + Math.sin(clamp(t / 26, 0, 1) * PI) * 150; c.save(); c.translate(x, 330); if (realYeti()) { c.rotate(.5 - t * .02); c.drawImage(yetiPic(), -110, -110, 208, 220); } else { c.rotate(-.5 + t * .012); c.scale(1.7, 1.7); c.drawImage(yetiArm(), -20, -20, 90, 40); } c.restore(); }
   if (M.rope) { const [a, b] = M.run, d = Math.abs(a.x - b.x), x0 = M.sx(a.x), y0 = M.sy(a.y) - 22, x1 = M.sx(b.x), y1 = M.sy(b.y) - 22; c.strokeStyle = '#7a4a22'; c.lineWidth = d > 230 ? 4 : 6; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + Math.max(0, 60 - d * .3), x1, y1); c.stroke(); }
   const order = [M.run[1], M.run[0]]; if (night) for (const p of order) if (!p.wreck && !p.bury) { const [x, y] = p.at(10, -50); c.save(); c.translate(x, y); c.rotate(p.a + .16); c.drawImage(lampPic(), 0, -85, 330, 170); c.restore(); }
   for (const p of order) p.draw(c);
@@ -217,7 +217,8 @@ Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu data ---------- */
 const R = (kim, kit, level, note, rule) => ({ kim: [kim], kit, level, note, rule });
-const PICS = [...Object.keys(TRAYS).map((k) => 'tepsi-' + k), 'kuvet', 'koyun', 'kardan-adam', 'kardan-kafa', 'yeti', 'yeti-kol', 'cam-agaci', 'cay', 'trambolin', 'cay-ocagi', 'roket', 'a-dag'];
+/* the pictures that are in resim/. A new one (kuvet, tepsi-pizza, cay-ocagi, roket ...) only has to be added here */
+const PICS = ['tepsi-kirmizi', 'tepsi-mavi', 'koyun', 'kardan-adam', 'yeti', 'cam-agaci', 'cay', 'trambolin', 'a-dag'];
 function boot() {
   fit(); Menu({
     id: 'tepsi', title: 'Tepsi Kızağı', logo: 'Tepsi<em>Kızağı</em>', team: 1, act: {}, balls: Object.fromEntries(Object.keys(TRAYS).map((k) => [k, TRAYS[k].slice(0, 2)])), ballsName: 'Tepsiler', icon: (k) => iconOf(trayPic[k]()),
@@ -225,8 +226,8 @@ function boot() {
     daily: [['takla', 25, '25 takla at'], ['gom', 3, 'Rakibi 3 kez kara göm'], ['cay', 10, '10 çay iç'], ['temiz', 10, '10 tertemiz iniş yap'], ['carp', 5, 'Rakibe 5 kez hızla çarp'], ['kardan', 3, '3 kardan adam parçala']],
     stats: [['takla', 'Takla'], ['gom', 'Gömme'], ['carp', 'Çarpma'], ['temiz', 'Temiz iniş'], ['cay', 'Çay'], ['koyun', 'Koyun']],
     rivals: [R('tosun', 'mavi', .05, 'Tepsiye zor sığar'), R('panik', 'kirmizi', .15, 'Gözleri kapalı kayar', 'koyun'), R('bilgin', 'yesil', .25, 'Açıyı hesaplar', 'kardan'), R('kaleci', 'mor', .34, 'Her çukura düşer', 'trambolin'), R('koca', 'siyah', .43, 'Çarparsa uçarsın', 'kafa'), R('kirpi', 'pembe', .52, 'Hep havada', 'ay'), R('limon', 'yesil', .61, 'Ekşi ama hızlı', 'kuvet'), R('tarik', 'mavi', .7, 'Çok hızlı', 'buz'), R('portakal', 'siyah', .78, 'Yuvarlanmayı sever', 'kartopu'), R('pilot', 'kirmizi', .86, 'Roketini getirdi', 'roket'), R('yilan', 'turkuaz', .93, 'Kıvrılarak kayar', 'cig'), R('tahta', 'altin', 1, 'Son patron', 'yeti')],
-    idle() { const k = Object.keys(KISI).sort(() => Math.random() - .5); humans = 0; load(['o-' + k[0], 'o-' + k[1], 'f-turuncu', 'f-turkuaz']).then(() => { if (screenNow !== 'oyun') { newMatch({ humans: 0, level: .8, teams: [{ kim: [k[0]], kit: 'turuncu', ad: '' }, { kim: [k[1]], kit: 'turkuaz', ad: '' }] }, true); humans = 0; } }); },
-    start(o) { humans = DEMO ? 0 : o.humans; newMatch(o, false); }
+    idle() { Ses.music('menu'); const k = Object.keys(KISI).sort(() => Math.random() - .5); humans = 0; load(['o-' + k[0], 'o-' + k[1], 'f-turuncu', 'f-turkuaz']).then(() => { if (screenNow !== 'oyun') { newMatch({ humans: 0, level: .8, teams: [{ kim: [k[0]], kit: 'turuncu', ad: '' }, { kim: [k[1]], kit: 'turkuaz', ad: '' }] }, true); humans = 0; } }); },
+    start(o) { Ses.music('action'); humans = DEMO ? 0 : o.humans; newMatch(o, false); }
   });
 }
 load(PICS).then(boot);

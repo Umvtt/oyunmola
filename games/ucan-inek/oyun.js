@@ -26,7 +26,7 @@ const SURPRIZ = [
 
 /* ---------- a new run ---------- */
 function newRun(idle) {
-  const s = HAYVAN[idle ? pick(['inek', 'inek', 'keci', 'domuz']) : Mine.ball] || HAYVAN.inek, id = Object.keys(HAYVAN).find((k) => HAYVAN[k] === s), U = idle ? { atis: 3, gaz: 3, yay: 3, kask: 2, sans: 3 } : { atis: lvl('atis'), gaz: lvl('gaz'), yay: lvl('yay'), kask: lvl('kask'), sans: lvl('sans') };
+  const s = HAYVAN[idle ? pick(['inek', 'inek', 'koyun']) : Mine.ball] || HAYVAN.inek, id = Object.keys(HAYVAN).find((k) => HAYVAN[k] === s), U = idle ? { atis: 3, gaz: 3, yay: 3, kask: 2, sans: 3 } : { atis: lvl('atis'), gaz: lvl('gaz'), yay: lvl('yay'), kask: lvl('kask'), sans: lvl('sans') };
   const r = idle ? SURPRIZ[0] : Mine.runs ? bag(R && R.force) : SURPRIZ[0], size = (s.big || 1) * (r.size || 1);
   FX.length = WORDS.length = 0; Banner.t = 999; tint = '';
   R = { idle, r, U, st: 'nisan', t: 0, pull: 0, needle: 0, coins: 0, picks: 0, best: idle ? 1e9 : Mine.best, perfects: 0, combo: 0, maxCombo: 0, gases: 0, top: 0, hits: 0, passed: [], fresh: [], nextG: 820, nextA: 560, tank: Math.max(1, 3 + U.gaz + s.gas), force: null, still: 0, rec: false, warp: 0, end: 0 };
@@ -64,10 +64,10 @@ function coins(x, y) { const n = 4 + ((Math.random() * 3) | 0), up = rnd(20, 70)
 function geese(x, y) { const n = 3 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) air.push({ k: 'kaz', x: x + i * 46, y: y + Math.abs(i - (n - 1) / 2) * 30, r: 27, t: i * 7, a: 0, vx: 1.2 }); }
 
 /* ---------- sounds of the farm ---------- */
-const Ses = {
+const Hayvan = {
   moo(k = 1) { if (Loop.tick - moo < 40) return; moo = Loop.tick; const p = { keci: 2.1, domuz: 1.5, koyun: 1.9, fil: .62, uzay: 1.3 }[C.id] || 1; Snd.tone(135 * p, 205 * p * k, .16, 'sawtooth', .07); Snd.tone(205 * p * k, 118 * p, .55, 'sawtooth', .08, .14); Snd.tone(103 * p, 60 * p, .5, 'triangle', .1, .16); },
   gas(big) { const n = big ? 9 : 5; for (let i = 0; i < n; i++) Snd.tone(rnd(88, 130) - i * 3, rnd(52, 70), .07, 'sawtooth', .13 - i * .006, i * .042); Snd.noise(big ? .5 : .26, .16, 500, 170, 'lowpass', 2); },
-  perfect(n) { const f = 392 * Math.pow(2, Math.min(n, 14) * 2 / 12); Snd.tone(f, f * 1.01, .16, 'triangle', .2); Snd.tone(f * 1.5, f * 1.52, .22, 'triangle', .13, .06); Snd.boing(); },
+  perfect(n) { Ses.combo(Math.min(n, 16)); Snd.boing(); },
   gak() { Snd.tone(520, 330, .09, 'sawtooth', .07); Snd.tone(480, 260, .13, 'sawtooth', .07, .1); }, mee() { for (let i = 0; i < 5; i++) Snd.tone(430 - i * 8, 390, .05, 'sawtooth', .05, i * .06); }, gidak() { for (const [f, a] of [[620, 0], [660, .09], [610, .18], [980, .28]]) Snd.tone(f, f * .8, .07, 'square', .05, a); }, korna() { Snd.tone(330, 325, .16, 'square', .06); Snd.tone(415, 410, .16, 'square', .05); Snd.tone(330, 325, .3, 'square', .06, .2); Snd.tone(415, 410, .3, 'square', .05, .2); }
 };
 
@@ -92,14 +92,14 @@ function step() {
 }
 /* the needle swings while the button is held, green in the middle is best */
 function aim(b) {
-  if (R.pull === 0) { if (b.d && R.t > 12) { R.pull = 1; Snd.tone(90, 160, .4, 'sawtooth', .05); } if (R.t % 150 === 100) { Ses.moo(); face(2, 40); } }
+  if (R.pull === 0) { if (b.d && R.t > 12) { R.pull = 1; Snd.tone(90, 160, .4, 'sawtooth', .05); } if (R.t % 150 === 100) { Hayvan.moo(); face(2, 40); } }
   else if (b.d) { R.pull++; R.needle = Math.sin(R.pull * .062 - PI / 2); if (R.pull % 9 === 0) Snd.tone(140 + 160 * (1 - Math.abs(R.needle)), 150, .04, 'square', .025); C.face = 1; C.faceT = 9; }
-  else launch();
-  const p = R.arm = R.pull ? mix(R.arm || 0, 1, .2) : 0; C.x = mix(-84, -92, p); C.y = mix(-78, -52, p); C.a = -.25 - p * .2;
+  else return launch();
+  const p = R.arm = R.pull ? mix(R.arm || 0, 1, .2) : 0; if (has('mancinik-kol')) { const [x, y] = spoon(armTurn()); C.x = x + 16; C.y = y - 30; C.a = -.12 - p * .22; } else { C.x = mix(-84, -92, p); C.y = mix(-78, -52, p); C.a = -.25 - p * .2; }
 }
 function launch() {
   const off = Math.abs(R.needle), best = off < .17, k = best ? 1.12 : 1 - off * .36, v = (18.5 + R.U.atis * 1.9) * k * C.s.v, an = .8;
-  R.st = 'ucus'; R.t = 0; R.swing = 1; if (Banner.t < 84) Banner.t = 84; C.x = 30; C.y = -190; C.vx = Math.cos(an) * v; C.vy = -Math.sin(an) * v; C.va = .1; face(best ? 2 : 1, 70); Snd.slam(); Snd.throw(); Ses.moo(1.3); quake(best ? 15 : 9); thump(-20, 0, 9); sparks(sx(20), sy(-170), best ? 22 : 10); if (!R.idle) Mine.runs = (Mine.runs || 0) + 1;
+  R.st = 'ucus'; R.t = 0; R.swing = 1; if (Banner.t < 84) Banner.t = 84; C.x = 30; C.y = -190; C.vx = Math.cos(an) * v; C.vy = -Math.sin(an) * v; C.va = .1; face(best ? 2 : 1, 70); Snd.slam(); Snd.throw(); Hayvan.moo(1.3); quake(best ? 15 : 9); thump(-20, 0, 9); sparks(sx(20), sy(-170), best ? 22 : 10); if (!R.idle) Mine.runs = (Mine.runs || 0) + 1;
   if (best) { freeze(6); slow(34, .35); ring(sx(30), sy(-190), 150, '#7be495'); say('MÜKEMMEL ATIŞ!', 330, -150, 42, '#7be495', 80); C.fire = 80; count('atis'); Snd.cheer(.6); } else say(off < .5 ? 'GÜZEL!' : 'EH İŞTE', 270, -150, 32);
   for (const p of kids) if (p.host) p.k.knock(-2, -5, 40);
 }
@@ -129,15 +129,15 @@ function fly(b) {
   C.x > 0 && hitThings(); hitAir(); R.top = Math.max(R.top, -C.y / MT); milestones();
 }
 function boost() {
-  if (R.gas < 1) { Snd.tone(210, 190, .05, 'square', .04); R.pop = -10; return; } R.gas--; R.pop = 12; R.gases++; count('gaz'); const up = C.vy > 2 ? 5.6 : 4.2; const F = fresh1(), k = clamp(C.last / 24, .3, 1); C.vy = Math.min(C.vy, 1.5) - (up * k + (C.ground ? 5 : 0)) * (.4 + .6 * F); C.vx += (1.7 + R.U.gaz * .16) * F * k; C.ground = false; C.y = Math.min(C.y, -C.R - 2); R.still = 0; C.va = -.05; C.vsq = .12; C.vt = -.5; Ses.gas(); face(2, 24); const x = sx(C.x - 46 * C.size), y = sy(C.y + 8); puff(x, y, 9, 'rgba(178,214,74,.72)', 3.6); puff(x - 16, y + 6, 4, 'rgba(120,150,40,.6)', 2.4); quake(3); if (R.gases % 4 === 1) say(pick(['PIRT!', 'PÜFFF!', 'OHH!']), C.x - 110, C.y + 30, 24, '#c8f05a', 34);
+  if (R.gas < 1) { Snd.tone(210, 190, .05, 'square', .04); R.pop = -10; return; } R.gas--; R.pop = 12; R.gases++; count('gaz'); const up = C.vy > 2 ? 5.6 : 4.2; const F = fresh1(), k = clamp(C.last / 24, .3, 1); C.vy = Math.min(C.vy, 1.5) - (up * k + (C.ground ? 5 : 0)) * (.4 + .6 * F); C.vx += (1.7 + R.U.gaz * .16) * F * k; C.ground = false; C.y = Math.min(C.y, -C.R - 2); R.still = 0; C.va = -.05; C.vsq = .12; C.vt = -.5; Hayvan.gas(); face(2, 24); const x = sx(C.x - 46 * C.size), y = sy(C.y + 8); puff(x, y, 9, 'rgba(178,214,74,.72)', 3.6); puff(x - 16, y + 6, 4, 'rgba(120,150,40,.6)', 2.4); quake(3); if (R.gases % 4 === 1) say(pick(['PIRT!', 'PÜFFF!', 'OHH!']), C.x - 110, C.y + 30, 24, '#c8f05a', 34);
 }
 /* the ground: perfect bounce or belly flop */
 function ground() {
   const v = C.vy, U = R.U, r = R.r, z = C.s.z; C.y = -C.R;
   if (C.armed && C.vx > 2.2) {
-    R.combo++; R.perfects++; R.maxCombo = Math.max(R.maxCombo, R.combo); count('tam'); C.vx *= .925 + U.yay * .0095; toss(clamp(v * (.88 + U.yay * .012) * z, 8.4 + U.yay * .35, 22 + U.yay), .1 + U.yay * .06, .13); Ses.perfect(R.combo); face(2, 34); freeze(2); quake(5); ring(sx(C.x), sy(0), 90, '#7be495'); thump(C.x, 0, 7); sparks(sx(C.x), sy(-4), 9, '#b8ffcb', 9); say(R.combo > 1 ? 'TAM! x' + R.combo : 'TAM ZAMANI!', C.x + 118 / cam.z, -64, 24 + Math.min(20, R.combo * 2), '#7be495', 40); if (R.combo % 5 === 0) { R.coins += 3; C.fire = 90; say('ALEV ALDI!', C.x + 80, -190, 38, '#ff9d3c', 60); Snd.cheer(.5); } return;
+    R.combo++; R.perfects++; R.maxCombo = Math.max(R.maxCombo, R.combo); count('tam'); C.vx *= .925 + U.yay * .0095; toss(clamp(v * (.88 + U.yay * .012) * z, 8.4 + U.yay * .35, 22 + U.yay), .1 + U.yay * .06, .13); Hayvan.perfect(R.combo); face(2, 34); freeze(2); quake(5); ring(sx(C.x), sy(0), 90, '#7be495'); thump(C.x, 0, 7); sparks(sx(C.x), sy(-4), 9, '#b8ffcb', 9); say(R.combo > 1 ? 'TAM! x' + R.combo : 'TAM ZAMANI!', C.x + 118 / cam.z, -64, 24 + Math.min(20, R.combo * 2), '#7be495', 40); if (R.combo % 5 === 0) { R.coins += 3; C.fire = 90; say('ALEV ALDI!', C.x + 80, -190, 38, '#ff9d3c', 60); Snd.cheer(.5); } return;
   }
-  if (C.late) say('ERKEN BASTIN!', C.x + 150, -130, 22, '#ffd9b0', 34); R.combo = 0; C.armed = C.late = 0; const rest = .45 + U.yay * .026 + (r.rest || 0), keep = r.skid ? .9 : .68 + U.yay * .015 + U.kask * .018, out = v * rest * z; C.vx *= keep; C.vsq = -.02 * v; Snd.punch(clamp(v / 16, .3, 1)); Snd.land(1); thump(C.x, 0, 4 + v * .5 | 0); quake(v * .55); if (v > 9) { freeze(3); face(3, 40); say(pick(['PAT!', 'ŞLAP!', 'AH POPOM!', 'GÜM!', 'OF!']), C.x + 130 / cam.z, -60, 26 + v * .5, '#ff9d3c', 38); Ses.moo(.8); } else if (v > 4) face(1, 26);
+  if (C.late) say('ERKEN BASTIN!', C.x + 150, -130, 22, '#ffd9b0', 34); R.combo = 0; C.armed = C.late = 0; const rest = .45 + U.yay * .026 + (r.rest || 0), keep = r.skid ? .9 : .68 + U.yay * .015 + U.kask * .018, out = v * rest * z; C.vx *= keep; C.vsq = -.02 * v; Snd.punch(clamp(v / 16, .3, 1)); Snd.land(1); thump(C.x, 0, 4 + v * .5 | 0); quake(v * .55); if (v > 9) { freeze(3); face(3, 40); say(pick(['PAT!', 'ŞLAP!', 'AH POPOM!', 'GÜM!', 'OF!']), C.x + 130 / cam.z, -60, 26 + v * .5, '#ff9d3c', 38); Hayvan.moo(.8); } else if (v > 4) face(1, 26);
   if (out < 3.2 || C.vx < 2.2) { C.ground = true; C.vy = 0; } else { C.vy = -out; C.va = rnd(-.14, .18); }
 }
 const near = (o) => Math.abs(C.x - o.x) < o.w / 2 + C.R * .7;
@@ -149,12 +149,12 @@ function hitThings() {
 const jolt = (o, x, h, w, col, size = 32) => { freeze(4); quake(9); sparks(sx(C.x), sy(-o.h), 9); if (w) shout(w, Math.min(h * .55, C.y), size, col, 46); };
 const HIT = {
   trambolin(o, v) { toss(clamp(v * (1.05 + R.U.yay * .02), 15 + R.U.yay * 1.3, 22 + R.U.yay * 2.4), 1.2, .19); o.v = -9; Snd.boing(); Snd.jump(); face(2, 50); jolt(o, o.x, -150, pick(['BOİNG!', 'HOPPA!', 'YUPPİ!']), '#7fe3ff', 40); ring(sx(o.x), sy(-50), 110, '#7fe3ff'); },
-  traktor(o, v) { toss(clamp(v * .7, 11, 17), 4.2 + R.U.yay * .2, .1); o.vx = 9; o.v = 7; Ses.korna(); Snd.punch(); jolt(o, o.x, -190, pick(['GAZLA!', 'DÜÜÜT!', 'TRAKTÖÖÖR!']), '#ff7a5c', 38); bits(sx(o.x), sy(-90), 9, ['#e2331f', '#444', '#ffc12e'], 8); },
+  traktor(o, v) { toss(clamp(v * .7, 11, 17), 4.2 + R.U.yay * .2, .1); o.vx = 9; o.v = 7; Hayvan.korna(); Snd.punch(); jolt(o, o.x, -190, pick(['GAZLA!', 'DÜÜÜT!', 'TRAKTÖÖÖR!']), '#ff7a5c', 38); bits(sx(o.x), sy(-90), 9, ['#e2331f', '#444', '#ffc12e'], 8); },
   ciftci(o, v) { toss(clamp(v * .92, 13 + R.U.yay * .5, 24), 1.8, -.12); o.v = 12; o.vy = -6; o.vx = 3; o.fly = 1; Snd.boing(); Snd.bonk(); face(2, 40); jolt(o, o.x, -200, pick(['GÖBEK ATTI!', 'BENİM İNEĞİM!', 'DUR KIZ!', 'AMCAAA!']), '#ffd23e', 34); },
   saman(o, v) { toss(clamp(v * .75, 10, 15), .4, .14); gasUp(2); Snd.noise(.25, .3, 2600, 900, 'bandpass', .8); Snd.grab(); face(2, 40); quake(4); bits(sx(o.x), sy(-60), 26, ['#ffd676', '#dba23a', '#a86f1c'], 9, .2, 8, 60); shout('+2 GAZ', C.y, 32, '#c8f05a', 46); o.v = 9; },
-  gubre(o, v) { toss(clamp(v * .8, 12, 18), 1, .16); gasUp(9); C.flies = 420; Snd.splat(); Ses.gas(1); jolt(o, o.x, -150, pick(['IYYY!', 'GÜBREEE!', 'TAZE GÜBRE!']), '#c8f05a', 38); bits(sx(o.x), sy(-40), 20, ['#6b4020', '#8a552c', '#4c2c12'], 10, .3, 11, 50); puff(sx(o.x), sy(-40), 9, 'rgba(160,190,60,.7)', 4); C.dirt = 1; },
-  kumes(o, v) { toss(clamp(v * .72, 11, 16), .6, .1); Snd.slam(); Ses.gidak(); R.coins += 2; jolt(o, o.x, -180, pick(['GIT GIT GIDAK!', 'TAVUKLAAAR!']), '#fff3e0', 32); bits(sx(o.x), sy(-70), 24, ['#fff', '#fff3e0', '#c0392b', '#b8632c'], 11, .13, 9, 90); o.hens = [0, 1, 2, 3].map(() => ({ x: o.x, y: -60, vx: rnd(-6, 11), vy: rnd(-14, -7), a: 0 })); },
-  suru(o, v) { toss(clamp(v * .85, 12, 20), 1, .2); Ses.mee(); Snd.boing(); face(2, 40); jolt(o, o.x, -140, pick(['MEEE!', 'PAMUK GİBİ!']), '#fff7ea', 36); for (const s of o.sheep) { s.v = rnd(-12, -6); s.va = rnd(-.2, .2); } bits(sx(o.x), sy(-40), 14, ['#fff', '#fff4e2'], 7, .05, 9, 80); },
+  gubre(o, v) { toss(clamp(v * .8, 12, 18), 1, .16); gasUp(9); C.flies = 420; Snd.splat(); Hayvan.gas(1); jolt(o, o.x, -150, pick(['IYYY!', 'GÜBREEE!', 'TAZE GÜBRE!']), '#c8f05a', 38); bits(sx(o.x), sy(-40), 20, ['#6b4020', '#8a552c', '#4c2c12'], 10, .3, 11, 50); puff(sx(o.x), sy(-40), 9, 'rgba(160,190,60,.7)', 4); C.dirt = 1; },
+  kumes(o, v) { toss(clamp(v * .72, 11, 16), .6, .1); Snd.slam(); Hayvan.gidak(); R.coins += 2; jolt(o, o.x, -180, pick(['GIT GIT GIDAK!', 'TAVUKLAAAR!']), '#fff3e0', 32); bits(sx(o.x), sy(-70), 24, ['#fff', '#fff3e0', '#c0392b', '#b8632c'], 11, .13, 9, 90); o.hens = [0, 1, 2, 3].map(() => ({ x: o.x, y: -60, vx: rnd(-6, 11), vy: rnd(-14, -7), a: 0 })); },
+  suru(o, v) { toss(clamp(v * .85, 12, 20), 1, .2); Hayvan.mee(); Snd.boing(); face(2, 40); jolt(o, o.x, -140, pick(['MEEE!', 'PAMUK GİBİ!']), '#fff7ea', 36); for (const s of o.sheep) { s.v = rnd(-12, -6); s.va = rnd(-.2, .2); } bits(sx(o.x), sy(-40), 14, ['#fff', '#fff4e2'], 7, .05, 9, 80); },
   camur(o, v) { C.dirt = 1; Snd.splat(); bits(sx(o.x), sy(-6), 26, ['#5a3518', '#7a5029', '#3b210d'], 11, .32, 10, 48); if (C.s.heavy || R.r.heavy) { shout('ÇAMUR MU?', C.y, 28); C.ground = false; C.y = -C.R; toss(clamp(v * .7, 9, 14), 0); return; } R.combo = 0; C.vx *= .5 + R.U.kask * .06; face(3, 60); freeze(3); quake(7); shout(pick(['ÇAMUUUR!', 'VICIK!', 'IYY!']), C.y, 34, '#d79a5e', 46); C.armed = C.late = 0; if (!C.ground) { C.vy = -Math.min(7, v * .4); C.y = -C.R - 2; } }
 };
 function gasUp(n) { R.gas = Math.min(R.tank, R.gas + n); R.pop = 14; }
@@ -164,8 +164,8 @@ function hitAir() {
     switch (o.k) {
       case 'para': R.picks++; R.coins += .5 * (R.r.coin || 1); Snd.tone(990 + (R.picks % 8) * 60, 1300, .06, 'square', .035); sparks(X, Y, 3, '#ffd23e', 4); break;
       case 'balya': gasUp(1); Snd.grab(); Snd.tone(300, 520, .12, 'triangle', .12); bits(X, Y, 9, ['#ffd676', '#dba23a'], 6, .2, 6, 40); say('+1 GAZ', o.x, o.y - 20, 22, '#c8f05a', 32); break;
-      case 'fasulye': gasUp(9); C.vx += 5; C.vy = Math.min(C.vy, 0) - 9; C.fire = 60; Ses.gas(1); face(1, 50); quake(9); slow(16, .4); puff(sx(C.x - 40), sy(C.y), 14, 'rgba(178,214,74,.8)', 5); shout('FASULYE GÜCÜ!', C.y, 36, '#c8f05a', 60); break;
-      case 'kaz': C.vy = Math.min(C.vy * .3, 0) - 5.4; C.vx += .8; Ses.gak(); Snd.bonk(); freeze(2); quake(5); bits(X, Y, 10, ['#fff', '#f4f1ec', '#ff9d2e'], 7, .08, 7, 60); C.va += .06; count('kaz'); R.kaz = (R.kaz || 0) + 1; if (R.t - (R.kazT || -99) > 22 || R.kaz % 5 === 0) { R.kazT = R.t; say(R.kaz % 5 ? pick(['GAK!', 'VAK!', 'PARDON!']) : 'KAZ AVCISI!', C.x + 130, C.y - 20, R.kaz % 5 ? 26 : 36, '#fff3e0', 34); } break;
+      case 'fasulye': gasUp(9); C.vx += 5; C.vy = Math.min(C.vy, 0) - 9; C.fire = 60; Hayvan.gas(1); face(1, 50); quake(9); slow(16, .4); puff(sx(C.x - 40), sy(C.y), 14, 'rgba(178,214,74,.8)', 5); shout('FASULYE GÜCÜ!', C.y, 36, '#c8f05a', 60); break;
+      case 'kaz': C.vy = Math.min(C.vy * .3, 0) - 5.4; C.vx += .8; Hayvan.gak(); Snd.bonk(); freeze(2); quake(5); bits(X, Y, 10, ['#fff', '#f4f1ec', '#ff9d2e'], 7, .08, 7, 60); C.va += .06; count('kaz'); R.kaz = (R.kaz || 0) + 1; if (R.t - (R.kazT || -99) > 22 || R.kaz % 5 === 0) { R.kazT = R.t; say(R.kaz % 5 ? pick(['GAK!', 'VAK!', 'PARDON!']) : 'KAZ AVCISI!', C.x + 130, C.y - 20, R.kaz % 5 ? 26 : 36, '#fff3e0', 34); } break;
       case 'uydu': C.vy = Math.min(C.vy, 0) - 7; C.vx += 1.5; R.coins += 3; C.va += .1; Snd.rim(); Snd.slam(); freeze(4); quake(10); bits(X, Y, 18, ['#8a929e', '#2f78e0', '#ffd23e', '#fff'], 10, .14, 9, 80); face(3, 50); shout('UYDU GİTTİ! +3', C.y, 32, '#7fe3ff', 50); break;
       case 'balon': C.ride = 75; C.rideK = 'balon'; Snd.tone(300, 700, .3, 'sine', .15); face(2, 90); shout('UÇUYORUM!', C.y, 32, '#7fe3ff', 60); break;
       case 'roket': C.ride = 85; C.rideK = 'roket'; Snd.boom(); quake(14); freeze(4); face(1, 100); shout('ROKET ' + C.s.ad.toLocaleUpperCase('tr') + '!', C.y, 44, '#ff9d3c', 80); count('roket'); break;
@@ -206,7 +206,7 @@ function toMoon() {
   C.a = R.t < 330 ? C.a * .94 + .02 : Math.sin(R.t * .1) * .12; if (R.t === 250) { Snd.fanfare(); word('AY PEYNİRMİŞ!', W / 2, 120, 58, '#ffd23e', 170); Snd.cheer(1.4); } if (R.t > 250 && R.t % 14 === 0) bits(rnd(100, W - 100), 30, 8, ['#ffd23e', '#ff7a2b', '#fff', '#8ff06a'], 6, .12, 9, 110);
   if (R.t > 440) { Mine.ay = 1; if (!Mine.balls.includes('uzay')) Mine.balls.push('uzay'); R.coins += 150; finish(); }
 }
-function over() { if (R.st !== 'ucus') return; R.st = 'bitti'; R.end = 0; C.face = 3; C.faceT = 999; Snd.sad(); Ses.moo(.7); say(pick(['MÖÖÖ...', 'PES!', 'YORULDUM']), C.x, -130, 32, '#ffd9b0', 70); }
+function over() { if (R.st !== 'ucus') return; R.st = 'bitti'; R.end = 0; C.face = 3; C.faceT = 999; Snd.sad(); Hayvan.moo(.7); say(pick(['MÖÖÖ...', 'PES!', 'YORULDUM']), C.x, -130, 32, '#ffd9b0', 70); }
 let doneAt = -1e9;
 function finish() {
   if (R.idle) return newRun(true); const m = metre(), pay = Math.round(R.coins * .8 + 5 + Math.sqrt(m) * .6 + (R.rec ? 5 : 0)); Mine.fresh = 0; const s = Mine.stat; s.yuksek = Math.max(s.yuksek || 0, Math.round(R.top)); s.seri = Math.max(s.seri || 0, R.maxCombo); s.tur = (s.tur || 0) + 1; if (m >= 500) count('uzak');
@@ -241,8 +241,8 @@ function draw(c) {
   const T = c.getTransform(), mx = Math.round(24 * s), X = Math.round(T.e), Y = Math.round(T.f); c.setTransform(1, 0, 0, 1, X, Y); c.imageSmoothingEnabled = false; // whole pixels: much quicker
   { const h = Math.min(cv.height + 2 * mx, S.height), top = clamp(Math.round((SKYH - H - up) * s) - mx, 0, S.height - h); c.drawImage(S, 0, top, S.width, h, -mx, -mx, S.width, h); }
   // clouds
-  for (let i = 0; i < 6; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = 60 + (i * 97) % 200 - (i > 2 ? 420 : 0) + o * .5; if (y > -80 && y < GY - 90) c.drawImage(cloud()[i % 2], x, y, 200, 80); }
-  const gy = GY + o, n = temaAt(cam.x + 480 / z); layer(c, 'far', .12, 330 + o * .55, 150, gy, n); layer(c, 'mid', .34, 296 + o * .8, 190, gy, n); c.setTransform(T); if (gy < H + 8) field(c, gy); c.imageSmoothingEnabled = true;
+  for (let i = has('a-koy') ? 3 : 0; i < 6; i++) { const L = 1500, x = ((i * 551 - cam.x * (.1 + (i % 3) * .05)) % L + L) % L - 220, y = 60 + (i * 97) % 200 - (i > 2 ? 420 : 0) + o * .5; if (y > -80 && y < GY - 90) c.drawImage(cloud()[i % 2], x, y, 200, 80); }
+  const gy = GY + o, n = temaAt(cam.x + 480 / z); if (n || !has('a-koy')) layer(c, 'far', .12, 330 + o * .55, 150, gy, n); layer(c, 'mid', .34, 296 + o * .8, 190, gy, n); c.setTransform(T); if (gy < H + 8) field(c, gy); c.imageSmoothingEnabled = true;
   c.save(); c.translate(0, gy); c.scale(z, z); c.translate(-cam.x, 0); const L = cam.x - 200, Rr = cam.x + W / z + 200, low = gy < H + 260;
   if (low) { if (L < 300) drawCatapult(c); for (const q of obs) if (q.x > L && q.x < Rr) drawThing(c, q); if (R.flag && R.flag > L && R.flag < Rr) flag(c, R.flag, 'REKOR', '#ffd23e'); for (const p of kids) if (p.x > L - 200 && p.x < Rr) drawKid(c, p); }
   for (const q of air) if (q.x > L && q.x < Rr) drawAir(c, q);
@@ -251,7 +251,12 @@ function draw(c) {
 }
 function layer(c, k, f, y, h, gy, n) { if (y > H) return; const p = tiles[n][k](), w = p.width - 1, x = -(Math.round(cam.x * f * scale) % w + w) % w, Y = Math.round(y * scale); for (let i = x - (x > -24 * scale ? w : 0); i < cv.width + 24; i += w) c.drawImage(p, i, Y); const b = Y + p.height - 1, e = Math.min(cv.height + 30, Math.round(gy * scale) + 2); if (b < e) { c.fillStyle = TEMA[n][k]; c.fillRect(-30, b, cv.width + 60, e - b); } }
 function field(c, gy) { const w = 640 * cam.z, h = Math.max(H - gy + 6, 200 * cam.z); let k = Math.floor(cam.x / 640); for (let x = (k * 640 - cam.x) * cam.z; x < W + 24; x += w, k++) c.drawImage(tiles[temaAt((k + .5) * 640)].field(), x, gy - 5 * cam.z, w + 1.2, h); }
+/* the real catapult is two pictures: a frame and an arm that turns round a pin. PIN = the pin on the field, KK = size */
+const KK = .48, PIN = [-20, -58], ARMPIN = [425.6, 168.2], SPOON = [57.7, 22.9];
+const armTurn = () => { const p = R.st === 'nisan' ? R.arm || 0 : 1; return R.st === 'nisan' ? mix(.02, -.3, p) + (R.pull ? Math.sin(R.t) * .012 : 0) : mix(-.3, 1.28, clamp(R.swing / 6, 0, 1)) + (R.swing > 6 ? Math.sin(R.swing * .5) * .25 * Math.exp(-R.swing * .08) : 0); };
+const spoon = (a) => { const x = (SPOON[0] - ARMPIN[0]) * KK, y = (SPOON[1] - ARMPIN[1]) * KK, C1 = Math.cos(a), S1 = Math.sin(a); return [PIN[0] + x * C1 - y * S1, PIN[1] + x * S1 + y * C1]; };
 function drawCatapult(c) {
+  if (has('mancinik') && has('mancinik-kol')) { softShadow(c, -70, 3, 120, 9, .4); c.save(); c.translate(PIN[0], PIN[1]); c.rotate(armTurn()); c.drawImage(P.kol2(), -ARMPIN[0] * KK, -ARMPIN[1] * KK, 471 * KK, 198 * KK); c.restore(); c.drawImage(P.man2(), PIN[0] - 339 * KK, PIN[1] - 257.4 * KK, 477 * KK, 387 * KK); return; }
   const p = R.st === 'nisan' ? (R.arm || 0) : 0, a = R.st === 'nisan' ? mix(-.32, -.62, p) + (R.pull ? Math.sin(R.t) * .012 : 0) : mix(-.62, 1.15, clamp(R.swing / 6, 0, 1)) + (R.swing > 6 ? Math.sin(R.swing * .5) * .3 * Math.exp(-R.swing * .08) : 0);
   c.save(); c.translate(0, -104); c.rotate(a); c.drawImage(P.kol(), -118, -26, 176, 50); c.restore(); c.drawImage(P.mancinik(), -96, -124, 190, 130);
 }
@@ -271,7 +276,7 @@ const henPic = stamp0(44, 42, (c) => { gBall(c, 19, 26, 16, '#fff3e0', 13); gBal
 const hen = (c, x, y, d) => put(c, henPic(), x, y - 8 + Math.sin(R.t * .9) * 2, Math.sin(R.t * .7) * .15, d);
 function drawAir(c, o) {
   if (o.gone) return; const t = o.t; if (o.k === 'para') { const p = P.para(), k = Math.abs(Math.cos(t * .08)) * .8 + .2; c.drawImage(p, o.x - 13 * k, o.y - 13, 26 * k, 26); return; }
-  if (o.k === 'kaz') { const p = P.kaz(), q = P.kanat(), f = Math.sin(t * .35); c.drawImage(p, o.x - 37, o.y - 28 + f * 3, 74, 56); c.save(); c.translate(o.x - 6, o.y + 4 + f * 3); c.scale(1, f); c.drawImage(q, -20, -33, 40, 34); c.restore(); return; }
+  if (o.k === 'kaz' && has('kaz')) { put(c, P.kaz2(), o.x, o.y + Math.sin(t * .3) * 5, Math.sin(t * .3) * .1, 1, 1 + Math.sin(t * .6) * .12); return; } if (o.k === 'kaz') { const p = P.kaz(), q = P.kanat(), f = Math.sin(t * .35); c.drawImage(p, o.x - 37, o.y - 28 + f * 3, 74, 56); c.save(); c.translate(o.x - 6, o.y + 4 + f * 3); c.scale(1, f); c.drawImage(q, -20, -33, 40, 34); c.restore(); return; }
   if (o.k === 'ufo') { c.save(); c.globalAlpha = .22; c.fillStyle = '#a6ff7a'; c.beginPath(); c.moveTo(o.x - 28, o.y + 20); c.lineTo(o.x + 28, o.y + 20); c.lineTo(o.x + 92, o.y + 190); c.lineTo(o.x - 92, o.y + 190); c.fill(); c.restore(); put(c, P.ufo(), o.x, o.y + Math.sin(t * .07) * 5, Math.sin(t * .05) * .07); return; }
   const p = P[o.k](); if (o.k === 'ucak') { put(c, p, o.x, o.y); c.save(); c.translate(o.x + 104, o.y + 4); c.scale(1, Math.cos(t * 1.3)); c.fillStyle = 'rgba(255,240,220,.7)'; c.fillRect(-3, -40, 7, 80); c.restore(); return; }
   put(c, p, o.x, o.y + Math.sin(t * .06) * 5, o.k === 'balya' ? t * .03 : o.k === 'uydu' ? t * .012 : Math.sin(t * .05) * .12);
@@ -283,9 +288,9 @@ function cue(c) { const T = C.cue, w = windowT(); if (R.st !== 'ucus' || C.ride 
 
 /* the animal: loose legs, tail, body, head with helmet */
 function drawCow(c, x, y) {
-  const k = skin(C.id), s = C.s, q = C.size, whole = !has(file(C.id, 'govde')) && has(C.id) && IMG[C.id]; c.save(); c.translate(x, y); c.rotate(C.a); c.scale(q * (1 - C.sq), q * (1 + C.sq));
-  if (C.ride && C.rideK === 'roket') { put(c, P.roket(), -4, 40, 0, 1.75); }
-  if (whole) { const i = C.rideK === 'roket' && C.ride && has('inek-roket') ? IMG['inek-roket'] : C.face === 1 && has('inek-saskin') ? IMG['inek-saskin'] : whole, w = 150, h = w * i.height / i.width; c.drawImage(i, -w / 2, -h / 2, w, h); }
+  const k = skin(C.id), s = C.s, q = C.size, pose = C.rideK === 'roket' && C.ride ? 2 : C.face === 1 || C.face === 3 ? 1 : 0, whole = wholePic(C.id, pose); c.save(); c.translate(x, y); c.rotate(C.a); c.scale(q * (1 - C.sq), q * (1 + C.sq));
+  if (C.ride && C.rideK === 'roket' && !(whole && has('inek-roket') && s.udder)) { put(c, P.roket(), -4, 40, 0, 1.75); }
+  if (whole) { const f = Math.sin(R.t * .5) * clamp(Math.abs(C.vy) * .006, .01, .05), w = whole.w / 1.22, h = whole.h / 1.22; c.transform(1, f, -f * .6, 1, 0, 0); c.drawImage(whole, -w / 2, -h / 2, w, h); if (C.dirt > .02) { c.globalAlpha = Math.min(1, C.dirt * 1.6); c.fillStyle = '#5a3518'; blob(c, -34, 8, 17, 11); blob(c, 6, 24, 21, 10); blob(c, 22, -6, 9, 8); c.globalAlpha = 1; } const H = R.idle ? 2 : R.U.kask; if (H && s.udder && pose < 2) { const [X, Y, z] = HEADTOP[pose]; c.translate(X, Y); c.rotate(z + C.ear * .1); c.drawImage(helm()[H], -31, -24, 62, 38); } }
   else {
     const leg = (i, X, Y, dark) => { c.save(); c.translate(X, Y); c.rotate(-C.legs[i].a); c.drawImage(k.leg(), -13, -7, 26, 54); c.restore(); };
     leg(0, 27, 18); leg(2, -30, 18); // tail
@@ -315,7 +320,7 @@ function hud(c) {
 Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu ---------- */
-const upIcon = { atis: () => P.kol(), gaz: () => P.fasulye(), yay: () => P.trambolin(), kask: () => helm()[Math.min(6, lvl('kask') + 1)], sans: () => P.para() }, animalPic = (id) => { const k = skin(id); return stamp(120, 78, (c) => { c.scale(.62, .62); c.save(); c.translate(34, 66); c.rotate(.5); c.drawImage(k.leg(), 0, 0, 26, 54); c.restore(); c.drawImage(k.leg(), 96, 70, 26, 54); c.drawImage(k.leg(), 40, 72, 26, 54); c.drawImage(k.body(), 10, 22, 124, 84); c.drawImage(k.head[HAYVAN[id].fiyat ? 2 : 0](), 86, 0, 104, 100); }); };
+const upIcon = { atis: () => P.kol(), gaz: () => P.fasulye(), yay: () => P.trambolin(), kask: () => helm()[Math.min(6, lvl('kask') + 1)], sans: () => P.para() }, animalPic = (id) => { const k = skin(id), q = wholePic(id, 0); if (q) return q; return stamp(120, 78, (c) => { c.scale(.62, .62); c.save(); c.translate(34, 66); c.rotate(.5); c.drawImage(k.leg(), 0, 0, 26, 54); c.restore(); c.drawImage(k.leg(), 96, 70, 26, 54); c.drawImage(k.leg(), 40, 72, 26, 54); c.drawImage(k.body(), 10, 22, 124, 84); c.drawImage(k.head[HAYVAN[id].fiyat ? 2 : 0](), 86, 0, 104, 100); }); };
 const canBuy = () => Object.keys(UPG).some((k) => lvl(k) < 6 && COST[lvl(k)] <= Common.coin), nextKid = () => RAKIP.find((_, i) => !(Mine.gec || []).includes(i));
 let icons = {}; const icon = (key, make) => (icons[key] ||= iconOf(make()));
 function boot() {
@@ -326,8 +331,8 @@ function boot() {
     daily: [['tam', 15, '15 kez tam zamanında zıpla'], ['kaz', 12, '12 kaza çarp'], ['gaz', 20, '20 kez gaz çıkar'], ['carp', 20, '20 şeyin üstüne düş'], ['atis', 4, '4 mükemmel atış yap'], ['uzak', 3, '3 kez 500 metreyi geç']],
     stats: [['yuksek', 'En yüksek (m)'], ['seri', 'En uzun seri'], ['tam', 'Tam zamanı'], ['kaz', 'Kaz'], ['roket', 'Roket'], ['tur', 'Uçuş']],
     act: { yuk(k) { const n = lvl(k); if (n >= 6) return; if (Common.coin < COST[n]) return Snd.sad(); Common.coin -= COST[n]; (Mine.up ||= {})[k] = n + 1; Snd.coin(); Snd.boing(); Common.write(); Mine.write(); delete icons.kask; show('dolap'); } },
-    idle() { humans = 0; load(['o-tosun', 'o-panik', 'o-bilgin', ...Object.keys(KITS).slice(0, 3).map((k) => 'f-' + k)]).then(() => { if (screenNow !== 'oyun') { newRun(true); humans = 0; } }); },
-    start() { humans = DEMO ? 0 : 1; newRun(false); }
+    idle() { Ses.music('menu'); humans = 0; load(['o-tosun', 'o-panik', 'o-bilgin', ...Object.keys(KITS).slice(0, 3).map((k) => 'f-' + k)]).then(() => { if (screenNow !== 'oyun') { newRun(true); humans = 0; } }); },
+    start() { Ses.music('action'); humans = DEMO ? 0 : 1; newRun(false); }
   });
   Mine.gec ||= []; Mine.up ||= {};
 }

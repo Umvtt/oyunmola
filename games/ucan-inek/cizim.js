@@ -1,6 +1,7 @@
 'use strict';
 /* Uçan İnek, pictures. Every object goes through pic(): the stand-in painted here is replaced by resim/<name>.webp as soon as that file exists. */
-const PICS = ['inek-govde', 'inek-kafa', 'inek-kafa-saskin', 'inek-kafa-mutlu', 'inek-bacak', 'inek', 'inek-saskin', 'inek-roket', 'kaz', 'mancinik', 'mancinik-kol', 'trambolin', 'traktor', 'ciftci', 'saman', 'gubre', 'kumes', 'koyun-ucan', 'balon', 'ucak', 'ufo', 'roket', 'fasulye', 'balya', 'uydu', 'a-koy'];
+/* the pictures that are in resim/. A new one (keci, domuz, fil: whole flying animals; kumes, balon, ucak, ufo ...) only has to be added here */
+const PICS = ['inek', 'inek-saskin', 'inek-roket', 'kaz', 'mancinik', 'mancinik-kol', 'trambolin', 'traktor', 'ciftci', 'saman', 'koyun-ucan', 'a-koy'];
 const blob = (c, x, y, rx, ry, a = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
 const poly = (c, col, ...p) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
 const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
@@ -49,6 +50,12 @@ function headArt(c, s, f) {
   if (f === 0) { c.strokeStyle = shade(s.nose, -.6); c.lineWidth = 3; c.beginPath(); c.arc(X + 5, my, 12, .5, PI - .5); c.stroke(); } if (f === 2) { c.fillStyle = '#7a1d25'; c.beginPath(); c.arc(X + 5, my + 9, 14, 0, PI); c.fill(); c.fillStyle = '#ff7f90'; blob(c, X + 6, my + 19, 8, 6); }
   if (s.beard) { const y = my + 11 + (f === 1 || f === 3 ? 15 : 0); poly(c, '#8a6340', X - 8, y, X + 16, y, X + 12, y + 14, X + 8, y + 9, X + 5, y + 22, X + 1, y + 10, X - 4, y + 15); }
 }
+/* whole flying animals from real pictures. pose 0 calm, 1 scared, 2 with a rocket. The cheese-moon cow is the cow in green */
+const WHOLE = { inek: ['inek', 'inek-saskin', 'inek-roket'], uzay: ['inek', 'inek-saskin', 'inek-roket'], koyun: ['koyun-ucan'], keci: ['keci'], domuz: ['domuz'], fil: ['fil'] }, HEADTOP = [[55, -34, .15], [38, -40, .3], [52, -34, .2]], wholes = {};
+function wholePic(id, pose) {
+  const L = WHOLE[id], name = has(L[pose]) ? L[pose] : L[0]; if (!has(name)) return null; const key = id + name;
+  return (wholes[key] ||= cache(() => { const i = IMG[name], k = id === 'koyun' ? .6 : .56, w = i.width * k, h = i.height * k, q = 1.22; return stamp(w * q, h * q, (c) => { c.drawImage(i, 0, 0, w * q, h * q); if (id === 'uzay') { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#86f05a'; c.fillRect(0, 0, w * q, h * q); c.globalCompositeOperation = 'destination-in'; c.drawImage(i, 0, 0, w * q, h * q); } }); }))();
+}
 /* helmets, by level of the helmet upgrade */
 const HELM = ['', '#c98b4a', '#4fae5b', '#2f78e0', '#e02a2a', '#8a4fd6', '#f0b52a'], helm = cache(() => HELM.map((col, i) => (i ? stamp(66, 40, (c) => { if (i === 1) { gBox(c, 8, 6, 50, 30, 12, '#b9c2cc'); gBox(c, 2, 26, 62, 10, 5, '#8d98a5'); line(c, '#8d98a5', 4, 8, 14, 1, 20); line(c, '#8d98a5', 4, 58, 14, 65, 20); return; } gBall(c, 33, 33, 30, col, 29); c.clearRect(0, 34, 66, 10); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.roundRect(28, 5, 10, 29, 4); c.fill(); gBox(c, 1, 29, 64, 8, 4, shade(col, -.25)); }) : null)));
 
@@ -75,7 +82,9 @@ const P = {
   uydu: pic('uydu', 120, 66, (c) => { for (const x of [2, 80]) { gBox(c, x, 18, 38, 30, 3, '#2f78e0'); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + i * 9.5, 18); c.lineTo(x + i * 9.5, 48); c.stroke(); } c.beginPath(); c.moveTo(x, 33); c.lineTo(x + 38, 33); c.stroke(); } gBox(c, 40, 14, 40, 38, 8, '#e8b84a'); line(c, '#d8d2c8', 3, 60, 14, 60, 3); gBall(c, 60, 4, 4, '#e02a2a'); gEyes(c, 60, 30, 7, 9); }),
   para: stamp0(26, 26, (c) => { gBall(c, 13, 13, 12.5, '#ffc21f'); c.strokeStyle = '#b87807'; c.lineWidth = 2; c.beginPath(); c.arc(13, 13, 8, 0, TAU); c.stroke(); c.fillStyle = '#fff6c2'; blob(c, 9, 8, 3, 2, -.6); }),
   sinek: stamp0(14, 10, (c) => { c.fillStyle = 'rgba(255,255,255,.7)'; blob(c, 4, 3, 4, 2.5, .5); blob(c, 10, 3, 4, 2.5, -.5); c.fillStyle = '#1b120c'; blob(c, 7, 6, 3.6, 3); }),
+  kaz2: pic('kaz', 112, 88), // the real goose has its wings
   // catapult
+  man2: pic('mancinik', 477 * .48, 387 * .48), kol2: pic('mancinik-kol', 471 * .48, 198 * .48),
   mancinik: pic('mancinik', 190, 130, (c) => { line(c, '#5b3216', 15, 40, 112, 96, 22); line(c, '#8a4f24', 15, 150, 112, 96, 22); gBox(c, 14, 96, 164, 18, 6, '#a8642f'); wheel(c, 40, 112, 17); wheel(c, 152, 112, 17); gBall(c, 96, 24, 12, '#ffc12e'); }, 1),
   kol: pic('mancinik-kol', 176, 50, (c) => { gBox(c, 34, 18, 142, 14, 6, '#c07a3c'); gBall(c, 26, 26, 25, '#7a4420', 20); c.fillStyle = '#4a2611'; blob(c, 26, 20, 20, 9); gBox(c, 150, 8, 24, 34, 6, '#6d6a6c'); })
 };
@@ -100,7 +109,7 @@ const SKYH = 1560, SKYW = W + 48, sky = cache(() => solid(SKYW, SKYH, (c) => {
 const wave = (x, L, a, b, p) => a * Math.sin(x / L * TAU + p) + b * Math.sin(x / L * TAU * 3 + p * 2);
 const tiles = TEMA.map((t, n) => ({
   far: cache(() => stamp(W, 150, (c) => { const g = c.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, shade(t.far, .22)); g.addColorStop(1, t.far); c.fillStyle = g; c.beginPath(); c.moveTo(0, 150); for (let x = 0; x <= W; x += 12) c.lineTo(x, 66 + (t.kind === 'kar' ? Math.abs(((x / 160) % 2) - 1) * 58 - 34 : wave(x, W, 30, 13, n))); c.lineTo(W, 150); c.fill(); if (t.kind === 'kar') for (let x = 0; x < W; x += 320) poly(c, '#ffe3d0', x, 32, x + 44, 50, x + 20, 48, x, 60, x - 20, 48, x - 44, 50); })),
-  mid: cache(() => stamp(W, 190, (c) => { props(c, t); const g = c.createLinearGradient(0, 110, 0, 190); g.addColorStop(0, shade(t.mid, .2)); g.addColorStop(1, t.mid); c.fillStyle = g; c.beginPath(); c.moveTo(0, 190); for (let x = 0; x <= W; x += 12) c.lineTo(x, 136 + wave(x, W, 12, 5, n + 2)); c.lineTo(W, 190); c.fill(); })),
+  mid: cache(() => stamp(W, 190, (c) => { props(c, t); if (has('a-koy')) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(52,22,10,.5)'; c.fillRect(0, 0, W, 190); c.globalCompositeOperation = 'source-over'; } const g = c.createLinearGradient(0, 110, 0, 190); g.addColorStop(0, shade(t.mid, .2)); g.addColorStop(1, t.mid); c.fillStyle = g; c.beginPath(); c.moveTo(0, 190); for (let x = 0; x <= W; x += 12) c.lineTo(x, 136 + wave(x, W, 12, 5, n + 2)); c.lineTo(W, 190); c.fill(); })),
   // the field: bright edge, then furrows that get wider towards the viewer
   field: cache(() => solid(640, 200, (c) => { const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, t.top); g.addColorStop(.07, t.field); g.addColorStop(.6, t.dark); g.addColorStop(1, shade(t.dark, -.4)); c.fillStyle = g; c.fillRect(0, 0, 640, 200); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? 'rgba(255,200,120,.07)' : 'rgba(0,0,0,.12)'; const x = i * 40; c.beginPath(); c.moveTo(x, 12); c.lineTo(x + 22, 12); c.lineTo(x + 2, 200); c.lineTo(x - 34, 200); c.fill(); } c.fillStyle = shade(t.top, .25); for (let x = 0; x < 640; x += 9) { const h = 3 + ((x * 7) % 11); c.beginPath(); c.moveTo(x, 5); c.lineTo(x + 3, 5 - Math.min(h, 5)); c.lineTo(x + 6, 5); c.fill(); } }))
 }));
@@ -113,6 +122,6 @@ function props(c, t) {
   if (t.kind === 'col') { for (const [x, s] of [[90, 1], [330, .8], [560, 1.15], [830, .9]]) { line(c, '#5f7a34', 18 * s, x, 158, x, 158 - 76 * s); line(c, '#5f7a34', 12 * s, x, 158 - 34 * s, x + 25 * s, 158 - 34 * s, x + 25 * s, 158 - 60 * s); line(c, '#5f7a34', 12 * s, x, 158 - 24 * s, x - 23 * s, 158 - 24 * s, x - 23 * s, 158 - 46 * s); } poly(c, '#b8622c', 420, 160, 450, 70, 500, 62, 530, 160); poly(c, '#b8622c', 660, 160, 690, 96, 760, 90, 790, 160); }
   if (t.kind === 'tuhaf') for (let x = 40; x < W; x += 118) { const h = 40 + (x * 11) % 50; gBox(c, x - 8, 160 - h, 16, h, 6, '#d9c7f0'); gBall(c, x, 160 - h, 34, x % 3 ? '#ff5d8f' : '#25b5bd', 20); c.fillStyle = '#fff'; blob(c, x - 12, 152 - h, 5, 4); blob(c, x + 10, 150 - h, 6, 4); }
 }
-const cloud = cache(() => [0, 1].map((k) => stamp(200, 80, (c) => { const shape = k ? [[50, 50, 22], [90, 40, 30], [140, 50, 22]] : [[36, 54, 17], [76, 44, 25], [118, 40, 29], [162, 56, 16]]; for (const [col, dy, q] of [['#8a452a', 3, 1], ['#c9774a', -2, .94], ['#f0a873', -7, .78]]) { c.fillStyle = col; c.beginPath(); for (const [x, y, r] of shape) { c.moveTo(x + r * q, y + dy); c.arc(x, y + dy, r * q, 0, TAU); } if (q > .8) c.rect(shape[0][0], 50 + dy, shape[shape.length - 1][0] - shape[0][0], 20 * q); c.fill(); } c.clearRect(0, 70, 200, 10); })));
+const cloud = cache(() => [0, 1].map((k) => stamp(200, 80, (c) => { const shape = k ? [[50, 50, 22], [90, 40, 30], [140, 50, 22]] : [[36, 54, 17], [76, 44, 25], [118, 40, 29], [162, 56, 16]]; for (const [col, dy, q] of (has('a-koy') ? [['#7a3a1c', 3, 1], ['#a85c30', -2, .94], ['#c67d4a', -7, .78]] : [['#8a452a', 3, 1], ['#c9774a', -2, .94], ['#f0a873', -7, .78]])) { c.fillStyle = col; c.beginPath(); for (const [x, y, r] of shape) { c.moveTo(x + r * q, y + dy); c.arc(x, y + dy, r * q, 0, TAU); } if (q > .8) c.rect(shape[0][0], 50 + dy, shape[shape.length - 1][0] - shape[0][0], 20 * q); c.fill(); } c.clearRect(0, 70, 200, 10); })));
 /* the cheese moon at the very end */
 const moonScene = cache(() => solid(W, H, (c) => { c.drawImage(sky(), 0, 0, W * scale, H * scale, 0, 0, W, H); gBall(c, 180, 120, 54, '#3f8fd6'); c.fillStyle = '#4fae5b'; blob(c, 168, 108, 20, 13, .4); blob(c, 202, 136, 15, 10, -.4); gBall(c, W / 2, 800, 620, '#ffcf3e', 430); c.fillStyle = 'rgba(160,95,5,.55)'; for (const [x, y, r] of [[220, 470, 34], [350, 420, 22], [560, 440, 40], [720, 480, 28], [470, 505, 26], [840, 520, 30]]) blob(c, x, y, r, r * .45); }));

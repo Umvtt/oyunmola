@@ -24,7 +24,7 @@ function arm(L) { const p = born(L.t, L.x, L.y); if (M.rule.make) M.rule.make(p,
 const size = (p) => { p.r = p.r0 * (1 + .28 * p.fat); p.m = p.r0 * p.r0 * (1 + 1.3 * p.fat); };
 const sx = (p) => 480 + p.x, sy = (p) => CY + p.y * K;
 const honk = (v = 1, h = 1) => { Snd.tone(560 * h, 400 * h, .08, 'sawtooth', .05 * v); Snd.tone(430 * h, 290 * h, .13, 'sawtooth', .05 * v, .07); };
-function splash(x, y, k = 1) { ring(x, y, 46 * k, '#d9f4ff'); bits(x, y, (11 * k) | 0, ['#d9f4ff', '#8fd3ee', '#ffffff'], 6 * k, .3, 7, 34); Snd.noise(.3, .24 * k, 900, 2600, 'bandpass', .8); Snd.tone(300, 90, .16, 'sine', .14); }
+function splash(x, y, k = 1) { ring(x, y, 46 * k, '#d9f4ff'); bits(x, y, (11 * k) | 0, ['#d9f4ff', '#8fd3ee', '#ffffff'], 6 * k, .3, 7, 34); Ses.splash(clamp(.5 * k, .3, 1.2)); Snd.tone(300, 90, .16, 'sine', .14); }
 
 function launch(L) {
   const r = M.rule, n = r.shots || 1, ang = (L.lock || 0), v = push(far(L.q), M.slip); L.last = null;
@@ -71,7 +71,7 @@ function penStep(p) {
     p.scared = scare ? Math.min(12, (p.scared || 0) + 2) : Math.max(0, (p.scared || 0) - 1);
     if (scare) { turn(p, Math.atan2(scare.y - p.y, scare.x - p.x), .3); if (p.scared === 2) honk(.4, 1.5); }
     else if (q && live) { if (p.fat < 1 && !p.big) { p.fat = Math.min(1, p.fat + .0021); size(p); if (p.fat >= 1 && !p.burp) { p.burp = 1; p.sq = .3; Snd.tone(150, 55, .4, 'sawtooth', .13); word('GEĞĞK!', sx(p), sy(p) - 56, 20, '#d8ffb0', 40); } } turn(p, PI / 2 + Math.sin(p.seed) * .5, .08); if ((p.it + (p.seed | 0)) % 46 === 0) { p.sq = .16; if (FX.length < 90) bits(sx(p), sy(p) - 4, 2, ['#8fb9d8', '#e9f6ff'], 2.5, .2, 5, 22); } }
-    else if (p.st === 'idle') { turn(p, PI / 2 + Math.sin(p.it * .035 + p.seed) * 1.3, .1); if (p.it > 150 && M.ph === 'play' && !M.gold) { p.st = 'leave'; p.goal = Math.atan2(p.y || .1, p.x) } }
+    else if (p.st === 'idle') { turn(p, PI / 2 + Math.sin(p.it * .035 + p.seed) * .7, .1); if (p.it > 150 && M.ph === 'play' && !M.gold) { p.st = 'leave'; p.goal = Math.atan2(p.y || .1, p.x) } }
     else { p.x += Math.cos(p.goal) * .95; p.y += Math.sin(p.goal) * .95; turn(p, p.goal, .1); }
   }
   // the ends of the floe: a fast one bowls the kid over
@@ -163,7 +163,7 @@ function scene(c) {
   for (const x of KX) { slab(c, x, FLOOR + 2, 66, 27); }
   if (M && M.A < 330) for (const d of [-1, 1]) slab(c, 480 + d * START, CY + 4, 40, 26);
   const A = M ? M.A : 346, B = M ? M.B : 206; c.fillStyle = 'rgba(3,12,22,.5)'; icePath(c, A + 10, B + 10, 34); c.fill(); for (const [d, col] of [[26, '#174c69'], [18, '#2f7fa3'], [9, '#6fbdd8']]) { c.fillStyle = col; icePath(c, A, B, d); c.fill(); }
-  c.save(); icePath(c, A, B); c.clip(); if (has('a-buz')) { const i = IMG['a-buz'], k = Math.max(A * 2 / i.width, B * 2 * K / i.height); c.drawImage(i, 480 - i.width * k / 2, CY - i.height * k / 2, i.width * k, i.height * k); } else {
+  c.save(); icePath(c, A, B); c.clip(); if (has('a-buz')) { const i = IMG['a-buz'], k = Math.max(A * 2 / i.width, B * 2 * K / i.height); c.drawImage(i, 480 - i.width * k / 2, CY - i.height * k / 2, i.width * k, i.height * k); g = c.createRadialGradient(480, CY - 30, 30, 480, CY, 380); g.addColorStop(0, 'rgba(190,232,250,.42)'); g.addColorStop(.6, 'rgba(130,195,225,.3)'); g.addColorStop(1, 'rgba(90,160,200,.22)'); c.fillStyle = g; c.fillRect(0, 0, W, H); } else {
     g = c.createRadialGradient(440, 210, 30, 480, CY, 360); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#dff0f8'); g.addColorStop(1, '#a9d3e8'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(80,150,185,.35)'; c.lineWidth = 2; for (let i = 0; i < 11; i++) { let x = 150 + r() * 660, y = 150 + r() * 310; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) c.lineTo((x += r() * 50 - 20), (y += r() * 24 - 10)); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 16; i++) { c.beginPath(); c.ellipse(150 + r() * 660, 150 + r() * 310, 10 + r() * 40, 4 + r() * 9, -.2, 0, TAU); c.fill(); }
     for (const t of [0, 1]) { g = c.createRadialGradient(480 + (t ? 330 : -330), CY, 8, 480 + (t ? 330 : -330), CY, 150); g.addColorStop(0, t ? 'rgba(25,196,216,.6)' : 'rgba(255,122,31,.6)'); g.addColorStop(1, t ? 'rgba(25,196,216,0)' : 'rgba(255,122,31,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); } } c.restore();
   c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; icePath(c, A - 2, B - 2); c.stroke(); if (M && M.rule && M.rule.rubber) { c.strokeStyle = '#d6402a'; c.lineWidth = 15; icePath(c, A - 3, B - 3); c.stroke(); c.strokeStyle = '#ff8f6a'; c.lineWidth = 5; icePath(c, A - 5, B - 5, -3); c.stroke(); }
@@ -172,11 +172,11 @@ function scene(c) {
 const digits = {}; function label(s, size, col) { const k = s + '|' + size + col; let d = digits[k]; if (!d || d.no !== sizeNo) { d = digits[k] = textStamp(s, size, col); d.no = sizeNo; } return d; }
 const at = (c, p, x, y, k = 1) => c.drawImage(p, x - p.w * k / 2, y - p.h * k / 2, p.w * k, p.h * k);
 function drawPen(c, p, x, y, wob = 0) {
-  const slide = p.st === 'go' && !p.wob, pose = p.dash || p.scared > 3 || (p.st === 'run' && p.it < 0) || (M.ph === 'count' && p.hop) ? 2 : slide || p.st === 'run' ? 1 : 0, flap = pose === 2 && Loop.tick % 8 < 4 ? (p.dash ? 1 : 0) : pose, s = (p.gold ? GOLD : PENG)[p.t](p.a, flap + (M.hat[p.t] === 'yok' ? 0 : 3)), z = p.r0 / 22, fat = 1 + p.fat * .4, u1 = z * fat * (1 + p.sq), v1 = z * (1 + p.fat * .1) * (1 - p.sq), w = 112 * u1, h = 112 * v1, [bx, by, bw, bh] = PBOX, X = x + (p.scared > 3 ? rnd(-1.5, 1.5) : 0) + wob, Y = y - p.z;
+  const slide = p.st === 'go' && !p.wob, pose = p.dash || p.scared > 3 || (p.st === 'run' && p.it < 0) || (M.ph === 'count' && p.hop) ? 2 : slide || p.st === 'run' ? 1 : 0, flap = pose === 2 && Loop.tick % 8 < 4 ? (p.dash ? 1 : 0) : pose, real = flatPen(), s = real ? PENG[p.t](p.a, 0, p.gold ? 'tac' : M.hat[p.t]) : (p.gold ? GOLD : PENG)[p.t](p.a, flap + (M.hat[p.t] === 'yok' ? 0 : 3)), flip = real && pose === 2 ? Math.sin(Loop.tick * .9) * .09 : 0, z = p.r0 / 22, fat = 1 + p.fat * .4, u1 = z * fat * (1 + p.sq + flip), v1 = z * (1 + p.fat * (real ? .3 : .1)) * (1 - p.sq - flip), w = 112 * u1, h = 112 * v1, [bx, by, bw, bh] = PBOX, X = x + (p.scared > 3 ? rnd(-1.5, 1.5) : 0) + wob, Y = y - p.z + (real ? 8 : 0);
   if (p.st === 'sink' && p.it >= 13) { const f = p.it > 60 ? .56 - (p.it - 60) * .011 : .56, b = Math.sin(p.it * .2) * 2; if (f > .2) c.drawImage(s, 0, 0, s.width, s.height * f, X - w / 2 + bx * u1, Y - h * .5 + by * v1 + b + (.56 - f) * bh * v1, bw * u1, bh * v1 * f); return; }
   // close to its own size it is copied as it is, on whole screen dots: quicker, and the squash is too small to see
   if (Math.abs(u1 - 1) < .05 && Math.abs(v1 - 1) < .05) { const q = 1 / scale; c.drawImage(s, Math.round((X - 56 + bx) * scale) * q, Math.round((Y - 74 + by) * scale) * q, s.width * q, s.height * q); } else c.drawImage(s, X - w / 2 + bx * u1, Y - h * .66 + by * v1, bw * u1, bh * v1);
-  const H0 = M.hat[p.t]; if (H0 !== 'yok') { const f = flap === 1 ? 22 : 1, u = flap === 1 ? 30 : 61, hx = X + Math.cos(p.a) * f * w / 112, hy = Y - h * .035 + (Math.sin(p.a) * f * TILT - u * UPW) * h / 112, hp = hatPic[H0](), hk = z * .92, hw = 60 * hk * (H0 === 'pervane' ? Math.cos(Loop.tick * .5) : 1); if (hw < 0) c.drawImage(hp, hx + hw / 2, hy - 30 * hk, -hw, 60 * hk); else c.drawImage(hp, hx - hw / 2, hy - 30 * hk, hw, 60 * hk); }
+  const H0 = M.hat[p.t]; if (!real && H0 !== 'yok') { const f = flap === 1 ? 22 : 1, u = flap === 1 ? 30 : 61, hx = X + Math.cos(p.a) * f * w / 112, hy = Y - h * .035 + (Math.sin(p.a) * f * TILT - u * UPW) * h / 112, hp = hatPic[H0](), hk = z * .92, hw = 60 * hk * (H0 === 'pervane' ? Math.cos(Loop.tick * .5) : 1); if (hw < 0) c.drawImage(hp, hx + hw / 2, hy - 30 * hk, -hw, 60 * hk); else c.drawImage(hp, hx - hw / 2, hy - 30 * hk, hw, 60 * hk); }
 }
 /* on a slow PC a kid that just stands there is painted every second frame and copied in between */
 const still2 = [0, 1].map(() => cache(() => stamp(150, 260, () => {})));
@@ -216,13 +216,13 @@ function boot() {
   fit(); Menu({
     id: 'penguen', title: 'Kaygan Penguen', logo: 'Kaygan<em>Penguen</em>', team: 1, noKits: true, balls: HATS, ballsName: 'Penguen şapkaları', icon: hatIcon, act: {},
     keys: '<b>W</b> veya <b>Boşluk</b> Turuncu &nbsp; <b>↑</b> veya <b>Enter</b> Turkuaz<br>Basılı tut: güç. Bırak: kaydır. Kayarken bas: kanat çırp.',
-    daily: [['devir', 4, 'Rakibini 4 kez devir'], ['suya', 10, '10 pengueni suya at'], ['itti', 12, '12 pengueni balıktan it'], ['tur', 6, '6 tur kazan']],
+    daily: [['devir', 2, 'Rakibini 2 kez devir'], ['suya', 10, '10 pengueni suya at'], ['itti', 12, '12 pengueni balıktan it'], ['tur', 6, '6 tur kazan']],
     stats: [['tur', 'Kazanılan tur'], ['suya', 'Suya atılan'], ['itti', 'Balıktan itilen'], ['devir', 'Devirme']],
     rivals: [R('panik', .05, 'Eli titrer'), R('samet', .15, 'Yeni başladı'), R('tosun', .25, 'Hep sert atar'), R('kirpi', .34, 'Acelesi var'), R('elif', .43, 'İyi nişancı'), R('koca', .52, 'Buz kırar'), R('limon', .6, 'Ekşi atışlar'), R('pilot', .68, 'Hızlı atar'), R('bilgin', .76, 'Hesap yapar'), R('portakal', .84, 'Kayar gider'), R('yilan', .92, 'Sinsi vurur'), R('tahta', 1, 'Buzların kralı')],
-    idle() { const k = Object.keys(KISI).sort(() => Math.random() - .5); humans = 0; load([k[0], k[1]].map((n) => 'o-' + n).concat('f-turuncu', 'f-turkuaz')).then(() => { if (screenNow !== 'oyun') { humans = 0; newMatch({ humans: 0, level: .6, teams: [{ kim: [k[0]], kit: 'turuncu', ad: '' }, { kim: [k[1]], kit: 'turkuaz', ad: '' }] }, true); } }); },
+    idle() { Ses.music('menu'); const k = Object.keys(KISI).sort(() => Math.random() - .5); humans = 0; load([k[0], k[1]].map((n) => 'o-' + n).concat('f-turuncu', 'f-turkuaz')).then(() => { if (screenNow !== 'oyun') { humans = 0; newMatch({ humans: 0, level: .6, teams: [{ kim: [k[0]], kit: 'turuncu', ad: '' }, { kim: [k[1]], kit: 'turkuaz', ad: '' }] }, true); } }); },
     // the two sides are always orange and turquoise, like their penguins
-    start(o) { o.teams[0].kit = 'turuncu'; o.teams[1].kit = 'turkuaz'; o.boss = o.mode === 'turnuva' && o.teams[1].kim[0] === 'tahta'; load(['f-turuncu', 'f-turkuaz']).then(() => { humans = DEMO ? 0 : o.humans; newMatch(o, false); }); }
+    start(o) { Ses.music('sport'); o.teams[0].kit = 'turuncu'; o.teams[1].kit = 'turkuaz'; o.boss = o.mode === 'turnuva' && o.teams[1].kim[0] === 'tahta'; load(['f-turuncu', 'f-turkuaz']).then(() => { humans = DEMO ? 0 : o.humans; newMatch(o, false); }); }
   });
 }
 M = { A: 346, B: 206, holes: [], pen: [], obj: [], idle: 1, ph: '', plates: [], load: [], kids: [], hat: ['yok', 'yok'], rule: RULES[0] };
-Loop.step = null; Loop.draw = null; load(['a-buz', 'hedef', 'balik-bomba', 'kardan-adam', ...Object.keys(HATS).slice(1).map((k) => 'sapka-' + k)]).then(() => { M = null; Loop.step = step; Loop.draw = draw; boot(); });
+Loop.step = null; Loop.draw = null; load(READY).then(() => { M = null; Loop.step = step; Loop.draw = draw; boot(); });

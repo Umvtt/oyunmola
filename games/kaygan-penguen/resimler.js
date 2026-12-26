@@ -1,23 +1,32 @@
 /* Pictures of Kaygan Penguen. Every object has a stand-in that is painted once; the real picture from resim/ replaces it by itself. */
 
+/* the pictures that are in resim/. A new one (balik-bomba, sapka-koni, penguen-turuncu from the 3D notebook ...) only has to be added here */
+const READY = ['a-buz', 'hedef', 'kardan-adam', 'penguen-turuncu-duz', 'penguen-mavi-duz', 'fok-duz'];
+
 /* ---------- things that turn: penguins and the seal ----------
-   The real art is a full turn seen from above. Two ways to deliver it, both work:
-   1. one strip, resim/<name>.webp: N square pictures side by side (N is found from width / height)
-   2. single pictures, resim/<name>-00.webp, -01 ... : write the number of pictures in TURN.single
-   Picture 0 looks to the right and each next one is turned a bit clockwise. If the art turns the other way, set TURN.way to -1; if it starts elsewhere, set TURN.first (in turns, .25 = starts looking down). */
-const TURN = { single: 0, way: 1, first: 0, steps: 24 };
-/* size = the square the picture is made for, box = the part of it that is never empty: only that part is kept, which is quicker to paint */
-function turner(name, size, box, paint) {
+   The real art, best first. Whatever is in resim/ is used:
+   1. resim/<name>.webp from the 3D notebook: 32 square pictures in rows of 8, or one row of N. Picture 0 looks to the right and each next one is turned a bit clockwise. If it turns the other way set TURN.way to -1; if it starts elsewhere set TURN.first (in turns, .25 = starts looking down)
+   2. resim/<name>-duz.webp: one flat picture seen from above with the head pointing down, turned here */
+const TURN = { way: 1, first: 0, steps: 48 };
+/* size = the square the picture is made for, box = the part of it that is never empty: only that part is kept, which is quicker to paint. wide = width of the flat picture, extra(c) paints a hat on it */
+function turner(name, size, box, wide, paint) {
   const [bx, by, bw, bh] = box;
-  let pics = [], no = -1, n = 0;
-  if (TURN.single) load(Array.from({ length: TURN.single }, (_, i) => name + '-' + String(i).padStart(2, '0'))); else load([name]);
-  return (a, pose = 0) => {
-    const strip = !TURN.single && has(name) && IMG[name].width >= IMG[name].height * 3, one = TURN.single && has(name + '-00'), many = strip ? Math.round(IMG[name].width / IMG[name].height) : one ? TURN.single : TURN.steps;
-    if (no !== sizeNo || n !== many) { pics = []; no = sizeNo; n = many; }
-    let t = a / TAU; if (strip || one) { t = (t - TURN.first) * TURN.way; pose = 0; } /* the real art has one pose */ const i = ((Math.round(t * many) % many) + many) % many, k = i + pose * many;
-    return (pics[k] ||= stamp(bw, bh, (c) => { c.translate(-bx, -by); if (strip) { const h = IMG[name].height; c.drawImage(IMG[name], i * h, 0, h, h, 0, 0, size, size); } else if (one) c.drawImage(IMG[name + '-' + String(i).padStart(2, '0')], 0, 0, size, size); else { c.translate(size / 2, size / 2); paint(c, i / many * TAU, pose); } }));
+  let pics = {}, no = -1, src = null; const glow = /turuncu/.test(name) ? '#ff8a2b' : /mavi/.test(name) ? '#2fe6f5' : ''; // a rim of light in the team colour
+  return (a, pose = 0, hat = 'yok') => {
+    const i = IMG[name], grid = has(name) && (i.width === i.height * 2 ? 8 : i.width >= i.height * 3 ? Math.round(i.width / i.height) : 0), flat = !grid && has(name + '-duz'), many = grid === 8 ? 32 : grid || (flat ? TURN.steps : 24);
+    if (no !== sizeNo || src !== i) { pics = {}; no = sizeNo; src = i; }
+    let t = a / TAU; if (grid) t = (t - TURN.first) * TURN.way; if (grid || flat) pose = 0; else hat = 'yok'; // the real art has one pose
+    const n = ((Math.round(t * many) % many) + many) % many, k = n + pose * many + hat;
+    return (pics[k] ||= stamp(bw, bh, (c) => {
+      c.translate(-bx, -by);
+      if (grid) { const h = i.width / grid; c.drawImage(i, (n % grid) * h, ((n / grid) | 0) * h, h, h, 0, 0, size, size); return; }
+      c.translate(size / 2, size / 2);
+      if (flat) { const f = IMG[name + '-duz'], z = wide / f.width; c.rotate(n / many * TAU - PI / 2); if (glow) { c.shadowColor = glow; c.shadowBlur = 5 * scale; } for (let q = glow ? 3 : 1; q--;) c.drawImage(f, -wide / 2, -f.height * z / 2, wide, f.height * z); c.shadowBlur = 0; c.shadowColor = 'transparent'; if (hat !== 'yok') { c.translate(0, -wide * .16); c.scale(wide / 58, wide / 58); c.drawImage(hatPic[hat](), -30, -34, 60, 60); } } else paint(c, n / many * TAU, pose);
+    }));
   };
 }
+/* true when the penguins are real pictures: hats are then part of the picture */
+const flatPen = () => has('penguen-turuncu') || has('penguen-turuncu-duz');
 
 /* ---------- stand-ins built from glossy balls in space, so every angle looks right ----------
    f = forward, s = to its right, u = up. The camera looks down at a slant. */
@@ -52,10 +61,10 @@ function seal(c, a) {
   solid(c, a, w);
 }
 /* what the two teams throw */
-const PBOX = [11, 8, 90, 82];
-const PENG = [turner('penguen-turuncu', 112, PBOX, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, '#ff6a14'); }), turner('penguen-mavi', 112, PBOX, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, '#18c3d6'); })];
-const GOLD = [0, 1].map((k) => turner('penguen-altin-' + (k ? 'mavi' : 'turuncu'), 112, PBOX, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, k ? '#18c3d6' : '#ff6a14', 1); }));
-const SEAL = turner('fok', 170, [0, 0, 170, 170], (c, a) => { c.translate(0, 16); seal(c, a); });
+const PBOX = [6, 6, 100, 100];
+const PENG = [turner('penguen-turuncu', 112, PBOX, 98, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, '#ff6a14'); }), turner('penguen-mavi', 112, PBOX, 98, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, '#18c3d6'); })];
+const GOLD = [0, 1].map((k) => turner('penguen-altin-' + (k ? 'mavi' : 'turuncu'), 112, PBOX, 98, (c, a, p) => { c.translate(0, 14); penguin(c, a, p, k ? '#18c3d6' : '#ff6a14', 1); }));
+const SEAL = turner('fok', 170, [0, 0, 170, 170], 156, (c, a) => { c.translate(0, 16); seal(c, a); });
 
 /* ---------- flat things ---------- */
 const PLATE = 82;
