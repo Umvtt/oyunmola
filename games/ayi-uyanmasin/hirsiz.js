@@ -1,6 +1,7 @@
 'use strict';
 /* The honey thief: a Kukla that sneaks on tiptoe, runs, freezes in silly poses and balances jars on the head. */
-const FLOORS = [400, 505], SIZES = [.82, .95], HOMES = [90, 128], PILES = [560, 600];
+/* lane 0 = back path, 1 = front path. Both ways are 384 long, the front one lies 70 further to the right so that nobody hides behind the other */
+const FLOORS = [396, 516], SIZES = [.82, .95], HOMES = [80, 150], PILES = [464, 534];
 /* frozen poses. h: hands [front, back], f: feet [back, front] as [x, lift, turn], a lean, ha head tilt */
 const POSES = [
   { ad: 'ağaç', a: 0, ha: .1, h: [[-34, 92], [36, 96]], f: [[-2, 0, 0], [6, 30, .3]] },
@@ -15,7 +16,6 @@ const POSES = [
   { ad: 'kas', a: 0, ha: 0, h: [[-34, 66], [36, 66]], f: [[-20, 0, 0], [20, 0, 0]] }
 ];
 const BOXED = { a: 0, ha: 0, h: [[-14, 40], [16, 40]], f: [[-10, 0, 0], [10, 0, 0]] };
-const TUNE = [392, 466, 523, 392, 587, 523, 466, 370, 392, 311, 349, 294]; // one note a step: the thieves play the tiptoe song themselves
 class Hirsiz extends Kukla {
   constructor(o) {
     super({ headS: 1.22, s: SIZES[1], ...o }); this.FL = FLOORS[this.lane]; this.s0 = this.s; const g = this.st;
@@ -27,11 +27,11 @@ class Hirsiz extends Kukla {
   size(k) { const s = this.s0 * k; if (s === this.s) return; this.s = s; this.pic = cache(() => this.make()); this.y = this.FL - LEG * s; }
   get moving() { return Math.abs(this.vx) > .75 || this.load > 0; }
   /* place along the path, the same for both lanes, so that the light treats them alike */
-  get px() { return this.x - this.home + 109; }
+  get px() { return this.x - this.home + 115; }
   get free() { return this.m === 'yuru'; }
   /* place of the lowest jar */
-  crown() { const n = this.neck(), a = this.a + this.ha, k = this.s * this.headS * this.st.h * .87 + (this.hat ? HATS[this.hat].h - HATS[this.hat].dy : 0) * this.s * .95; return [n[0] + Math.sin(a) * k, n[1] - Math.cos(a) * k, a]; }
-  jarAt(i) { const [x, y, a] = this.crown(), h = (i + .5) * 27; return [x + Math.sin(a) * h + this.tilt * (i + 1) * (i + 2) * 5, y - Math.cos(a) * h, a + this.tilt * (i + 1) * .5]; }
+  crown() { const n = this.neck(), a = this.a + this.ha, k = this.s * this.headS * this.st.h * .87 + (this.hat ? HATS[this.hat].u : 0) * this.s * .95; return [n[0] + Math.sin(a) * k, n[1] - Math.cos(a) * k, a]; }
+  jarAt(i) { const [x, y, a] = this.crown(), h = i * STACK * this.s / .95 + JH * .5 * this.s; return [x + Math.sin(a) * h + this.tilt * (i + 1) * (i + 2) * 5, y - Math.cos(a) * h, a + this.tilt * (i + 1) * .5]; }
   freezePose(box) { this.pose = box ? BOXED : pick(POSES); this.still = 1; this.vsq = .06; }
   step(b, w) {
     this.t++; if (this.m === 'uc') { this.fly(w); return; } if (this.m !== 'yuru') { this.held(b, w); return; }
@@ -47,7 +47,7 @@ class Hirsiz extends Kukla {
     }
     this.x += this.push; this.push *= .9; if (Math.abs(this.push) < .1) this.push = 0; if (this.x < 58) { this.x = 58; }
     // frozen or not
-    if (!hold && Math.abs(this.vx) < 1.2 && !this.load) { if (!this.still) { this.freezePose(w.box); if (!w.idle) { Snd.tone(1250 + this.team * 240, 1180 + this.team * 240, .12, 'triangle', .05); } } this.still++; } else { this.still = 0; this.pose = null; }
+    if (!hold && Math.abs(this.vx) < 1.2 && !this.load) { if (!this.still) { this.freezePose(w.box); if (!w.idle) Cal.stop(this.team); } this.still++; } else { this.still = 0; this.pose = null; }
     this.walk(w); this.tower(pv, w);
     this.vha += -this.ha * .13 - (this.vx - pv) * .05; this.vha *= .84; this.ha = clamp(this.ha + this.vha, -.7, .7); this.vsq += -this.sq * .22; this.vsq *= .8; this.sq = clamp(this.sq + this.vsq, -.3, .3);
   }
@@ -72,7 +72,7 @@ class Hirsiz extends Kukla {
   }
   /* thrown by the bear */
   fling(vx, vy, va, ko = 78) { this.m = 'uc'; this.ko = ko; this.rise = 0; this.vx = vx; this.vy = vy; this.va = va; this.ground = false; this.vsq = -.12; this.t = 0; this.pose = null; this.still = 0; this.load = 0; }
-  fly(w) { const vy = this.vy, va = this.va; super.step({ d: 0, hit: 0, up: 0 }, { g: .5, floor: this.FL }); if (this.ko > 0 && this.y < this.FL - 60 * this.s) this.va = va; if (this.ko && vy > 6 && this.vy < 0) { quake(5); w.thud(this); } if (!this.ko && !this.rise) { const x = this.x; this.reset(Math.max(this.home - 20, x)); if (this.x > this.home) { this.dir = 1; } } }
+  fly(w) { const vy = this.vy, va = this.va; super.step({ d: 0, hit: 0, up: 0 }, { g: .5, floor: this.FL }); if (this.ko > 0 && this.y < this.FL - 60 * this.s) this.va = va; if (this.ko && vy > 6 && this.vy < 0) { quake(5); Cal.land(this.x); w.thud(this); } if (!this.ko && !this.rise) { const x = this.x; this.reset(Math.max(this.home - 20, x)); if (this.x > this.home) { this.dir = 1; } } }
   held(b, w) { w.states[this.m](this, w); }
   /* legs with knees: a tiptoe walk needs them */
   leg(c, i) {
@@ -80,7 +80,7 @@ class Hirsiz extends Kukla {
     c.save(); c.translate(hx, hy); c.rotate(t + e); c.drawImage(p.up, -6 * s, -10.5 * s, A + 14 * s, 21 * s); c.restore(); c.save(); c.translate(kx, ky); c.rotate(Math.atan2(ay - ky, ax - kx)); c.drawImage(p.up, -7 * s, -9 * s, hyp(ax - kx, ay - ky) + 11 * s, 18 * s); c.restore();
     c.save(); c.translate(f.x, f.y); c.scale(this.dir, 1); c.rotate(f.a); c.drawImage(p.shoe, -17 * s, -23 * s, 40 * s, 24 * s); c.restore();
   }
-  drawHat(c) { if (!this.hat) return; const h = HATS[this.hat], n = this.neck(), a = this.a + this.ha, k = this.s * this.headS, q = k * this.st.h * .87, z = k * clamp(this.st.w / 62, .9, 1.15); c.save(); c.translate(n[0] + Math.sin(a) * q, n[1] - Math.cos(a) * q); c.rotate(a); c.scale(this.dir * z, z); c.drawImage(h.p(), -h.w / 2, -h.h + h.dy, h.w, h.h); c.restore(); }
-  drawJars(c) { this.jars.forEach((g, i) => { const [x, y, a] = this.jarAt(i), k = g.pop > 0 ? 1 + g.pop-- * .04 : 1; put(c, g.gold ? goldPic() : jarPic(), x, y, a, k); }); }
+  drawHat(c) { if (!this.hat) return; const h = HATS[this.hat], n = this.neck(), a = this.a + this.ha, k = this.s * this.headS, q = k * this.st.h * .87, z = k * clamp(this.st.w / 62, .9, 1.15); c.save(); c.translate(n[0] + Math.sin(a) * q, n[1] - Math.cos(a) * q); c.rotate(a); c.scale(this.dir * z * h.f * (1 - this.sq), z * (1 + this.sq)); c.drawImage(h.p(), -h.w / 2 + h.x, -h.h + h.dy, h.w, h.h); c.restore(); }
+  drawJars(c) { this.jars.forEach((g, i) => { const [x, y, a] = this.jarAt(i), k = g.pop > 0 ? 1 + g.pop-- * .04 : 1; put(c, g.gold ? goldPic() : jarPic(), x, y, a, k * this.s / .95 * this.dir, k * this.s / .95); }); }
   all(c) { this.back(c); this.drawHat(c); this.drawJars(c); this.front(c); }
 }

@@ -1,95 +1,112 @@
-/* Drawing: stand-ins for the pictures, coils cut in slices along a curve, boxers, ring, darkness. */
-const COL = { kirmizi: '#e03a26', mavi: '#2f78e0', turuncu: '#ff7a2b', turkuaz: '#25b5bd', mor: '#8a4fd6' }, warm = (k) => HUE[k] === 'sicak';
-/* wooden toy box, open on top, looks right. 128 x 112, stands on the bottom edge */
-const boxPics = {}; const boxPic = (kit) => (boxPics[kit] ||= pic(warm(kit) ? 'kutu-kirmizi' : 'kutu-mavi', 128, 112, (c) => {
-  const k = COL[kit] || KITCOL[kit]; gBox(c, 4, 12, 120, 98, 10, k); c.fillStyle = shade(k, -.5); c.fillRect(4, 12, 120, 5);
-  c.fillStyle = '#ffc93a'; for (const y of [14, 96]) { c.beginPath(); c.roundRect(2, y, 124, 13, 5); c.fill(); } c.fillStyle = 'rgba(120,60,0,.35)'; c.fillRect(4, 104, 120, 4); c.fillRect(4, 23, 120, 3);
-  c.fillStyle = shade(k, -.25); c.beginPath(); c.roundRect(16, 36, 62, 50, 8); c.fill(); c.fillStyle = '#ffd95c'; star(c, 47, 62, 21); c.fillStyle = '#1b0d06'; c.beginPath(); c.ellipse(108, 62, 11, 19, 0, 0, TAU); c.fill(); c.strokeStyle = '#ffc93a'; c.lineWidth = 5; c.stroke();
-  c.fillStyle = '#fff3c4'; for (const [x, y] of [[10, 20], [118, 20], [10, 102], [118, 102]]) { c.beginPath(); c.arc(x, y, 2.6, 0, TAU); c.fill(); } }, 1));
-const lidPics = {}; const lidPic = (kit) => (lidPics[kit] ||= pic('kutu-kapak', 128, 24, (c) => { gBox(c, 2, 4, 124, 18, 7, COL[kit] || KITCOL[kit]); c.fillStyle = '#ffc93a'; c.beginPath(); c.roundRect(52, 1, 24, 9, 4); c.fill(); }));
-/* straight upright spring, 48 x 160, 8 turns; looser springs turn red */
-const TURNS = 8, springBase = pic('yay', 48, 160, (c) => {
-  const h = 160 / TURNS; c.lineCap = 'round'; const g = c.createLinearGradient(0, 0, 48, 0); g.addColorStop(0, '#6d7683'); g.addColorStop(.3, '#fff'); g.addColorStop(.62, '#aeb8c6'); g.addColorStop(1, '#59616d');
-  for (let i = -1; i <= TURNS; i++) { c.strokeStyle = '#4b525d'; c.lineWidth = 6; c.beginPath(); c.moveTo(43, i * h + h * .5); c.quadraticCurveTo(24, i * h + h * .55, 5, i * h + h); c.stroke(); } for (let i = -1; i <= TURNS; i++) { c.strokeStyle = '#2a2f37'; c.lineWidth = 11; c.beginPath(); c.moveTo(5, i * h); c.quadraticCurveTo(24, i * h + h * .62, 43, i * h + h * .5); c.stroke(); c.strokeStyle = g; c.lineWidth = 7.5; c.stroke(); } });
-const HEAT = [null, 'rgba(255,200,60,.5)', 'rgba(255,120,30,.62)', 'rgba(255,40,20,.72)'], springs = HEAT.map((t) => (t ? cache(() => stamp(48, 160, (c) => { c.drawImage(springBase(), 0, 0, 48, 160); c.globalCompositeOperation = 'source-atop'; c.fillStyle = t; c.fillRect(0, 0, 48, 160); })) : springBase));
-/* a coil along the curve a, control, b: the picture is cut in pieces and each piece is laid on its part of the curve.
-   A nearly straight coil needs only a few long pieces, a bent one gets short ones (two turns each). */
-function coil(c, img, x0, y0, cx, cy, x1, y1, w) {
-  const ux = cx - x0, uy = cy - y0, vx = x1 - cx, vy = y1 - cy, a = hyp(ux, uy), b = hyp(vx, vy), len = a + b, bend = Math.abs(ux * vy - uy * vx) / (a * b + 1), long = bend < .3 && ux * vx + uy * vy > 0, n = long ? clamp(Math.round(len / 54), 1, 8) : clamp(Math.round(len / 27), 3, 13), m = long ? 2 : TURNS / 2, sh = img.height / m;
-  if (scale < .9) c.imageSmoothingEnabled = false; // quicker on a slow PC, thin wire hides it
-  let px = x0, py = y0; for (let i = 1; i <= n; i++) { const t = i / n, q = 1 - t, x = q * q * x0 + 2 * q * t * cx + t * t * x1, y = q * q * y0 + 2 * q * t * cy + t * t * y1, dx = x - px, dy = y - py, l = hyp(dx, dy); if (l > .5) { c.save(); c.transform(-dy / l, dx / l, -dx / l, -dy / l, px, py); c.drawImage(img, 0, img.height - (((i - 1) % m) + 1) * sh, img.width, sh, -w / 2, -.5, w, l + 1); c.restore(); } px = x; py = y; }
-  c.imageSmoothingEnabled = true;
+/* Drawing: the pictures cut to fit, springs cut in slices along a curve, boxers, words, darkness. */
+const COL = { kirmizi: '#e02a2a', mavi: '#2f78e0' };
+/* the box: the back rim is drawn behind the head, the front over it. The picture has its crank on the left, the wooden body is 113 wide, its middle 14 right of the picture's middle */
+const BOX = { w: 143, h: 118.6, lip: 13.5, off: 14.3 }, boxPics = {};
+const boxPic = (kit, front) => (boxPics[kit + front] ||= cache(() => { const i = IMG['kutu-' + kit], cutAt = BOX.lip * 2.378, y = front ? BOX.lip : 0, h = front ? BOX.h - BOX.lip : BOX.lip + 1; return stamp(BOX.w, h, (c) => { if (has('kutu-' + kit)) c.drawImage(i, 0, front ? cutAt : 0, i.width, front ? i.height - cutAt : cutAt + 2, 0, 0, BOX.w, h); }); }));
+/* the uninvited guest sits in a bale of hay */
+const hay = cache(() => stamp(142, 132, (c) => has('saman') && c.drawImage(IMG.saman, 0, 0, 142, 132)));
+/* the spring picture: 8 even turns out of the middle of it. A worn spring glows red */
+const TURNS = 8, HEAT = [null, '#ffcf8a', '#ff9a5a', '#ff5a40'], springs = HEAT.map((t) => cache(() => stamp(60, 128, (c) => { const i = IMG.yay; if (!has('yay')) return; c.drawImage(i, 0, 90, 154, 330, 0, 0, 60, 128); if (t) { c.globalCompositeOperation = 'multiply'; c.fillStyle = t; c.fillRect(0, 0, 60, 128); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .1; c.fillRect(0, 0, 60, 128); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(i, 0, 90, 154, 330, 0, 0, 60, 128); } })));
+/* a spring along the curve a, control, b. It always has the same number of turns, so it stretches like a real one. The picture is cut in pieces of a few turns and each piece is laid on its part of the curve; a nearly straight spring needs only long pieces */
+function coil(c, img, x0, y0, cx, cy, x1, y1, w, turns) {
+  const ux = cx - x0, uy = cy - y0, vx = x1 - cx, vy = y1 - cy, a = hyp(ux, uy), b = hyp(vx, vy), bend = Math.abs(ux * vy - uy * vx) / (a * b + 1), back = ux * vx + uy * vy < 0, per = bend < .16 && !back ? 8 : bend < .5 && !back ? 4 : 2, n = Math.max(1, Math.round(turns / per)), sh = img.height * per / TURNS;
+  let px = x0, py = y0; for (let i = 1; i <= n; i++) { const t = i / n, q = 1 - t, x = q * q * x0 + 2 * q * t * cx + t * t * x1, y = q * q * y0 + 2 * q * t * cy + t * t * y1, dx = x - px, dy = y - py, l = hyp(dx, dy); if (l > .5) { c.save(); c.transform(-dy / l, dx / l, -dx / l, -dy / l, x, y); c.drawImage(img, 0, img.height - sh, img.width, sh, -w / 2, -.5, w, l + 1.5); c.restore(); } px = x; py = y; }
 }
 
-/* gloves look right, about 78 x 66, the wrist is on the left */
-const cuff = (c, k) => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(2, 20, 18, 30, 6); c.fill(); c.fillStyle = k; c.fillRect(8, 20, 5, 30); };
-const PAINT = {
-  klasik(c, k) { cuff(c, k); gBall(c, 45, 34, 31, k, 28); gBall(c, 36, 17, 17, shadeHex(k, .12), 11); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(54, 20, 11, 5, .3, 0, TAU); c.fill(); },
-  tava(c) { gBox(c, 0, 29, 30, 9, 4, '#8a5a34'); gBall(c, 50, 34, 27, '#5a6270', 27); gBall(c, 50, 34, 20, '#39404b', 20); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(48, 35, 14, 11, .3, 0, TAU); c.fill(); gBall(c, 50, 34, 6, '#ffb81f'); },
-  pelus(c) { cuff(c, '#ff9ec4'); gBall(c, 30, 12, 10, '#c98a5a'); gBall(c, 62, 12, 10, '#c98a5a'); gBall(c, 46, 36, 28, '#d99a66', 27); gBall(c, 52, 45, 13, '#ffe3c4', 10); c.fillStyle = '#2a1408'; for (const x of [40, 62]) { c.beginPath(); c.arc(x, 30, 4, 0, TAU); c.fill(); } c.beginPath(); c.ellipse(52, 41, 5, 3.5, 0, 0, TAU); c.fill(); },
-  pompa(c) { gBox(c, 0, 29, 42, 9, 4, '#e8b878'); c.fillStyle = '#b5241a'; c.beginPath(); c.moveTo(38, 24); c.quadraticCurveTo(52, 20, 68, 4); c.lineTo(74, 4); c.lineTo(74, 63); c.lineTo(68, 63); c.quadraticCurveTo(52, 47, 38, 43); c.fill(); gBox(c, 66, 2, 10, 63, 5, '#e23a2c'); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(54, 27, 9, 3, -.5, 0, TAU); c.fill(); },
-  ordek(c) { gBall(c, 32, 44, 26, '#ffd021', 19); gBall(c, 48, 25, 21, '#ffd92e', 20); c.fillStyle = '#ff7a1a'; c.beginPath(); c.ellipse(70, 29, 10, 6, .1, 0, TAU); c.fill(); c.fillStyle = '#1b0d06'; c.beginPath(); c.arc(54, 19, 4.5, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(55.5, 17.5, 1.6, 0, TAU); c.fill(); },
-  kaktus(c) { cuff(c, '#c9713a'); gBall(c, 46, 34, 28, '#3fa24a', 27); c.strokeStyle = '#1f6a2c'; c.lineWidth = 2.5; for (const q of [.35, .75]) { c.beginPath(); c.ellipse(46, 34, 28 * q, 26, 0, 0, TAU); c.stroke(); } c.strokeStyle = '#fff6cf'; c.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = i % 2 ? 24 : 13; c.beginPath(); c.moveTo(46 + Math.cos(a) * r, 34 + Math.sin(a) * r); c.lineTo(46 + Math.cos(a) * (r + 8), 34 + Math.sin(a) * (r + 8)); c.stroke(); } gBall(c, 42, 8, 8, '#ff5da0', 7); },
-  karpuz(c) { cuff(c, '#2f8f3a'); gBall(c, 47, 34, 29, '#3fae4a', 28); c.save(); c.beginPath(); c.ellipse(47, 34, 29, 28, 0, 0, TAU); c.clip(); c.strokeStyle = '#17602a'; c.lineWidth = 6; for (const x of [28, 44, 60]) { c.beginPath(); c.moveTo(x, 2); c.quadraticCurveTo(x + 9, 18, x, 34); c.quadraticCurveTo(x - 9, 50, x, 66); c.stroke(); } c.restore(); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(56, 17, 9, 4, .3, 0, TAU); c.fill(); },
-  altin(c) { PAINT.klasik(c, '#f5b81e'); c.fillStyle = '#fff'; for (const [x, y, r] of [[60, 42, 6], [34, 26, 5]]) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, q = i % 2 ? r * .3 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); } },
-  balik(c) { c.fillStyle = '#2f86c8'; c.beginPath(); c.moveTo(30, 34); c.lineTo(2, 12); c.quadraticCurveTo(10, 34, 2, 56); c.fill(); gBall(c, 62, 34, 42, '#58b7ea', 22); c.fillStyle = '#ffe9c9'; c.beginPath(); c.ellipse(66, 46, 30, 9, 0, 0, TAU); c.fill(); c.fillStyle = '#2f86c8'; c.beginPath(); c.moveTo(46, 14); c.quadraticCurveTo(60, -4, 76, 14); c.fill(); gEyes(c, 88, 26, 7, 0); c.strokeStyle = '#1b4a70'; c.lineWidth = 3; c.beginPath(); c.arc(98, 40, 7, 2.6, 4.6); c.stroke(); },
-  cekic(c) { gBox(c, 0, 45, 74, 13, 5, '#c98a4a'); gBox(c, 62, 8, 40, 88, 10, '#8f98a6'); c.fillStyle = '#ffb02e'; c.fillRect(62, 44, 40, 15); gBox(c, 58, 4, 48, 14, 6, '#c3cbd6'); gBox(c, 58, 86, 48, 14, 6, '#c3cbd6'); },
-  pasta(c) { gBox(c, 4, 8, 14, 60, 6, '#c9d1db'); gBox(c, 14, 12, 18, 52, 8, '#d9924a'); gBall(c, 42, 38, 20, '#fff4e2', 27); for (const y of [16, 30, 45, 60]) gBall(c, 54, y, 9, '#ffffff', 9); gBall(c, 66, 37, 9, '#e8283a'); }
+/* ---------- gloves: everything looks right, hit point in the middle, the spring holds it at the left end ----------
+   [picture, width, turn in quarter circles, mirrored, how far the picture sits behind the hit point, where the spring ends (part of the width)] */
+const GLOVE = {
+  klasik: ['', 112, 0, 0, 10, .47], terlik: ['terlik', 150, 0, 0, 14, .42], ordek: ['ordek', 88, 0, 1, 0, .38], simit: ['simit', 90, 0, 0, 0, .44], karpuz: ['toplar', 82, 0, 0, 0, .46], yastik: ['osuruk-yastigi', 118, 0, 1, 6, .4], kaz: ['kaz', 140, 0, 0, 14, .34], koyun: ['koyun', 124, 0, 0, 6, .4], pati: ['ayi-pati', 168, 0, 1, 32, .47], altin: ['eldiven-kirmizi', 112, 0, 0, 10, .47],
+  balik: ['balik', 146, 0, 0, 14, .44], cekic: ['cekic', 136, 1, 0, 34, .47], kulah: ['kulah', 150, 1, 0, 34, .47], 'kulah-bos': ['kulah-bos', 99, 1, 0, 52, .47]
 };
-const shadeHex = (col, k) => '#' + shade(col, k).match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('');
-const BIG = 1.22, SIZE = { balik: [112, 66], cekic: [110, 104], pasta: [78, 76] }, glovePics = {};
-const glovePic = (k, kit) => (glovePics[k + (k === 'klasik' ? kit : '')] ||= pic(k === 'klasik' ? (warm(kit) ? 'eldiven-kirmizi' : 'eldiven-mavi') : SIZE[k] ? k : 'eldiven-' + k, ...(SIZE[k] || [78, 68]).map((v) => v * BIG), (c) => { c.scale(BIG, BIG); PAINT[k](c, COL[kit] || '#e03a26'); }));
+const glovePics = {}, glovePic = (k, kit) => (glovePics[k + (k === 'klasik' ? kit : '')] ||= cache(() => {
+  const [name, w, quarter, flip] = GLOVE[k], n = name || 'eldiven-' + kit, i = IMG[n], ok = has(n), sx = k === 'karpuz' ? 172 : 0, iw = k === 'karpuz' ? 84 : ok ? i.width : 2, ih = ok ? i.height : 2, h = quarter ? w * iw / ih : w * ih / iw;
+  return stamp(w, h, (c) => { if (!ok) return; const pose = () => { c.save(); c.translate(w / 2, h / 2); if (quarter) c.rotate(PI / 2); if (flip) c.scale(-1, 1); const a = quarter ? h : w, b = quarter ? w : h; c.drawImage(i, sx, 0, iw, ih, -a / 2, -b / 2, a, b); c.restore(); }; pose(); if (k === 'terlik' || k === 'pati') { c.globalCompositeOperation = 'color-dodge'; c.fillStyle = k === 'pati' ? '#4a4440' : '#6a5a50'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; pose(); } if (k === 'altin') { c.globalCompositeOperation = 'color'; c.fillStyle = '#ffb400'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'color-dodge'; c.fillStyle = '#6b5a10'; c.fillRect(w * .2, 0, w, h); c.globalCompositeOperation = 'destination-in'; pose(); } });
+}));
 
-/* heads with bumps and plasters as the spring gets loose */
+/* heads turn red as their spring gets loose */
 const hurt = {}; function headOf(b) {
-  const n = b.dmg > .72 ? 2 : b.dmg > .36 ? 1 : 0, k = b.kim + Math.round(b.hh) + n; return (hurt[k] ||= n ? cache(() => { const p = b.pic(); const q = stamp(p.w, p.h * 1.12, (c) => { const y = p.h * .12, s = b.hh / 150; gBall(c, p.w * .36, y + 9 * s, 15 * s, '#ff7a86', 17 * s); if (n > 1) gBall(c, p.w * .62, y + 6 * s, 20 * s, '#ff5a6e', 22 * s); c.drawImage(p, 0, y, p.w, p.h); c.save(); c.translate(p.w * .4, y + p.h * .2); c.rotate(-.5); const bar = () => { c.fillStyle = '#f4c896'; c.beginPath(); c.roundRect(-19 * s, -6 * s, 38 * s, 12 * s, 6 * s); c.fill(); c.fillStyle = '#e0a870'; c.fillRect(-6 * s, -5 * s, 12 * s, 10 * s); }; bar(); c.rotate(PI / 2); bar(); c.restore(); }); q.up = p.h * .12; return q; }) : b.pic)();
+  const n = b.dmg > .72 ? 2 : b.dmg > .4 ? 1 : 0, k = b.kim + Math.round(b.hh) + n; return (hurt[k] ||= n ? cache(() => { const p = b.pic(); return stamp(p.w, p.h, (c) => { c.drawImage(p, 0, 0, p.w, p.h); c.globalCompositeOperation = 'source-atop'; const g = c.createRadialGradient(p.w * .56, p.h * .6, p.h * .05, p.w * .56, p.h * .6, p.h * .55); g.addColorStop(0, `rgba(255,20,10,${n * .2})`); g.addColorStop(1, `rgba(255,30,10,${n * .06})`); c.fillStyle = g; c.fillRect(0, 0, p.w, p.h); }); }) : b.pic)();
 }
-const creamPic = cache(() => stamp(120, 100, (c) => { for (const [x, y, r] of [[60, 48, 38], [30, 40, 22], [90, 38, 22], [42, 70, 18], [78, 72, 20], [60, 88, 10], [36, 86, 8]]) gBall(c, x, y, r, '#fff6e6'); gBall(c, 62, 30, 9, '#e8283a'); }));
+const splat = cache(() => stamp(170, 180, (c) => has('dondurma-lekesi') && c.drawImage(IMG['dondurma-lekesi'], 0, 0, 170, 180))), duck = cache(() => stamp(30, 28.6, (c) => has('ordek') && c.drawImage(IMG.ordek, 0, 0, 30, 28.6)));
 function drawHead(c, b, x, y, a, z = 1) {
-  const p = headOf(b), up = p.up || 0; c.save(); c.translate(x, y); if (b.sq) { c.rotate(b.sa); c.scale(1 + b.sq, 1 - b.sq * .8); c.rotate(-b.sa); } c.rotate(a); c.scale(b.dir * z, z); c.drawImage(p, -p.w / 2, -b.hh * .52 - up, p.w, p.h);
-  if (b.cream) { const s = b.hh / 150 * (.55 + b.cream * .25); c.drawImage(creamPic(), 8 - 60 * s, -50 * s - 6, 120 * s, 100 * s); } c.restore();
+  const p = headOf(b), tuck = b.off || b.fly ? 0 : clamp((14 - b.L) / 60, 0, 1), kx = 1 - tuck * Math.max(.1, Math.min(.3, 1 - 118 / b.hw)), ky = 1 - tuck * .16;
+  c.save(); c.translate(x, y + b.hh * .5 * (1 - ky)); if (b.sq) { c.rotate(b.sa); c.scale(1 + b.sq, 1 - b.sq * .8); c.rotate(-b.sa); } c.rotate(a); c.scale(b.dir * z * kx, z * ky); c.drawImage(p, -p.w / 2, -b.hh * .52, p.w, p.h);
+  if (b.cream) { const s = b.hh / 175 * (.32 + b.cream * .22); c.drawImage(splat(), 14 - 85 * s, -92 * s, 170 * s, 180 * s); } c.restore();
 }
 
 /* ---------- ring ---------- */
-function arena(c) {
-  if (has('a-ring')) { const i = IMG['a-ring'], k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); return; }
-  const i = IMG['a-salon']; if (i && i.width) c.drawImage(i, 0, -34, W, H); const g = c.createLinearGradient(0, 400, 0, H); g.addColorStop(0, '#a4582c'); g.addColorStop(1, '#5e2b14'); c.fillStyle = g; c.beginPath(); c.moveTo(112, 402); c.lineTo(848, 402); c.lineTo(1010, H); c.lineTo(-50, H); c.fill(); c.fillStyle = 'rgba(255,190,110,.16)'; c.beginPath(); c.ellipse(W / 2, 470, 400, 48, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,214,150,.4)'; c.lineWidth = 4; c.beginPath(); c.ellipse(W / 2, 474, 170, 26, 0, 0, TAU); c.stroke(); c.fillStyle = '#7a2c12'; c.fillRect(112, 398, 736, 6);
-  ['#e8483a', '#f4ead8', '#3d86d8'].forEach((k, n) => { const y = 292 + n * 34; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 7; c.beginPath(); c.moveTo(112, y + 3); c.quadraticCurveTo(W / 2, y + 11, 848, y + 3); c.stroke(); c.strokeStyle = shadeHex(k, -.25); c.lineWidth = 6; c.beginPath(); c.moveTo(112, y); c.quadraticCurveTo(W / 2, y + 8, 848, y); c.stroke(); });
-  for (const x of [112, 848]) { gBox(c, x - 9, 270, 18, 136, 5, '#59616d'); gBox(c, x - 13, 282, 26, 92, 8, x < 400 ? '#d0392a' : '#2c6fc4'); }
-  rope(c, 0, 0); rope(c, 1, 0);
+/* some rounds change the floor or the light. That is painted into the still backdrop once, so it costs nothing later */
+let look = ''; const LOOK = {
+  floor(c) { c.beginPath(); c.moveTo(192, 391); c.lineTo(768, 391); c.lineTo(932, 471); c.lineTo(28, 471); c.fill(); },
+  ice(c) { c.fillStyle = 'rgba(190,236,255,.55)'; LOOK.floor(c); c.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y, w] of [[260, 410, 90], [560, 402, 60], [420, 440, 150], [700, 448, 90], [130, 455, 80]]) { c.beginPath(); c.ellipse(x, y, w, 3, 0, 0, TAU); c.fill(); } },
+  rubber(c) { c.globalCompositeOperation = 'color'; c.globalAlpha = .75; c.fillStyle = '#ff5f9e'; LOOK.floor(c); c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#ffb3dc'; LOOK.floor(c); },
+  moon(c) { c.globalCompositeOperation = 'color'; c.globalAlpha = .75; c.fillStyle = '#5a6cb4'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; let q = 7; for (let i = 0; i < 70; i++) { q = (q * 16807) % 2147483647; const x = q % W, y = (q >> 9) % 380; c.fillStyle = i % 3 ? 'rgba(255,255,255,.55)' : '#fff'; c.beginPath(); c.arc(x, y, i % 5 ? 1.3 : 2.4, 0, TAU); c.fill(); } },
+  tek(c) { const g = c.createRadialGradient(W / 2, 330, 150, W / 2, 330, 560); g.addColorStop(0, 'rgba(255,190,80,.16)'); g.addColorStop(.35, 'rgba(10,4,2,.35)'); g.addColorStop(1, 'rgba(10,4,2,.92)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+};
+function arena(c) { const i = IMG['a-ring']; if (has('a-ring')) c.drawImage(i, 0, 0, W, H); if (LOOK[look]) { c.save(); LOOK[look](c); c.restore(); } }
+function setLook(r) { const k = r.ice ? 'ice' : r.rubber ? 'rubber' : r.moon ? 'moon' : r.id === 'tek' ? 'tek' : ''; if (k !== look) { look = k; bgOld = true; } }
+/* hit ropes shake: strips cut once out of the still backdrop, drawn a little higher and lower */
+let strips = null, stripsOf = ''; const STRIP = [[206, 28], [288, 22], [366, 30]];
+function ropes(c) {
+  if (M.rope[0] < 2 && M.rope[1] < 2) return; const k = look + sizeNo; if (stripsOf !== k) { stripsOf = k; strips = [78, 700].map((x) => STRIP.map(([y, h]) => stamp(182, h, (q) => { q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(bgCv, -(x * scale | 0), -(y * scale | 0)); }))); }
+  for (const s of [0, 1]) if (M.rope[s] >= 2) for (let n = 0; n < 3; n++) c.drawImage(strips[s][n], s ? 700 : 78, STRIP[n][0] + Math.sin(Loop.tick * 1.7 + n * 2) * Math.min(5, M.rope[s] * .16), 182, STRIP[n][1]);
 }
-/* side ropes: at rest they are part of the still backdrop, a hit draws them bent on top, which looks like shaking */
-function ropes(c) { for (const s of [0, 1]) if (M.rope[s] > .8) rope(c, s, M.rope[s]); }
-function rope(c, s, bend) { for (let n = 0; n < 3; n++) { const f = s ? -1 : 1, X = (x) => (s ? W - x : x), y = 292 + n * 34, k = bend * (.4 + n * .3); c.strokeStyle = ['#e8483a', '#f4ead8', '#3d86d8'][n]; c.lineWidth = 8; c.beginPath(); c.moveTo(X(112), y); c.quadraticCurveTo(X(50 - k * 2), y + 20 + n * 6, X(-14), y + 26 + n * 16); c.stroke(); } }
 
 const glow = cache(() => stamp(120, 120, (c) => { const g = c.createRadialGradient(60, 60, 4, 60, 60, 60); g.addColorStop(0, 'rgba(255,190,80,.75)'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 120, 120); }));
 const crack = cache(() => stamp(420, 340, (c) => { c.translate(210, 170); c.lineCap = 'round'; for (let i = 0; i < 13; i++) { const a = i * TAU / 13 + rnd(-.15, .15), r = rnd(110, 205); let x = Math.cos(a) * 26, y = Math.sin(a) * 26; c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); for (let q = 50; q < r; q += 34) { const b = a + rnd(-.14, .14); x = Math.cos(b) * q; y = Math.sin(b) * q * .82; c.lineTo(x, y); } c.stroke(); } c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.5)'; for (const r of [62, 104]) { c.beginPath(); for (let i = 0; i <= 13; i++) { const a = i * TAU / 13, q = r * rnd(.85, 1.15); c.lineTo(Math.cos(a) * q, Math.sin(a) * q * .82); } c.stroke(); } }));
 
-const dot = [['#fff', 5], ['#ffd23e', 5], ['#fff', 10], ['#ffd23e', 10], ['star', 11]].map(([k, q]) => cache(() => stamp(24, 24, (c) => { if (k === 'star') return star(c, 12, 12, q); c.fillStyle = k; c.beginPath(); c.arc(12, 12, q, 0, TAU); c.fill(); }))), shadowPic = cache(() => stamp(160, 26, (c) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(80, 13, 78, 11, 0, 0, TAU); c.fill(); }));
-function aimDots(c, b) { const [mx, my] = b.muzzle(), p = b.path(clamp(b.ch / FULL, 0, 1), b.aim), full = b.ch >= FULL; for (let i = 2; i < 10; i++) { const t = i / 9, q = 1 - t; c.globalAlpha = .35 + t * .6; c.drawImage(dot[(full ? 1 : 0) + (i === 9 ? 2 : 0)](), mx + 2 * t * q * p[0] + t * t * p[2] - 12, my + 2 * t * q * p[1] + t * t * p[3] - 12, 24, 24); } c.globalAlpha = 1; }
+const dot = [['#fff', 5], ['#ffd23e', 5], ['#fff', 10], ['#ffd23e', 10]].map(([k, q]) => cache(() => stamp(24, 24, (c) => { c.fillStyle = k; c.beginPath(); c.arc(12, 12, q, 0, TAU); c.fill(); }))), shadowPic = cache(() => stamp(160, 26, (c) => { c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(80, 13, 78, 11, 0, 0, TAU); c.fill(); }));
+function aimDots(c, b) { const [mx, my] = b.muzzle(), p = b.path(clamp(b.ch / FULL, 0, 1), b.aim), full = b.ch >= FULL; for (let i = 3; i < 10; i++) { const t = i / 9, q = 1 - t; c.globalAlpha = .3 + t * .6; c.drawImage(dot[(full ? 1 : 0) + (i === 9 ? 2 : 0)](), mx + 2 * t * q * p[0] + t * t * p[2] - 12, my + 2 * t * q * p[1] + t * t * p[3] - 12, 24, 24); } c.globalAlpha = 1; }
 function drawGlove(c, b, g) {
-  const [mx, my] = b.muzzle(g.i), out = g.st === 1 || g.st === 2, wx = Math.cos(g.a), wy = Math.sin(g.a), k = M.rule.glove || b.glove, p = glovePic(k, b.kit)(), s = (M.rule.gr && !SIZE[k] ? M.rule.gr : 1) * (g.st === 1 ? 1.12 + g.pow * .18 : 1), ex = g.x - wx * p.w * .4 * s, ey = g.y - wy * p.w * .4 * s;
-  if (g.st !== 6 && g.st) { const cx = out ? mx + g.cx * (g.st === 1 ? g.s : 1) : (mx + ex) / 2 - g.vy * 1.5, cy = out ? my + g.cy * (g.st === 1 ? g.s : 1) : (my + ey) / 2 + 8 + Math.abs(g.vx) * 1.2; coil(c, springs[0](), mx, my, cx, cy, ex, ey, out ? 27 : 32); }
-  put(c, p, g.x, g.y, g.a, s * (g.st === 1 ? 1.08 : 1), wx < 0 && g.st !== 6 ? -s : s);
+  const [mx, my] = b.muzzle(g.i), out = g.st === 1 || g.st === 2; let k = M.rule.glove || b.glove; if (k === 'kulah' && g.used) k = 'kulah-bos'; const G = GLOVE[k], p = glovePic(k, b.kit)(), limp = g.limp || 0, s = (M.rule.gr && !M.rule.glove ? M.rule.gr : 1) * (g.st === 1 ? 1.12 + g.pow * .18 : 1) * (1 - limp * .22);
+  let a = g.a; if (k === 'cekic' && g.st !== 3) a = g.st ? Math.atan2(g.y - my, g.x - mx) : -PI / 2 + b.dir * .5;
+  const wx = Math.cos(a), wy = Math.sin(a), tail = G[4] + p.w * G[5], ex = g.x - wx * tail * s, ey = g.y - wy * tail * s;
+  if (g.st !== 6) { const lift = b.dir * 6, cx = out ? mx + g.cx * (g.st === 1 ? g.s : 1) : (mx + ex) / 2 + lift - g.vy * 1.5, cy = out ? my + g.cy * (g.st === 1 ? g.s : 1) : Math.min(my, ey) - 16 + Math.abs(g.vx) * 1.2; coil(c, springs[0](), mx, my, cx, cy, ex, ey, out ? 27 : 30, g.st ? 16 : 6); }
+  put(c, p, g.x - wx * G[4] * s, g.y - wy * G[4] * s, a, s * (g.st === 1 ? 1.08 : 1), wx < 0 && g.st !== 6 ? -s : s);
 }
-function neckCoil(c, b) { const [ax, ay] = b.at(0, BH - 6), [nx, ny] = b.neck(), up = Math.max(6, b.L * .55), lv = b.team === 2 ? 0 : b.dmg > .72 ? 3 : b.dmg > .42 ? 2 : b.dmg > .15 ? 1 : 0; if (b.L > 8) coil(c, springs[lv](), ax, ay, ax + Math.sin(b.t) * up, ay - Math.cos(b.t) * up, nx, ny, 54 + b.dmg * 8); return [nx, ny]; }
-const mouth = cache(() => stamp(116, 20, (c) => { c.fillStyle = '#170a05'; c.beginPath(); c.ellipse(58, 10, 56, 9, 0, 0, TAU); c.fill(); }));
+function neckCoil(c, b) { if (b.L < 4) return; const [ax, ay] = b.at(0, BH - 6), [nx, ny] = b.neck(), up = Math.max(6, b.L * .55), lv = b.team === 2 ? 0 : b.dmg > .72 ? 3 : b.dmg > .42 ? 2 : b.dmg > .15 ? 1 : 0; coil(c, springs[lv](), ax, ay, ax + Math.sin(b.t) * up, ay - Math.cos(b.t) * up, nx, ny, 56 + b.dmg * 8, 8); }
+const belt = cache(() => stamp(150, 56, (c) => has('kemer') && c.drawImage(IMG.kemer, 0, 0, 150, 56)));
 function drawBoks(c, b) {
-  const t = Math.abs(b.t) < .007 ? 0 : b.t; c.save(); c.translate(b.x, FL - b.y); if (t) c.rotate(t); c.scale(b.dir, 1); c.drawImage(mouth(), -58, -BH - 8, 116, 20);
-  if (!b.lid) { c.save(); c.translate(-58, -BH + 2); c.rotate(-1.9 + Math.sin(M.t * .2) * .04 - b.vL * .006); c.drawImage(lidPic(b.kit)(), 0, -12, 118, 22); c.restore(); } c.restore();
-  if (!b.lid) { neckCoil(c, b); if (!b.off && !b.fly) drawHead(c, b, b.hx + (b.held && b.ch > 30 ? rnd(-2.5, 2.5) : 0), b.hy, b.tip()); }
-  c.save(); c.translate(b.x, FL - b.y); if (t) c.rotate(t); if (b.held) c.scale(1 + .05 + Math.sin(M.t * 1.6) * .012 * Math.min(1, b.ch / 30), .94); c.scale(b.dir, 1); c.drawImage(boxPic(b.kit)(), -64, -BH - 6, 128, 112); if (b.lid) c.drawImage(lidPic(b.kit)(), -64, -BH - 16 - Math.abs(b.t) * 90, 128, 24); c.restore();
+  const t = Math.abs(b.t) < .007 ? 0 : b.t, sx = b.held ? 1.04 + Math.sin(M.t * 1.6) * .012 * Math.min(1, b.ch / 30) : 1, sy = b.held ? .95 : 1, g = b.team === 2;
+  const box = (front) => { c.save(); c.translate(b.x, FL - b.y); if (t) c.rotate(t); if (g) { if (front) c.drawImage(hay(), -71, -124, 142, 132); } else { c.scale(b.dir * sx, sy); const p = boxPic(b.kit, front)(); c.drawImage(p, -BOX.w / 2 - BOX.off, front ? BOX.lip - BOX.h : -BOX.h, p.w, p.h); } if (front && b.joy && M.over) { const k = Math.min(1, (230 - M.wait) / 60), z = k < .7 ? 0 : k < .85 ? 1.35 : 1; if (z) c.drawImage(belt(), -75 * z, -BH * .55 - 28 * z, 150 * z, 56 * z); } c.restore(); };
+  box(0); neckCoil(c, b); if (!b.off && !b.fly) drawHead(c, b, b.hx + (b.held && b.ch > 30 ? rnd(-2.5, 2.5) : 0), b.hy, b.tip()); box(1);
 }
 function eyes(c, x, y, d, blink) { for (const e of [-6, 22]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x + d * e, y - 4, 12, blink ? 2 : 15, 0, 0, TAU); c.fill(); if (blink) continue; c.fillStyle = '#111'; c.beginPath(); c.arc(x + d * (e + 4), y - 2, 5.5, 0, TAU); c.fill(); } }
+
+/* ---------- words: one place for each side and one in the middle, always behind the heads ---------- */
+const SAY = [null, null, null];
+/* slot 0, 1: near the player of that team. 2: middle. A weaker word never pushes a stronger fresh one away */
+function say(slot, s, size, col, life = 46, prio = 1) {
+  const o = SAY[slot]; if (!M || o && o.t < 30 && o.prio > prio) return; if (slot === 2) SAY[0] = SAY[1] = null; else if (SAY[2] && SAY[2].t < 60) return;
+  const img = textStamp(s, size, col), half = img.w / 2 + 8, me = slot < 2 ? M.men[slot].hx : W / 2; let best = null, room = -1e9, free = false;
+  // the first place that is free of heads and other words, or else the emptiest one
+  for (const [x0, y] of prio > 4 ? [[W / 2, 503]] : slot === 2 ? [[W / 2, 122], [250, 122], [710, 122], [W / 2, 250]] : [[me, 98], [me - 150, 98], [me + 150, 98], [slot ? 830 : 130, 98], [slot ? 130 : 830, 98]]) { const x = clamp(x0, half, W - half); let q = 1e9;
+    for (const b of M.men) { const h = b.off || b, hx = b.off ? h.x : b.hx, hy = b.off ? h.y : b.hy; q = Math.min(q, hyp(Math.max(0, Math.abs(hx - x) - half), Math.max(0, Math.abs(hy - y) - size * .7)) - b.hh * .46); } for (const w of SAY) if (w && w !== o) q = Math.min(q, Math.abs(w.x - x) - half - w.img.w / 2); if (q > 0) { best = [x, y]; free = true; break; } if (q > room) { room = q; best = [x, y]; } }
+  if (!free && room < -12 && prio < 3) return; // no room: a small word stays away
+  SAY[slot] = { img, x: best[0], y: best[1], t: 0, m: life, prio };
+}
+word = (s, x, y, size, col, life) => say(2, s, size, col, life, 6);
+function stepSay() { for (let i = 0; i < 3; i++) if (SAY[i] && ++SAY[i].t > SAY[i].m) SAY[i] = null; }
+function drawSay(c) { for (const w of SAY) if (w) { const k = w.t < 7 ? .5 + w.t / 10 + (w.t < 5 ? .15 : 0) : 1, o = w.t > w.m - 8 ? (w.m - w.t) / 8 : 1; if (o < 1) c.globalAlpha = Math.max(0, o); c.drawImage(w.img, w.x - w.img.w * k / 2, w.y - w.img.h * k / 2, w.img.w * k, w.img.h * k); c.globalAlpha = 1; } }
+
+/* ---------- first round only: a key beside the player goes down and up, and a glove jumps out of it ---------- */
+const keyPics = [0, 1].map((dn) => ['W', '↑'].map((k) => cache(() => stamp(64, 70, (c) => { const y = dn ? 12 : 0; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.roundRect(3, 14, 58, 54, 13); c.fill(); c.fillStyle = '#a9927c'; c.beginPath(); c.roundRect(3, 10 + y / 2, 58, 54 - y / 2, 13); c.fill(); c.fillStyle = '#fff6ea'; c.beginPath(); c.roundRect(3, 2 + y, 58, 48, 13); c.fill(); text(c, k, 32, 27 + y, k === 'W' ? 32 : 42, '#3a1c0c', 'center', null); }))));
+function keyHint(c, b) {
+  const own = b.held, T = M.t % 130, dn = own || (b.home && T > 25 && T < 85), k = own ? clamp(b.ch / FULL, 0, 1) : clamp((T - 25) / 55, 0, 1), x = clamp(b.x - b.dir * 128, 40, W - 40), y = FL - 40; c.drawImage(keyPics[dn ? 1 : 0][b.team](), x - 32, y - 35, 64, 70);
+  if (dn) { c.lineWidth = 7; c.strokeStyle = k >= 1 ? '#ffd23e' : '#fff'; c.beginPath(); c.arc(x, y - 58, 15, -PI / 2, -PI / 2 + TAU * k); c.stroke(); } else if (!own && b.home && T >= 85 && T < 112) { const q = Math.min(1, (T - 85) / 7), p = glovePic('klasik', b.kit)(); put(c, p, x + b.dir * 34 * q, y - 58, b.dir > 0 ? 0 : PI, .5, b.dir > 0 ? .5 : -.5); }
+}
+
 function draw(c) {
-  const m = M; if (!m || !m.men.length) return; const r = m.rule, dark = r.dark && m.t > 46 && !m.wait && Loop.freeze < 1 && !(m.lit > Loop.tick);
+  const m = M; if (!m || !m.men.length) return; const r = m.rule, dark = r.dark && m.t > INTRO + 6 && !m.wait && Loop.freeze < 1 && !(m.lit > Loop.tick);
   if (r.dark) { if (Loop.freeze > 0) m.lit = Loop.tick + 12; }
   if (dark) { // only eyes, gloves and sparks can be seen: cheap and spooky
-    c.fillStyle = '#0a0508'; c.fillRect(-30, -30, W + 60, H + 60); for (const b of m.men) { if (b.off) continue; eyes(c, b.hx, b.hy, b.dir, (Loop.tick + b.team * 50) % 150 < 6); c.fillStyle = COL[b.kit]; c.globalAlpha = .5; c.fillRect(b.x - 40, FL - 6, 80, 5); c.globalAlpha = 1; for (const g of b.g) { if (g.st) c.drawImage(glow(), g.x - 60, g.y - 60, 120, 120); put(c, glovePic(b.glove, b.kit)(), g.x, g.y, g.a, 1, Math.cos(g.a) < 0 ? -1 : 1); } if (b.held && b.ch > 5) aimDots(c, b); }
+    Banner.t = 999; c.fillStyle = '#0a0508'; c.fillRect(-30, -30, W + 60, H + 60); drawSay(c); for (const b of m.men) { if (b.off) continue; eyes(c, b.hx, b.hy, b.dir, (Loop.tick + b.team * 50) % 150 < 6); c.fillStyle = COL[b.kit]; c.globalAlpha = .6; c.fillRect(b.x - 50, FL - 6, 100, 5); c.globalAlpha = 1; for (const g of b.g) { if (g.st) c.drawImage(glow(), g.x - 60, g.y - 60, 120, 120); put(c, glovePic(b.glove, b.kit)(), g.x, g.y, g.a, 1, Math.cos(g.a) < 0 ? -1 : 1); } if (b.held && b.ch > 5) aimDots(c, b); }
   } else {
-    if (r.ice) { c.fillStyle = 'rgba(170,230,255,.4)'; c.fillRect(0, 404, W, H); } ropes(c); for (const b of m.men) { const q = 78 - Math.min(40, b.y * .2); c.drawImage(shadowPic(), b.x - q, FL - 10, q * 2, 26); };
-    const men = m.men.length > 2 ? [m.men[2], m.men[0], m.men[1]] : m.men; for (const b of men) drawBoks(c, b); for (const b of m.men) { if (b.fly) drawHead(c, b, b.hx, b.hy, b.dir * TAU * (b.fly.t / b.fly.n)); for (const g of b.g) if (!b.lid) drawGlove(c, b, g); if (b.held && b.ch > 5) aimDots(c, b); if (b.off && !b.off.glass) drawHead(c, b, b.off.x, b.off.y, b.off.a); if (b.stun > 5 && !b.off) for (let i = 0; i < 3; i++) { const a = Loop.tick * .2 + i * TAU / 3; c.drawImage(dot[4](), b.hx + Math.cos(a) * b.r * .9 - 12, b.hy - b.hh * .5 + Math.sin(a) * 10 - 12, 24, 24); } }
+    ropes(c); if (!m.idle) { drawSay(c); Banner.draw(c, 168); } for (const b of m.men) { const q = 86 - Math.min(40, b.y * .2); c.drawImage(shadowPic(), b.x - q, FL - 12, q * 2, 26); }
+    const men = m.men.length > 2 ? [m.men[2], m.men[0], m.men[1]] : m.men; for (const b of men) drawBoks(c, b);
+    for (const b of m.men) { if (b.fly) drawHead(c, b, b.hx, b.hy, b.dir * TAU * (b.fly.t / b.fly.n)); if (m.t > INTRO) for (const g of b.g) drawGlove(c, b, g); if (b.held && b.ch > 5) aimDots(c, b); if (b.off && !b.off.glass) drawHead(c, b, b.off.x, b.off.y, b.off.a); if (b.stun > 5 && !b.off) for (let i = 0; i < 3; i++) { const a = Loop.tick * .16 + i * TAU / 3, d = Math.sin(a) < 0 ? 1 : -1; c.save(); c.translate(b.hx + Math.cos(a) * b.r * .95, b.hy - b.hh * .52 + Math.sin(a) * 11); c.scale(d, 1); c.drawImage(duck(), -15, -14, 30, 28.6); c.restore(); } if (m.round === 1 && m.humans > b.team && b.good < 2 && m.t > INTRO + 20 && !m.wait) keyHint(c, b); }
   }
-  if (r.draw) r.draw(m, c); for (const b of m.men) if (b.off && b.off.glass) { const o = b.off; drawHead(c, b, o.x, o.y, o.a, 1 + o.z * 1.5); if (o.t > 33) c.drawImage(crack(), o.gx - 230, 60, 420, 340); }
-  drawFx(c); if (!m.idle) { Bar.draw(c, m.teams, m.sc); Banner.draw(c, 118); }
+  for (const b of m.men) if (b.off && b.off.glass) { const o = b.off; drawHead(c, b, o.x, o.y, o.a, 1 + o.z * 1.5); if (o.t > 33) c.drawImage(crack(), o.gx - 230, 60, 420, 340); }
+  drawFx(c); if (!m.idle) Bar.draw(c, m.teams, m.sc);
 }

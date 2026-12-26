@@ -60,3 +60,22 @@ function soloOver(score, coins, lines = [], title = '') { const best = score > M
 /* ---------- start sharpness: what this PC could manage today is remembered, so the next game starts smooth ---------- */
 try { const v = JSON.parse(localStorage.getItem('om2-hiz')); if (v && v[1] === today()) cap = v[0]; } catch (e) { /* no storage */ }
 { const f = fit; let was = cap; fit = function () { f(); if (cap !== was) { was = cap; try { localStorage.setItem('om2-hiz', JSON.stringify([cap, today()])); } catch (e) { /* no storage */ } } }; }
+
+/* ---------- games counted in points (for example 340 - 280): pays, stars and shows the real points. st = 1 to 3 stars for a win ---------- */
+function pointsOver(points, coins, st = 1) { const won = points[0] > points[1], gap = won ? [0, 1, 2, 4][st] : 1; matchOver(won ? [gap, 0] : [0, gap], coins); UI.innerHTML = UI.innerHTML.replace(/(<p class="skor">)[^<]*/, `$1${points[0]} - ${points[1]}`); const b = UI.querySelector('.git'); if (b) b.focus({ preventScroll: true }); }
+
+/* ---------- fixes for the shared menu ---------- */
+{ const { rakip, seri, basla } = Act, over = matchOver, showOld = show, LOCK = { to: 0, max: 0 };
+  // a mode always opens with the first player of the team picked
+  Act.rakip = (i) => { Act.slot = 0; rakip(i); }; Act.seri = () => { Act.slot = 0; seri(); };
+  // the score of the day between two friends stays when they visit the menu
+  Act.iki = () => { Act.slot = 0; next = { mode: 'iki' }; if (Mine.gun && Mine.gun[0] === today()) series = Mine.gun.slice(1); show('kadro'); };
+  // starting again in the middle of a streak match counts as a loss
+  Act.basla = () => { if (screenNow === 'dur' && next.mode === 'seri') next.n = 0; basla(); };
+  // two friends earn coins too
+  matchOver = (sc, coins) => { over(sc, coins); if (next.mode !== 'iki') return; Mine.gun = [today(), ...series]; Mine.write(); Common.coin += 15; Common.write(); const t = UI.querySelector('.alt'); if (t && t.insertAdjacentHTML) t.insertAdjacentHTML('beforebegin', `<p>${coinTag('+15')}</p>`); };
+  // somebody still hammering a key must not skip the result: buttons sleep for 0.7 seconds, and as long as the hammering goes on
+  show = (name, arg) => { showOld(name, arg); if (name === 'sonuc' || name === 'solo') { LOCK.to = performance.now() + 700; LOCK.max = LOCK.to + 2500; } };
+  addEventListener('keydown', () => { const t = performance.now(); if (t < LOCK.to) LOCK.to = Math.min(LOCK.max, Math.max(LOCK.to, t + 400)); }, true);
+  addEventListener('click', (e) => { if (performance.now() < LOCK.to && e.target.closest && e.target.closest('#ui')) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
