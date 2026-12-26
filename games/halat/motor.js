@@ -57,13 +57,25 @@ function scoreboard(c, a, b, max) {
 /* draw permanently on the background picture (tire marks, trails) */
 function onBg() { const b = bg.getContext('2d', { alpha: false }); b.setTransform(scale, 0, 0, scale, 0, 0); return b; }
 function layer(w = W, h = H) { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }
+/* Pictures. resim.js lists the pictures this game has. Until one is loaded, or if there is none, pic() returns false and the game draws the object itself.
+   Every picture faces right. (x, y) is its middle, or its bottom edge is at y + foot when foot is given. */
+const ART = {}, HEADS = { [COL[0]]: 'kafa-turuncu', [COL[1]]: 'kafa-mavi', [COL[2]]: 'kafa-sari', [COL[3]]: 'kafa-yesil' };
+for (const id of window.RESIM || []) { const im = new Image(); im.onload = () => { ART[id] = { im, sizes: new Map(), k: 0 }; bgDirty = true; if (G && state !== 'play') render(); }; im.src = 'resim/' + id + '.webp'; }
+function pic(c, id, x, y, w, a = 0, dir = 1, foot) {
+  const p = ART[id]; if (!p) return false;
+  w = Math.round(w); const h = w * p.im.height / p.im.width; if (p.k !== scale) { p.k = scale; p.sizes.clear(); }
+  let s = p.sizes.get(w); if (!s) { if (p.sizes.size < 8) p.sizes.set(w, s = stamp(w, h, b => { b.imageSmoothingQuality = 'high'; b.drawImage(p.im, 0, 0, w, h); })); else s = p.im; }
+  c.save(); c.translate(x, y); if (a) c.rotate(a); if (dir < 0) c.scale(-1, 1); c.drawImage(s, -w / 2, foot === undefined ? -h / 2 : foot - h, w, h); c.restore(); return true;
+}
 /* funny head used in every game */
 function head(c, x, y, r, a, dir, col, mood = 0, skin = '#ffd2a1') {
   if (r < 3) return;
   c.save(); c.translate(x, y); c.rotate(a); c.scale(dir, 1);
-  circ(c, 0, 0, r, skin, DARK, 3);
-  c.beginPath(); c.arc(0, 0, r - 1, Math.PI * 1.04, Math.PI * 1.96); c.closePath(); c.fillStyle = col; c.fill();
-  c.fillStyle = '#fff'; c.fillRect(-r * .95, -r * .3, r * 1.9, r * .2);
+  if (!pic(c, HEADS[col], 0, 0, r * 2 + 3)) {
+    circ(c, 0, 0, r, skin, DARK, 3);
+    c.beginPath(); c.arc(0, 0, r - 1, Math.PI * 1.04, Math.PI * 1.96); c.closePath(); c.fillStyle = col; c.fill();
+    c.fillStyle = '#fff'; c.fillRect(-r * .95, -r * .3, r * 1.9, r * .2);
+  }
   circ(c, r * .28, r * .06, r * .24, '#fff'); circ(c, r * .74, r * .06, r * .2, '#fff'); circ(c, r * .36, r * .08, r * .11, DARK); circ(c, r * .8, r * .08, r * .1, DARK);
   c.beginPath(); if (mood > 0) { c.arc(r * .45, r * .42, r * .3, 0, Math.PI); c.fillStyle = '#7a1f1f'; c.fill(); } else { c.strokeStyle = DARK; c.lineWidth = 2.5; if (mood < 0) c.arc(r * .45, r * .72, r * .22, Math.PI, 0); else { c.moveTo(r * .22, r * .52); c.lineTo(r * .7, r * .5); } c.stroke(); }
   c.restore();

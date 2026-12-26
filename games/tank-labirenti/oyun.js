@@ -27,7 +27,7 @@ Game({
   draw(c) {
     if (item) { const y = item.y + Math.sin(tick * .1) * 3, t = ITEMS[item.t]; box(c, item.x - 17, y - 17, 34, 34, 8, t[1], DARK, 3); txt(c, t[2], item.x, y + 1, 20); }
     for (const b of shots) circ(c, b.x, b.y, 5.5, DARK);
-    for (const k of tanks) if (!k.dead) { c.save(); c.translate(k.x, k.y); c.rotate(k.a); for (const s of [-1, 1]) { box(c, -21, s * 15 - 6, 42, 12, 4, '#4a3b38', DARK, 3); c.fillStyle = '#7d6a62'; for (let j = 0; j < 4; j++) c.fillRect(-17 + ((j * 10 + (k.tr || 0) % 10 + 10) % 38), s * 15 - 4, 3, 8); } box(c, -18, -13, 36, 26, 6, COL[k.i], DARK, 3); limb(c, [6, 0, 27, 0], 7, '#fff'); circ(c, 0, 0, 10, COL[k.i], DARK, 3); c.restore(); if (k.sh) circ(c, k.x, k.y, 29, null, '#4cd964', 4); }
+    for (const k of tanks) if (!k.dead) { c.save(); c.translate(k.x, k.y); c.rotate(k.a); const col = k.i ? 'mavi' : 'turuncu'; if (!pic(c, 'tank-govde-' + col, 0, 0, 44)) { for (const s of [-1, 1]) { box(c, -21, s * 15 - 6, 42, 12, 4, '#4a3b38', DARK, 3); c.fillStyle = '#7d6a62'; for (let j = 0; j < 4; j++) c.fillRect(-17 + ((j * 10 + (k.tr || 0) % 10 + 10) % 38), s * 15 - 4, 3, 8); } box(c, -18, -13, 36, 26, 6, COL[k.i], DARK, 3); } if (!pic(c, 'tank-kule-' + col, 10, 0, 44)) { limb(c, [6, 0, 27, 0], 7, '#fff'); circ(c, 0, 0, 10, COL[k.i], DARK, 3); } c.restore(); if (k.sh) circ(c, k.x, k.y, 29, null, '#4cd964', 4); }
     scoreboard(c, sc[0], sc[1]);
   }
 });

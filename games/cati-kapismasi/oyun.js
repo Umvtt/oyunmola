@@ -1,7 +1,7 @@
 // Rooftop duel with water balloons. The arm swings by itself; the button hops and throws.
 let men, shots, sc, roofs, wait, gun, night, map;
 const GOAL = 5;
-const GUNS = [{ ad: 'Su balonu', r: 11, v: 12, k: 1, col: '#35c3ff', cd: 26 }, { ad: 'Domates yağmuru', r: 9, v: 11, k: .55, n: 3, col: '#ff4b3e', cd: 34 }, { ad: 'Karpuz!', r: 22, v: 10, k: 2, col: '#46b04a', cd: 48 }, { ad: 'Kartopu makinesi', r: 7, v: 14, k: .5, col: '#ffffff', cd: 9 }, { ad: 'Zıplayan lastik', r: 13, v: 10, k: 1.1, col: '#ff5d8f', cd: 28, bounce: 1 }];
+const GUNS = [{ ad: 'Su balonu', pic: 'su-balonu', r: 11, v: 12, k: 1, col: '#35c3ff', cd: 26 }, { ad: 'Domates yağmuru', pic: 'domates', r: 9, v: 11, k: .55, n: 3, col: '#ff4b3e', cd: 34 }, { ad: 'Karpuz!', pic: 'meyve-karpuz', r: 22, v: 10, k: 2, col: '#46b04a', cd: 48 }, { ad: 'Kartopu makinesi', r: 7, v: 14, k: .5, col: '#ffffff', cd: 9 }, { ad: 'Zıplayan lastik', r: 13, v: 10, k: 1.1, col: '#ff5d8f', cd: 28, bounce: 1 }];
 const MAPS = [[[190, 400, 580]], [[120, 390, 270], [570, 390, 270]], [[240, 420, 480], [410, 250, 140]], [[90, 350, 230], [400, 430, 160], [640, 350, 230]], [[250, 380, 460]], [[130, 400, 230], [600, 400, 230], [430, 330, 100, 1]]];
 function round(first) {
   gun = first ? GUNS[0] : pick(GUNS); map = first ? MAPS[0] : pick(MAPS); night = Math.random() < .5; roofs = map.map(r => ({ x: r[0], y: r[1], w: r[2], mv: r[3], x0: r[0] })); shots = []; wait = 0; bgDirty = true;
@@ -36,8 +36,8 @@ Game({
   },
   draw(c) {
     for (const r of roofs) { box(c, r.x + 8, r.y + 10, r.w - 16, r.mv ? 26 : H, 4, '#8a4b3c', DARK, 4); if (!r.mv) { c.fillStyle = '#ffd86b'; for (let x = r.x + 30; x < r.x + r.w - 40; x += 46) for (let y = r.y + 46; y < H; y += 44) c.fillRect(x, y, 20, 24); } box(c, r.x, r.y, r.w, 20, 5, '#c96a4a', DARK, 4); }
-    for (const m of men) { m.draw(c); const [x, y, dx, dy] = aim(m); limb(c, [x + dx * 34, y + dy * 34, x + dx * 54, y + dy * 54], 12, '#5b5f78'); if (m.cd <= 0) circ(c, x + dx * 60, y + dy * 60, Math.min(12, gun.r), gun.col, DARK, 3); }
-    for (const s of shots) { circ(c, s.x, s.y, gun.r, gun.col, DARK, 3); circ(c, s.x - gun.r * .3, s.y - gun.r * .3, gun.r * .25, 'rgba(255,255,255,.8)'); }
+    for (const m of men) { m.draw(c); const [x, y, dx, dy] = aim(m); limb(c, [x + dx * 34, y + dy * 34, x + dx * 54, y + dy * 54], 12, '#5b5f78'); if (m.cd <= 0) { const r = Math.min(12, gun.r); if (!pic(c, gun.pic, x + dx * 60, y + dy * 60, r * 2 + 3)) circ(c, x + dx * 60, y + dy * 60, r, gun.col, DARK, 3); } }
+    for (const s of shots) { if (pic(c, gun.pic, s.x, s.y, gun.r * 2 + 3, s.t * .12 * (s.o ? 1 : -1))) continue; circ(c, s.x, s.y, gun.r, gun.col, DARK, 3); circ(c, s.x - gun.r * .3, s.y - gun.r * .3, gun.r * .25, 'rgba(255,255,255,.8)'); }
     scoreboard(c, sc[0], sc[1], GOAL);
   }
 });

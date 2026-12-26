@@ -31,7 +31,7 @@ Game({
   draw(c) {
     const top = FL - gh; for (const s of [0, 1]) { const x = s ? W - 62 : 62, o = s ? W : 0; c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(Math.min(x, o), top, 62, gh); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2; c.beginPath(); for (let i = 12; i < 62; i += 14) { c.moveTo(Math.min(x, o) + i, top); c.lineTo(Math.min(x, o) + i, FL); } for (let y = top + 14; y < FL; y += 16) { c.moveTo(x, y); c.lineTo(o, y); } c.stroke(); }
     for (const m of men) m.draw(c, true);
-    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); circ(c, 0, 0, b.r, '#fff', DARK, 3.5); c.fillStyle = DARK; for (let i = 0; i < 5; i++) { const a = i * TAU / 5; c.beginPath(); c.arc(Math.cos(a) * b.r * .78, Math.sin(a) * b.r * .78, b.r * .2, 0, TAU); c.fill(); } circ(c, 0, 0, b.r * .3, DARK); c.restore();
+    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); if (!pic(c, 'top-futbol', 0, 0, b.r * 2 + 3)) { circ(c, 0, 0, b.r, '#fff', DARK, 3.5); c.fillStyle = DARK; for (let i = 0; i < 5; i++) { const a = i * TAU / 5; c.beginPath(); c.arc(Math.cos(a) * b.r * .78, Math.sin(a) * b.r * .78, b.r * .2, 0, TAU); c.fill(); } circ(c, 0, 0, b.r * .3, DARK); } c.restore();
     for (const s of [0, 1]) { const x = s ? W - 62 : 62; limb(c, [s ? W + 9 : -9, top, x, top, x, FL], 8, '#fff'); }
     scoreboard(c, sc[0], sc[1], GOAL);
   }

@@ -1,4 +1,5 @@
 /* Wobbly one-button sports person, shared by basketball, football and volleyball. */
+const SHIRTS = ['govde-turuncu', 'govde-mavi'];
 class Man {
   constructor(x, team, o = {}) { Object.assign(this, { x, y: 0, a: rnd(-.2, .2), va: 0, vx: 0, vy: 0, team, dir: team ? -1 : 1, arm: .2, leg: 0, ground: false, ph: rnd(0, TAU), h: 74, headR: 19, armL: 40, bias: 0, mood: 0, home: x }, o); }
   at(u, side = 0) { const s = Math.sin(this.a), k = Math.cos(this.a); return [this.x + s * u + k * side, this.y - k * u + s * side]; }
@@ -25,7 +26,7 @@ class Man {
     const bh = [sh[0] - this.dir * 16 + this.va * 60, sh[1] + 26]; limb(c, [sh[0], sh[1], bh[0], bh[1]], 8, '#ffbd86');
     limb(c, [hip[0], hip[1], f2[0], f2[1]], 10, '#3b2b52'); limb(c, [hip[0], hip[1], f1[0], f1[1]], 10, '#4a3766');
     circ(c, f1[0] + this.dir * 3, f1[1] - 2, 7, '#fff', DARK, 3); circ(c, f2[0] + this.dir * 3, f2[1] - 2, 7, '#fff', DARK, 3);
-    limb(c, [hip[0], hip[1], sh[0], sh[1]], 22, col); limb(c, [sh[0], sh[1], ha[0], ha[1]], 9, '#ffd2a1'); circ(c, ha[0], ha[1], 7, '#ffd2a1', DARK, 3);
+    if (!pic(c, SHIRTS[this.team], (hip[0] + sh[0]) / 2, (hip[1] + sh[1]) / 2, (this.h * .38 + 28) / 2, this.a, this.dir)) limb(c, [hip[0], hip[1], sh[0], sh[1]], 22, col); limb(c, [sh[0], sh[1], ha[0], ha[1]], 9, '#ffd2a1'); circ(c, ha[0], ha[1], 7, '#ffd2a1', DARK, 3);
     head(c, hd[0], hd[1], this.headR, this.a, this.dir, col, this.mood);
   }
 }

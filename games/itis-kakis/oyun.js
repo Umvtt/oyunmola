@@ -21,7 +21,7 @@ Game({
   background(c) { c.fillStyle = '#1f8fc9'; c.fillRect(0, 0, W, H); c.fillStyle = '#3aa8df'; for (let i = 0; i < 60; i++) c.fillRect((i * 211) % W, (i * 89) % H, 34 + i % 3 * 12, 5); },
   draw(c) {
     circ(c, CX, CY + 16, R, '#0e5f8c'); circ(c, CX, CY + 8, R, '#b5783c'); circ(c, CX, CY, R, rule.fr ? '#dff4ff' : '#7ed36b', DARK, 4); circ(c, CX, CY, R * .66, null, 'rgba(255,255,255,.4)', 4); if (holeR) { circ(c, CX, CY, holeR, '#1f8fc9', DARK, 4); }
-    for (const k of cars) { const z = k.fall ? Math.max(0, 1 - k.fall / 30) : 1; if (!z) continue; c.save(); c.translate(k.x, k.y); c.scale(z, z); circ(c, 3, 5, k.r, 'rgba(0,0,0,.2)'); c.rotate(k.a); circ(c, 0, 0, k.r, '#2c2c38', DARK, 3); box(c, -k.r * .8, -k.r * .62, k.r * 1.6, k.r * 1.24, 9, COL[k.i], DARK, 3); poly(c, [k.r * .95, 0, k.r * .5, -k.r * .4, k.r * .5, k.r * .4], '#fff', DARK, 3); c.restore(); head(c, k.x, k.y - 4, k.r * .5 * z, 0, Math.cos(k.a) < 0 ? -1 : 1, COL[k.i], k.on ? 1 : 0); }
+    for (const k of cars) { const z = k.fall ? Math.max(0, 1 - k.fall / 30) : 1; if (!z) continue; c.save(); c.translate(k.x, k.y); c.scale(z, z); circ(c, 3, 5, k.r, 'rgba(0,0,0,.2)'); c.rotate(k.a); if (!pic(c, 'carpisan-' + ['turuncu', 'mavi', 'sari', 'yesil'][k.i], 0, 0, k.r * 2 + 4)) { circ(c, 0, 0, k.r, '#2c2c38', DARK, 3); box(c, -k.r * .8, -k.r * .62, k.r * 1.6, k.r * 1.24, 9, COL[k.i], DARK, 3); poly(c, [k.r * .95, 0, k.r * .5, -k.r * .4, k.r * .5, k.r * .4], '#fff', DARK, 3); } c.restore(); head(c, k.x, k.y - 4, k.r * .5 * z, 0, Math.cos(k.a) < 0 ? -1 : 1, COL[k.i], k.on ? 1 : 0); }
     for (let i = 0; i < 4; i++) { box(c, W / 2 - 142 + i * 72, 8, 64, 38, 10, COL[i], DARK, 4); txt(c, sc[i], W / 2 - 110 + i * 72, 28, 26); }
   }
 });

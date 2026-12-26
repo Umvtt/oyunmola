@@ -53,7 +53,7 @@ Game({
   draw(c) {
     for (const h of hoops) { const bk = h.x - h.s * 40; box(c, bk - h.s * 26 - 7, h.y - 20, 14, FL - h.y + 26, 3, '#5a4a52', DARK, 3); box(c, bk - 6, h.y - 92, 12, 106, 4, '#fff', DARK, 4); c.fillStyle = COL[h.s > 0 ? 1 : 0]; c.fillRect(bk - 3, h.y - 50, 6, 34); }
     for (const m of men) m.draw(c);
-    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); circ(c, 0, 0, b.r, '#ff8a2b', DARK, 3.5); c.strokeStyle = DARK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-b.r, 0); c.lineTo(b.r, 0); c.moveTo(0, -b.r); c.lineTo(0, b.r); c.moveTo(-b.r * .7, -b.r * .7); c.quadraticCurveTo(0, 0, -b.r * .7, b.r * .7); c.moveTo(b.r * .7, -b.r * .7); c.quadraticCurveTo(0, 0, b.r * .7, b.r * .7); c.stroke(); c.restore();
+    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); if (!pic(c, 'top-basket', 0, 0, b.r * 2 + 3)) { circ(c, 0, 0, b.r, '#ff8a2b', DARK, 3.5); c.strokeStyle = DARK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-b.r, 0); c.lineTo(b.r, 0); c.moveTo(0, -b.r); c.lineTo(0, b.r); c.moveTo(-b.r * .7, -b.r * .7); c.quadraticCurveTo(0, 0, -b.r * .7, b.r * .7); c.moveTo(b.r * .7, -b.r * .7); c.quadraticCurveTo(0, 0, b.r * .7, b.r * .7); c.stroke(); } c.restore();
     for (const h of hoops) { const k = h.net ? Math.sin(h.net) * 5 : 0; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i <= 4; i++) { const x = h.x - 25 + i * 12.5; c.moveTo(x, h.y); c.lineTo(h.x + (i - 2) * 7 + k, h.y + 40); } c.moveTo(h.x - 20, h.y + 14); c.lineTo(h.x + 20, h.y + 14); c.moveTo(h.x - 17, h.y + 28); c.lineTo(h.x + 17, h.y + 28); c.stroke(); limb(c, [h.x - 27, h.y, h.x + 27, h.y], 6, '#ff4b2b'); }
     scoreboard(c, sc[0], sc[1], GOAL);
   }

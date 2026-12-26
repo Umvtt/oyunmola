@@ -29,7 +29,7 @@ Game({
   draw(c) {
     c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(ball.x, FL + 4, ball.r, 6, 0, 0, TAU); c.fill(); for (const m of men) m.draw(c);
     const nt = FL - nh; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(W / 2 - 2, nt + 10, 4, 70); limb(c, [W / 2, FL + 8, W / 2, nt], 9, '#ffd23e'); circ(c, W / 2, nt, 9, '#ff4b2b', DARK, 3);
-    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); circ(c, 0, 0, b.r, '#ffe45c', DARK, 3.5); c.strokeStyle = '#2f7fd0'; c.lineWidth = b.r * .2; for (let i = 0; i < 3; i++) { c.rotate(TAU / 3); c.beginPath(); c.arc(b.r * .75, 0, b.r * .75, 2.2, 4.1); c.stroke(); } circ(c, 0, 0, b.r, null, DARK, 3.5); c.restore();
+    const b = ball; c.save(); c.translate(b.x, b.y); c.rotate(b.rot); if (!pic(c, 'top-voleybol', 0, 0, b.r * 2 + 3)) { circ(c, 0, 0, b.r, '#ffe45c', DARK, 3.5); c.strokeStyle = '#2f7fd0'; c.lineWidth = b.r * .2; for (let i = 0; i < 3; i++) { c.rotate(TAU / 3); c.beginPath(); c.arc(b.r * .75, 0, b.r * .75, 2.2, 4.1); c.stroke(); } circ(c, 0, 0, b.r, null, DARK, 3.5); } c.restore();
     if (b.y < -b.r) poly(c, [b.x - 10, 22, b.x + 10, 22, b.x, 8], '#ffd23e', DARK, 3); scoreboard(c, sc[0], sc[1], GOAL);
   }
 });
