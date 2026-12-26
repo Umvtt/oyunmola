@@ -42,7 +42,7 @@ V.dolap = () => {
   return `<div class="kutu"><h2>Dolap ${coinTag(Common.coin)}</h2>${Def.noKits ? '' : `<h3>Formalar</h3><div class="esya">${row(KITS, Common.kits, Common.kit, 'kit', (k) => `<i class="forma"><img src="resim/f-${k}.webp" alt=""></i>`)}</div>`}${Def.balls ? `<h3>${Def.ballsName || 'Toplar'}</h3><div class="esya">${row(Def.balls, Mine.balls, Mine.ball, 'top', Def.icon || ((k) => `<i class="top" style="background-position:${-Def.ballX(k) / 2}px 0"></i>`))}</div>` : ''}${(Def.extra || []).map((x, i) => `<h3>${x.name}</h3><div class="esya">${row(x.list, extraBox(i).have, extraBox(i).now, 'ekstra:' + i, x.icon)}</div>`).join('')}<h3>Rekorlar</h3><div class="rekor">${Def.solo ? '' : `<span>Galibiyet<b>${Mine.wins}</b></span><span>En iyi seri<b>${Mine.best}</b></span>`}${Def.stats.map(([k, n]) => `<span>${n}<b>${s[k] || 0}</b></span>`).join('')}</div><div class="alt"><button data-a="ana" class="sade">Geri</button></div></div>`;
 };
 const extraBox = (i) => (Mine['x' + i] ||= { have: [Object.keys(Def.extra[i].list)[0]], now: Object.keys(Def.extra[i].list)[0] });
-Act.ekstra = (i, k) => buy('have', 'now', k, Def.extra[+i].list[k][1], Object.assign(Object.create({ write() { Mine.write(); } }), { get have() { return extraBox(+i).have; }, get now() { return extraBox(+i).now; }, set now(v) { extraBox(+i).now = v; } }));
+Act.ekstra = (i, k) => { const b = extraBox(+i), price = Def.extra[+i].list[k][1]; if (!b.have.includes(k)) { if (Common.coin < price) return Snd.sad(); Common.coin -= price; b.have.push(k); Snd.coin(); } b.now = k; Common.write(); Mine.write(); show('dolap'); };
 
 /* ---------- menu for one-player games ----------
    Solo({ id, title, logo, keys, daily, stats, unit: 'm', small: () => text under the play button, balls..., idle(), start(match) })
@@ -64,6 +64,7 @@ try { const v = JSON.parse(localStorage.getItem('om2-hiz')); if (v && v[1] === t
 /* ---------- games counted in points (for example 340 - 280): pays, stars and shows the real points. st = 1 to 3 stars for a win ---------- */
 function pointsOver(points, coins, st = 1) { const won = points[0] > points[1], gap = won ? [0, 1, 2, 4][st] : 1; matchOver(won ? [gap, 0] : [0, gap], coins); UI.innerHTML = UI.innerHTML.replace(/(<p class="skor">)[^<]*/, `$1${points[0]} - ${points[1]}`); const b = UI.querySelector('.git'); if (b) b.focus({ preventScroll: true }); }
 
+
 /* ---------- fixes for the shared menu ---------- */
 { const { rakip, seri, basla } = Act, over = matchOver, showOld = show, LOCK = { to: 0, max: 0 };
   // a mode always opens with the first player of the team picked
@@ -79,3 +80,29 @@ function pointsOver(points, coins, st = 1) { const won = points[0] > points[1], 
   addEventListener('keydown', () => { const t = performance.now(); if (t < LOCK.to) LOCK.to = Math.min(LOCK.max, Math.max(LOCK.to, t + 400)); }, true);
   addEventListener('click', (e) => { if (performance.now() < LOCK.to && e.target.closest && e.target.closest('#ui')) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
+
+/* ---------- soft particles: snow, splinters and dust are small round dots, painted once per colour and used again ---------- */
+{ const DOT = new Map();
+  const dot = (col, soft) => { const key = soft + col; let p = DOT.get(key); if (p) return p; if (DOT.size > 90) DOT.clear(); const z = soft ? 28 : 16; p = document.createElement('canvas'); p.width = p.height = z; const c = p.getContext('2d'), r = z / 2; c.fillStyle = col; c.beginPath(); c.arc(r, r, r, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, '#000'); g.addColorStop(soft ? .35 : .62, soft ? 'rgba(0,0,0,.8)' : '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, z, z); DOT.set(key, p); return p; };
+  drawFx = function (c) {
+    for (const p of FX) { const k = p.t / p.m;
+      if (p.k === 0) { const r = p.s * (.6 + k) * 1.15; c.globalAlpha = 1 - k; c.drawImage(dot(p.c, 1), p.x - r, p.y - r, r * 2, r * 2); }
+      else if (p.k === 1) { c.globalAlpha = 1 - k; c.strokeStyle = p.c; c.lineWidth = p.s; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); }
+      else if (p.k === 2) { const w = p.s * (.55 + .45 * Math.abs(Math.cos(p.a))) + 1, h = p.s + 1; c.globalAlpha = k > .75 ? (1 - k) * 4 : 1; c.drawImage(dot(p.c, 0), p.x - w / 2, p.y - h / 2, w, h); }
+      else if (p.k === 3) { const r = p.s * (1 - k * .8) * 1.2; c.globalAlpha = .9 * (1 - k); c.drawImage(dot(k < .3 ? '#fff0a0' : k < .6 ? '#ffb02e' : '#ff5a1f', 1), p.x - r, p.y - r, r * 2, r * 2); }
+      else { c.globalAlpha = 1 - k; c.strokeStyle = p.c; c.lineWidth = 7 * (1 - k) + 1; c.beginPath(); c.arc(p.x, p.y, p.s * (.25 + .75 * Math.sqrt(k)), 0, TAU); c.stroke(); } }
+    for (const w of WORDS) { const k = w.t < 7 ? .5 + w.t / 10 + (w.t < 5 ? .15 : 0) : 1, o = w.t > w.m - 10 ? (w.m - w.t) / 10 : 1; c.globalAlpha = o; c.drawImage(w.img, w.x - w.img.w * k / 2, w.y - w.t * .35 - w.img.h * k / 2, w.img.w * k, w.img.h * k); }
+    c.globalAlpha = 1;
+  };
+}
+
+/* ---------- a finished match counts once: the old match keeps moving behind the menu until the next one is there ---------- */
+{ const m = matchOver, s = soloOver; matchOver = (...a) => { if (screenNow === 'oyun') m(...a); }; soloOver = (...a) => { if (screenNow === 'oyun') s(...a); }; }
+
+/* ---------- start sharpness: a new PC starts at the lowest and gets sharper in the menu while it runs smoothly. What it can do is remembered for a month ---------- */
+{ let known = null; try { known = JSON.parse(localStorage.getItem('om2-hiz')); } catch (e) { /* no storage */ }
+  let probing = !(known && known[0] && today() - known[1] < 31), n = 0, t0 = 0, top = cap = probing ? .75 : known[0]; const p0 = paint;
+  const keep = () => { try { localStorage.setItem('om2-hiz', JSON.stringify([cap, today()])); } catch (e) { /* no storage */ } };
+  paint = function () { p0(); if (!probing) return; if (!Loop.on || typeof screenNow === 'undefined' || screenNow !== 'ana') { n = 0; return; }
+    const t = performance.now(); if (!n++) { t0 = t; return; } if (n < 80) return; const each = (t - t0) / (n - 1); n = 0;
+    if (cap < top) { probing = false; keep(); } else if (each < 18.5 && cap < 1.5) { cap = top = cap < 1 ? 1 : 1.5; fit(); } else { probing = false; keep(); } }; }
