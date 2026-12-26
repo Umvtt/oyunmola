@@ -120,7 +120,7 @@ S.engine = { b: 30, level: -22, j: 0, m: 4, p: 4, loop: [.12, 1.32], k: [
 /* skid: rubber singing on the road. The middle half second also loops */
 S.skid = { level: -19, j: .05, m: 3, p: 4, loop: [.2, .8], k: [
   () => { luck(191); const L = .6, n = Math.round(L * SR), pad = Math.round(.2 * SR), w = [3, 5, 8, 13].map((k) => [k, rnd(0, 6)]), wig = (t) => w.reduce((s, [k, p]) => s + Math.sin(TAU * k * t / L + p) / k ** .5, 0) / 2.2;
-    const base = buf(L * 2); for (const [cyc, g, h] of [[552, 1, 1], [829, .62, .8], [1236, .45, 1.2], [1658, .25, .6]]) { let p = 0; add(base, fill(L * 2, (t) => { const f = cyc / L * (1 + .034 * h * wig(t)); p += f / SR; return Math.sin(TAU * p) * (.75 + .25 * wig(t + .1 * h)); }), 0, g); } sat(norm(base), 2.2);
+    const base = buf(L * 2); for (const [cyc, g, h] of [[552, 1, 1], [829, .62, .8], [1236, .45, 1.2], [1658, .25, .6]]) { let p = 0; add(base, fill(L * 2, (t) => { const f = cyc / L * (1 + .065 * h * wig(t)); p += f / SR; return Math.sin(TAU * p) * (.75 + .25 * wig(t + .1 * h)); }), 0, g); } sat(norm(base), 2.2);
     const raw = filt(noise(L * 2.2), 'bp', 2700, .9), x = Math.round(.08 * SR); const hiss = new Float64Array(n); for (let i = 0; i < n; i++) hiss[i] = i < x ? raw[i + n + 4800] * Math.sqrt(1 - i / x) + raw[i + 4800] * Math.sqrt(i / x) : raw[i + 4800];
     /* tones: the wiggle fits the loop; blend the last 80 ms so the wave meets itself too */
     const tone = new Float64Array(n); for (let i = 0; i < n; i++) tone[i] = i < x ? base[i + n] * Math.sqrt(1 - i / x) + base[i] * Math.sqrt(i / x) : base[i];

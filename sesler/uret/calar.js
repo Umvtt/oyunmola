@@ -125,7 +125,7 @@ var Ses = (() => {
     data, play, ready, wake, button, SCALE,
     count(n = 1, vol = 1) { return n > 0 ? play('count', vol, 2 ** ((3 - Math.min(3, n)) * 2 / 12), 0, 0) : play('go', vol); },
     combo(n, vol = 1) { const t = Date.now(); if (!n) n = t - stepAt < 2000 ? step + 1 : 1; step = n; stepAt = t; const i = Math.min(n, 16) - 1, c = clips.combo, two = c && c.k.length > 1 && i >= 5, s = SCALE[i % 5] + 12 * ((i / 5) | 0) - (two ? 12 : 0); if (n > 16) n % 2 && play('coin', vol * .6, 1.2); return play('combo', vol, 2 ** (s / 12), 0, two ? 1 : 0); },
-    engine: (x = 0) => loop('engine', 1, (v) => .62 + 1.5 * v, (v) => .55 + .45 * v, x),
+    engine: (x = 0) => loop('engine', 1, (v) => .65 + 1.95 * v, (v) => .55 + .45 * v, x),
     music(n) { if (n === want) return; want = n || null; button(); if (ac) applyMusic(); },
     musicOn(on) { pref.music = !!on; keep(SAVE, { music: pref.music }); wake(); applyMusic(); const b = document.querySelector('[data-a=muzik]'); if (b) label(b); },
     on(v) { setOn(v); keep(SHARED, { snd: soundOn }); if (typeof Common !== 'undefined' && Common) Common.snd = soundOn; wake(); },
