@@ -2,5 +2,9 @@
   {"id": "sandalye-roketi", "name": "Sandalye Roketi", "cat": ["2-kisilik", "aksiyon"]},
   {"id": "dondurma-sakasi", "name": "Dondurma Şakası", "cat": ["2-kisilik", "aksiyon"]},
   {"id": "gobek-guresi", "name": "Göbek Güreşi", "cat": ["2-kisilik", "spor"]},
-  {"id": "marti-baskini", "name": "Martı Baskını", "cat": ["2-kisilik", "aksiyon"]}
+  {"id": "marti-baskini", "name": "Martı Baskını", "cat": ["2-kisilik", "aksiyon"]},
+  {"id": "tepsi-kizagi", "name": "Tepsi Kızağı", "cat": ["2-kisilik", "yaris"]},
+  {"id": "kaygan-penguen", "name": "Kaygan Penguen", "cat": ["2-kisilik", "spor"]},
+  {"id": "ucan-inek", "name": "Uçan İnek", "cat": ["aksiyon"]},
+  {"id": "tavuk-kapmaca", "name": "Tavuk Kapmaca", "cat": ["2-kisilik", "aksiyon"]}
 ]
