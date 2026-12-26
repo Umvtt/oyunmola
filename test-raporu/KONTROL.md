@@ -45,6 +45,20 @@ Worth doing:
 Pictures: ekran/yayli-yumruk-ilk.jpg, -m1.jpg, ayi-uyanmasin-ilk.jpg, -m1.jpg, muzik-durdu-ilk.jpg, -m1.jpg, saplak-ilk.jpg, -m1.jpg.
 Still not seen: a real browser, the menu look, real sound, a school PC.
 
+## 7b. Tavuk Kapmaca again: PASS, commit 654935e (26 Dec)
+| Point | Before (4abcee8) | Now |
+|---|---|---|
+| Two words over each other | 17% of the time | 0% |
+| A word behind the score | 10% | 0% |
+| "Basılı tut: geri dön" | Only in the menu | Shown at the bottom in the first round until you turn once |
+| Slow presser against rival 1 | 7 of 23 | 7 of 16 |
+| Hammering against rival 1 | 11 of 24 | 33 of 40 at a normal pace, 6 of 16 very fast. He is meant to be easy, so no fail, but it could go a little lower |
+| Hammering against rivals 9 to 12 | 1 of 48 | 4 of 104 |
+| Good play against rivals 9 to 12 | 26 of 46 | 33 of 69 |
+| 2 Kişi, good against hammering | 84 to 0 | 82 to 2 |
+| Menü and coins | Pass | Pass |
+| Speed at 6x, low sharpness (Basket 18 to 19) | 21 to 23 ms | 21 to 26 ms. Not lighter here, though the builder expected it. Worth another look, no fail |
+
 ## 7. Tavuk Kapmaca: 8/10, PASS. Uçan İnek and Kaygan Penguen polish: PASS (26 Dec)
 Branch claude/oyunlar-c-kizak-penguen-inek, commit **4abcee8**. All four games on that commit pass (Tepsi Kızağı is unchanged since 20d4371).
 
