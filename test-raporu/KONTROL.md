@@ -18,6 +18,29 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 4, 5, 6 again after the fixes: all three PASS (26 Dec)
+Branch claude/oyunlar-c-kizak-penguen-inek, 909b318. The sections below describe the version before, 12a08c3.
+
+| Point | Tepsi Kızağı 8/10: PASS | Kaygan Penguen 8/10 (was 7): PASS | Uçan İnek 8/10: PASS |
+|---|---|---|---|
+| Menü after a match | Fixed, coins and wins stay | Fixed | Fine |
+| Speed at 6x, low sharpness | 18 to 21 ms | 20 to 25 ms | 17 to 18 ms (was 22 to 24) |
+| Speed at 6x, full sharpness | 41 ms | 56 ms | 53 ms (was 70 to 76) |
+| First seconds | Start at low sharpness, no more stutter while it finds out. Remembered for a month | Same | Same |
+| The point I failed or doubted | Doing nothing: wins 5 of 47 against rival 1, 0 of 141 against 6, 9 and 12 (was 50% and 33%) | Kid knocked over in play: 3.2 a match with two hammering players, 5.4 with two good ones, 2.9 to 6 against rivals (was about 1) | Runs still grow well: 334 m to 2900 m in 25 runs |
+| Fair sides | 54 to 55, good players 58 to 50 | 48% left | one player |
+| Good timing against hammering, 2 Kişi | 95 to 14 | 81% | |
+
+Çılgın Basket measured 16 to 21 ms at low sharpness in the same hour; the machine was less steady than before.
+
+**3D penguins:** pass. All 32 directions follow each other cleanly: the middle moves less than 1 px and the size changes at most 3% from one to the next, nothing is cut off, both colours match. Teams stay clear at low sharpness, also in a pile. Pictures: ekran/penguen-3d-donus.jpg, penguen-3d-yakin.jpg, penguen-3d-ilk-tur.jpg, kizak-duzeltme.jpg, inek-duzeltme.jpg.
+
+Small wishes, no reason to wait:
+1. Penguen is the heaviest at low sharpness, a fifth to a third above Çılgın Basket. The two kids on the side cost a third of a frame (5.7 of 17.5 ms): paint a kid that stands still once and reuse it. Also paint the 32 penguin pictures during the countdown, not at their first turn.
+2. Penguen matches average about 90 s, a few reach 2:10.
+3. Tepsi: the slower player is still outside the picture up to 20% of the time when the other is much better.
+Still not seen: a real browser, the menu look, real sound, a school PC.
+
 ## 6. Uçan İnek: 8/10 fun, FAIL on speed (26 Dec)
 Branch claude/oyunlar-c-kizak-penguen-inek, 12a08c3. Pictures: ekran/inek-nisan.jpg, inek-ilk-ucus.jpg, inek-olaylar.jpg.
 
