@@ -51,7 +51,7 @@ function headArt(c, s, f) {
   if (s.beard) { const y = my + 11 + (f === 1 || f === 3 ? 15 : 0); poly(c, '#8a6340', X - 8, y, X + 16, y, X + 12, y + 14, X + 8, y + 9, X + 5, y + 22, X + 1, y + 10, X - 4, y + 15); }
 }
 /* whole flying animals from real pictures. pose 0 calm, 1 scared, 2 with a rocket. The cheese-moon cow is the cow in green */
-const WHOLE = { inek: ['inek', 'inek-saskin', 'inek-roket'], uzay: ['inek', 'inek-saskin', 'inek-roket'], koyun: ['koyun-ucan'], keci: ['keci'], domuz: ['domuz'], fil: ['fil'] }, HEADTOP = [[55, -34, .15], [38, -40, .3], [52, -34, .2]], wholes = {};
+const WHOLE = { inek: ['inek', 'inek-saskin', 'inek-roket'], uzay: ['inek', 'inek-saskin', 'inek-roket'], koyun: ['koyun-ucan'], keci: ['keci'], domuz: ['domuz'], fil: ['fil'] }, HEADTOP = [[46, -30, .15], [34, -38, .3], [46, -30, .2]], wholes = {};
 function wholePic(id, pose) {
   const L = WHOLE[id], name = has(L[pose]) ? L[pose] : L[0]; if (!has(name)) return null; const key = id + name;
   return (wholes[key] ||= cache(() => { const i = IMG[name], k = id === 'koyun' ? .6 : .56, w = i.width * k, h = i.height * k, q = 1.22; return stamp(w * q, h * q, (c) => { c.drawImage(i, 0, 0, w * q, h * q); if (id === 'uzay') { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#86f05a'; c.fillRect(0, 0, w * q, h * q); c.globalCompositeOperation = 'destination-in'; c.drawImage(i, 0, 0, w * q, h * q); } }); }))();

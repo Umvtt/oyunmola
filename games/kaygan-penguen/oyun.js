@@ -137,7 +137,7 @@ function kidStep(k, i) {
 /* ---------- computer player ---------- */
 const mind = [{}, {}];
 robot = (t, was) => {
-  if (!M || M.ph !== 'play') return 0; const L = M.load[t], B = mind[t], S = M.idle ? .6 : M.level, bad = 1 - S;
+  if (!M || M.ph !== 'play') return 0; const L = M.load[t], B = mind[t], S = M.idle ? .6 : M.level, bad = 1 - S + Math.max(0, .25 - S) * 1.6; // the first rivals are extra clumsy
   if (L.cool > 0) { B.plan = null; const p = L.last; if (was) return 0; if (B.lw === undefined) B.lw = 0; if (p && !L.used && p.st === 'go' && S > .3 && M.pen.some((q) => q.t !== t && q.on && hyp(q.x - p.x, q.y - p.y) < 90 && (p.vx * (q.x - p.x) + p.vy * (q.y - p.y)) > 0)) return Math.random() < .02 + S * .07 ? 1 : 0; return 0; }
   if (L.lock !== null) return (L.qd > 0 && L.q >= B.q) || (L.qd < 0 && L.q <= B.q) ? 0 : 1;
   if (!B.plan) { B.plan = 1; B.wait = rnd(8, 26) + bad * bad * rnd(80, 190) + bad * rnd(0, 26); let q = pick(M.plates), tx, ty, more = 0; const foes = M.pen.filter((p) => p.t !== t && p.on), swap = M.rule.id === 'takas' && M.left > 150;

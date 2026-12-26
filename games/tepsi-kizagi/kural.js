@@ -53,7 +53,7 @@ function lavStep(M) {
   if (Loop.tick % 3 === 0 && M.sx(M.lav) > -120) puff(M.sx(M.lav + 70), M.sy(M.hy(M.lav + 70)) - rnd(0, 90), 2, 'rgba(255,244,232,.8)', 4);
   if (!M.over) for (const r of M.run) if (!r.fin && r.x < M.lav + 40) { r.x = Math.max(r.x, M.lav + 10); if (!r.wreck) { r.crash('ÇIĞ YUTTU!'); r.br = 40; } r.x += 30; r.vx = Math.max(r.vx, M.lavV + 6); r.vy = -7; r.ground = false; r.y -= 4; }
 }
-function lavDraw(M, c) { const x = M.sx(M.lav); if (x < -200) return; const y = M.sy(M.hy(M.lav)) + 60, w = Math.sin(M.t * .3) * 7; if (x > 150) { c.fillStyle = '#f6e6dc'; c.fillRect(-30, y - 470, x - 118, 900); } c.drawImage(lavPic(), x - 190 + w, y - 520 + Math.cos(M.t * .23) * 8, 340, 560); }
+function lavDraw(M, c) { const x = M.sx(M.lav); if (x < -200) return; const y = M.sy(M.hy(M.lav)) + 60, w = Math.sin(M.t * .3) * 7; if (x > 150) { c.fillStyle = '#e4ebfa'; c.fillRect(-30, y - 470, x - 118, 900); } c.drawImage(lavPic(), x - 190 + w, y - 520 + Math.cos(M.t * .23) * 8, 340, 560); }
 
 /* ---------- giant snowballs roll in from behind ---------- */
 function bigBallStep(M) {
