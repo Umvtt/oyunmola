@@ -1,7 +1,8 @@
 'use strict';
 /* Uçan İnek, pictures. Everything here comes from resim/. An extra whose picture isn't there yet simply doesn't appear in the game.
-   Still to come: keci domuz fil (flying animals), ucak ufo uydu balon bulut, kumes gubre fasulye, kask kask-1, ay, ev agac aycicek kaktus mantar degirmen. When one arrives: put it in resim/ and add its name to PICS. */
-const PICS = ['inek', 'inek-saskin', 'inek-roket', 'koyun-ucan', 'kedi', 'ordek', 'penguen', 'kaz', 'ari', 'mancinik', 'mancinik-kol', 'trambolin', 'traktor', 'ciftci', 'saman', 'osuruk', 'yuva', 'camur', 'roket', 'simit', 'cay', 'a-koy', 'koy-tepe'];
+   PICS are needed for the first picture; LATE comes in the background while the menu is already up. */
+const PICS = ['inek', 'inek-saskin', 'inek-roket', 'koyun-ucan', 'kedi', 'ordek', 'penguen', 'keci', 'domuz', 'fil', 'kaz', 'ari', 'mancinik', 'mancinik-kol', 'trambolin', 'traktor', 'ciftci', 'saman', 'osuruk', 'yuva', 'camur', 'roket', 'simit', 'cay', 'a-koy', 'koy-tepe'];
+const LATE = ['ev', 'agac', 'aycicek', 'degirmen', 'kaktus', 'mantar', 'bulut', 'para', 'balon', 'ucak', 'uydu', 'kumes', 'tavuk', 'gubre', 'kask-1', 'kask-2', 'kask-3', 'kask-4', 'kask-5', 'kask-6', 'ufo', 'ay'];
 const blob = (c, x, y, rx, ry, a = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
 const poly = (c, col, ...p) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
 const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
@@ -15,7 +16,7 @@ const HAYVAN = {
   koyun: { ad: 'Koyun', fiyat: 260, g: .82, gas: 0, v: .97, z: 1, k: .6, tone: 1.9, pic: ['koyun-ucan'], not: 'Süzülür' },
   domuz: { ad: 'Domuz', fiyat: 320, g: 1.04, gas: 3, v: 1, z: .98, k: .56, tone: 1.5, not: 'Gaz fabrikası' },
   penguen: { ad: 'Şişko Penguen', fiyat: 380, g: 1.1, gas: 1, v: 1.12, z: 1.02, heavy: 1, k: .54, tone: .7, not: 'Çamur durduramaz' },
-  fil: { ad: 'Fil', fiyat: 480, g: 1.1, gas: 2, v: 1.16, z: 1.02, heavy: 1, big: 1.15, k: .56, tone: .62, not: 'Her şeyi ezer' },
+  fil: { ad: 'Fil', fiyat: 480, g: 1.1, gas: 2, v: 1.16, z: 1.02, heavy: 1, big: 1.1, k: .5, tone: .62, not: 'Her şeyi ezer' },
   uzay: { ad: 'Uzaylı İnek', fiyat: -1, g: .8, gas: 2, v: 1.06, z: 1.06, k: .56, tone: 1.3, cow: 1, pic: ['inek', 'inek-saskin', 'inek-roket'], not: 'Uzaktan geldi' }
 };
 HAYVAN.inek.pic = HAYVAN.uzay.pic; HAYVAN.inek.cow = 1; for (const k in HAYVAN) HAYVAN[k].pic ||= [k];
@@ -25,14 +26,14 @@ function wholePic(id, pose) {
   const L = HAYVAN[id].pic, name = L[pose] || L[0], key = id + name;
   return (wholes[key] ||= cache(() => { const i = IMG[name], k = HAYVAN[id].k, w = i.width * k, h = i.height * k, q = 1.22; return stamp(w * q, h * q, (c) => { c.drawImage(i, 0, 0, w * q, h * q); if (id === 'uzay') { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#86f05a'; c.fillRect(0, 0, w * q, h * q); c.globalCompositeOperation = 'destination-in'; c.drawImage(i, 0, 0, w * q, h * q); } }); }))();
 }
-/* helmets, by level of the helmet upgrade: a pot first, then the round one in other colours */
-const helm = cache(() => [0, 1, 2, 3, 4, 5, 6].map((i) => { const n = i === 1 ? 'kask-1' : 'kask'; return i && has(n) ? stamp(66, 46, (c) => { if (i > 2) c.filter = `hue-rotate(${i * 62}deg)`; const p = IMG[n], k = Math.min(66 / p.width, 46 / p.height); c.drawImage(p, 33 - p.width * k / 2, 46 - p.height * k, p.width * k, p.height * k); }) : null; }));
+/* helmets, by level of the helmet upgrade: a pot first */
+const helm = cache(() => [0, 1, 2, 3, 4, 5, 6].map((i) => { const n = 'kask-' + i; return i && has(n) ? stamp(62, 58, (c) => { const p = IMG[n], k = Math.min((i > 1 ? 52 : 58) / p.width, 56 / p.height); c.drawImage(p, 31 - p.width * k / 2, 57 - p.height * k, p.width * k, p.height * k); }) : null; }));
 
 /* ---------- things on the field and in the air. w, h in stage units ---------- */
 const P = {
   trambolin: pic('trambolin', 150, 62, null, 1), traktor: pic('traktor', 170, 128, null, 1), ciftci: pic('ciftci', 118, 150, null, 1), saman: pic('saman', 128, 88, null, 1), suru: pic('koyun-ucan', 84, 72, null, 1),
   yastik: pic('osuruk', 130, 73, null, 1), gubre: pic('gubre', 112, 70, null, 1), yuva: pic('yuva', 142, 98, null, 1), kumes: pic('kumes', 150, 120, null, 1), camur: pic('camur', 200, 46),
-  kaz: pic('kaz', 112, 88), balon: pic('balon', 96, 150), ucak: pic('ucak', 210, 100), ufo: pic('ufo', 170, 90), roket: pic('roket', 104, 60), simit: pic('simit', 58, 58), cay: pic('cay', 66, 57), fasulye: pic('fasulye', 60, 56), uydu: pic('uydu', 120, 70), ari: pic('ari', 78, 76), bulut: pic('bulut', 210, 100),
+  kaz: pic('kaz', 112, 88), tavuk: pic('tavuk', 64, 72), balon: pic('balon', 96, 150), ucak: pic('ucak', 210, 100), ufo: pic('ufo', 170, 90), roket: pic('roket', 104, 60), simit: pic('simit', 58, 58), cay: pic('cay', 66, 57), fasulye: pic('fasulye', 60, 56), uydu: pic('uydu', 120, 70), ari: pic('ari', 78, 76), bulut: cache(() => stamp(210, 134, (c) => { const i = IMG.bulut; if (!has('bulut')) return; const h = 210 * i.height / i.width; c.drawImage(i, 0, 0, 210, h); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#d08a58'; c.fillRect(0, 0, 210, 134); c.globalCompositeOperation = 'destination-in'; c.drawImage(i, 0, 0, 210, h); })),
   mancinik: pic('mancinik', 477 * .48, 387 * .48), kol: pic('mancinik-kol', 471 * .48, 198 * .48),
   para: stamp0(26, 26, (c) => { if (has('para')) return c.drawImage(IMG.para, 0, 0, 26, 26); gBall(c, 13, 13, 12.5, '#ffc21f'); c.strokeStyle = '#b87807'; c.lineWidth = 2; c.beginPath(); c.arc(13, 13, 8, 0, TAU); c.stroke(); c.fillStyle = '#fff6c2'; blob(c, 9, 8, 3, 2, -.6); }),
   sinek: stamp0(14, 10, (c) => { c.fillStyle = 'rgba(255,255,255,.7)'; blob(c, 4, 3, 4, 2.5, .5); blob(c, 10, 3, 4, 2.5, -.5); c.fillStyle = '#1b120c'; blob(c, 7, 6, 3.6, 3); })
@@ -65,6 +66,7 @@ const hills = (t, flip, light) => (c) => {
   if (flip) { b.translate(TEPEW, 0); b.scale(-1, 1); } b.drawImage(i, 0, 70, TEPEW, h); if (flip) { b.translate(TEPEW, 0); b.scale(-1, 1); }
   const up = b.createLinearGradient(0, 70, 0, 70 + h); up.addColorStop(0, shade(t.hill, light)); up.addColorStop(.75, shade(t.hill, light - .45)); up.addColorStop(1, shade(t.hill, light - .6)); b.globalCompositeOperation = 'source-atop'; b.globalAlpha = t.k; b.fillStyle = up; b.fillRect(0, 0, TEPEW, 70 + h); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   if (!flip) for (let n = 0; n < 6; n++) { const k = t.on[n % t.on.length]; if (!has(k)) continue; const p = IMG[k], z = (n % 2 ? 62 : 80) / p.height, x = 60 + n * 172; c.drawImage(p, x, 70 + topAt(x + p.width * z / 2) - p.height * z + 9, p.width * z, p.height * z); }
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(58,24,10,.34)'; c.fillRect(0, 0, TEPEW, 70 + TEPEH); c.globalCompositeOperation = 'source-over'; // dusk light, so they stay behind
   c.drawImage(back, 0, 0, TEPEW, 70 + TEPEH);
 };
 /* how high the hill is at x, read from the picture once */
@@ -75,4 +77,4 @@ const tiles = TEMA.map((t) => ({
   field: cache(() => solid(640, 200, (c) => { const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, t.top); g.addColorStop(.07, t.field); g.addColorStop(.6, t.dark); g.addColorStop(1, shade(t.dark, -.4)); c.fillStyle = g; c.fillRect(0, 0, 640, 200); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? 'rgba(255,200,120,.04)' : 'rgba(0,0,0,.07)'; const x = i * 40; c.beginPath(); c.moveTo(x, 12); c.lineTo(x + 22, 12); c.lineTo(x + 2, 200); c.lineTo(x - 34, 200); c.fill(); } }))
 }));
 /* the cheese moon at the very end */
-const moonScene = cache(() => solid(W, H, (c) => { c.drawImage(sky(), 0, 0, W * scale, H * scale, 0, 0, W, H); if (has('ay')) { const i = IMG.ay, k = 1180 / i.width; c.drawImage(i, W / 2 - 590, 356, 1180, i.height * k); } }));
+const moonScene = cache(() => solid(W, H, (c) => { c.drawImage(sky(), 0, 0, W * scale, H * scale, 0, 0, W, H); if (has('ay')) { const i = IMG.ay; c.drawImage(i, W / 2 - 330, 372, 660, 660 * i.height / i.width); } }));

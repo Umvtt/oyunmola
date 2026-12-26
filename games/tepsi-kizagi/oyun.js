@@ -102,7 +102,7 @@ function newRound(first) {
   M.run = []; M.teams.forEach((t, i) => M.run.push(new Racer({ i, team: i, kim: t.kim[0], kit: t.kit, pan: M.pans[i], lane: i ? -11 : 15, x: 118 + (i === M.front ? 27 : -27), y: M.hy(110) })));
   for (let i = 0; i < 4; i++) for (let q = 0; q < 9; q++) { const x = mix(800, L.fin - 700, (i + Math.random()) / 4); if (!M.obj.some((o) => Math.abs(o.x - x) < 200)) { M.obj.push({ k: 'cay', x, y: M.hy(x) - rnd(64, 120), on: 1, w: rnd(0, 6), a: 0 }); break; } }
   M.trees = []; for (let x = 200; x < L.fin + 1200; x += rnd(120, 420)) M.trees.push([x, rnd(.55, 1)]); M.dots = []; for (let x = 0; x < L.fin + 1700; x += rnd(28, 70)) M.dots.push([x, rnd(24, 210), rnd(8, 34)]);
-  if (has('cay-ocagi')) M.obj.push({ k: 'ocak', x: L.fin + 640, y: M.hy(L.fin + 640), on: 1, a: 0 }); else for (const [x, z] of [[400, 0], [450, 1], [474, -1], [504, 2], [528, 0], [552, -2]]) M.obj.push({ k: 'labut', x: L.fin + x, y: M.hy(L.fin + x) + z * 5, on: 1, a: 0, w: rnd(0, 6) }); M.pins = 0; if (r.on) r.on(M); M.obj.sort((a, b) => a.x - b.x); for (const q of M.run) { q.body(); q.body(); }
+  if (has('cay-ocagi') && M.round % 2 === 0) M.obj.push({ k: 'ocak', x: L.fin + 470, y: M.hy(L.fin + 470), on: 1, a: 0 }); else for (const [x, z] of [[400, 0], [450, 1], [474, -1], [504, 2], [528, 0], [552, -2]]) M.obj.push({ k: 'labut', x: L.fin + x, y: M.hy(L.fin + x) + z * 5, on: 1, a: 0, w: rnd(0, 6) }); M.pins = 0; if (r.on) r.on(M); M.obj.sort((a, b) => a.x - b.x); for (const q of M.run) { q.body(); q.body(); }
   M.plans = [{}, {}]; Banner.show(r.ad, r.alt); if (!M.idle) Snd.whistle();
 }
 
@@ -189,8 +189,7 @@ robot = (i, was) => {
 /* ---------- drawing ---------- */
 const icons = {}; const smallHead = (kim) => (icons[kim] ||= headPic(kim, 30))();
 const flake = cache(() => stamp(6, 6, (c) => { const g = c.createRadialGradient(3, 3, 0, 3, 3, 3); g.addColorStop(0, 'rgba(255,250,240,.95)'); g.addColorStop(.5, 'rgba(255,250,240,.7)'); g.addColorStop(1, 'rgba(255,250,240,0)'); c.fillStyle = g; c.fillRect(0, 0, 6, 6); }));
-const flagPic = cache(() => stamp(26, 150, (c) => { for (let y = 0; y < 15; y++) { c.fillStyle = y % 2 ? '#e0312c' : '#fff6ea'; c.fillRect(8, y * 10, 9, 10); } }));
-const gatePic = cache(() => stamp(170, 50, (c) => { if (has('bitis')) { const i = IMG.bitis, k = Math.min(170 / i.width, 50 / i.height); return c.drawImage(i, 85 - i.width * k / 2, 25 - i.height * k / 2, i.width * k, i.height * k); } for (let i = 0; i < 17; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#2b140c' : '#fff6ea'; c.fillRect(i * 10, 5 + j * 10, 10, 10); } c.strokeStyle = '#ff7a1a'; c.lineWidth = 5; c.strokeRect(2.5, 4, 165, 42); }));
+const gate = pic('bitis', 200, 236, null, 1);
 function draw(c) {
   if (!M || !M.run) return; const r = M.rule, C = M.cam, night = r.dark, F = M.hill.fin;
   c.save(); c.scale(M.z, M.z); const VW = M.vw, VH = M.vh + 30;
@@ -202,7 +201,7 @@ function draw(c) {
   const col = night ? ['#54688f', '#222c4a', '#161d35', '#0e1324'] : r.ice ? ['#e9fdff', '#a5e4f2', '#5fb4d2', '#357fa6'] : ['#ffffff', '#dfe6f5', '#a9b8da', '#6f80b0']; c.fillStyle = col[0]; shape(-15, 6); c.fillStyle = col[1]; shape(5, 47); c.fillStyle = col[2]; shape(46, 151); c.fillStyle = col[3]; shape(150);
   c.fillStyle = night ? 'rgba(255,220,180,.08)' : 'rgba(255,255,255,.4)'; for (const [x, d, w] of M.dots) { const sx = x - C.x; if (sx > -40 && sx < VW) { c.beginPath(); c.ellipse(sx, M.hy(x) - C.y + d, w * .7, 2.6, Math.atan(M.slope(x)), 0, TAU); c.fill(); } }
   // finish gate
-  const fx = F - C.x; if (fx < VW + 200) { const fy = M.hy(F) - C.y; c.drawImage(flagPic(), fx + 60, fy - 160, 26, 150); }
+  const fx = F - C.x; if (fx < VW + 200) { const fy = M.hy(F) - C.y; const i = gate(); c.drawImage(i, fx - 70, fy - 218, 200, 236); }
   for (const o of M.obj) { const x = o.x - C.x, y = o.y - C.y; if (x < -160 || x > VW + 160) continue; if (o.sq) { o.sq -= .08; if (o.sq < 0) o.sq = 0; } const q = o.sq ? Math.sin(o.sq * 9) * .25 * o.sq : 0, sl = o.fly ? 0 : Math.atan(M.slope(o.x));
     if (o.k === 'cay') { const b = Math.sin(Loop.tick * .08 + o.w) * 5; c.drawImage(teaGlow(), x - 38, y - 38 + b, 76, 76); c.drawImage(teaPic(), x - 24, y - 24 + b, 48, 44); } else if (o.k === 'cay2') put(c, teaPic(), x, y - 18, o.a); else if (o.k === 'ocak') c.drawImage(stallPic(), x - 60, y - 186, 220, 190);
     else { const [p, w, h] = o.k === 'koyun' ? [sheepPic(), 80, 67] : o.k === 'kardan' || o.k === 'labut' ? [snowmanPic(), 80, 112] : o.k === 'kafa' ? [manHeadPic(), 50, 54] : [trampPic(), 130, 58]; c.save(); c.translate(x, y + 4); c.rotate(o.k === 'kardan' ? sl * .3 : sl); if (o.fly || o.k === 'labut' && o.a) { c.translate(0, -h / 2); c.rotate(o.a); c.translate(0, h / 2); } else if (o.k === 'koyun') c.translate(0, -Math.abs(Math.sin(Loop.tick * .12 + o.w)) * 5); c.scale(1 + q, 1 - q); c.drawImage(p, -w / 2, -h, w, h); c.restore(); } }
@@ -210,7 +209,6 @@ function draw(c) {
   if (M.rope) { const [a, b] = M.run, d = Math.abs(a.x - b.x), x0 = M.sx(a.x), y0 = M.sy(a.y) - 22, x1 = M.sx(b.x), y1 = M.sy(b.y) - 22; c.strokeStyle = '#7a4a22'; c.lineWidth = d > 230 ? 4 : 6; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + Math.max(0, 60 - d * .3), x1, y1); c.stroke(); }
   const order = [M.run[1], M.run[0]]; if (night) for (const p of order) if (!p.wreck && !p.bury) { const [x, y] = p.at(10, -50); c.save(); c.translate(x, y); c.rotate(p.a + .16); c.drawImage(lampPic(), 0, -85, 330, 170); c.restore(); }
   for (const p of order) p.draw(c);
-  if (fx < VW + 200) { const fy = M.hy(F) - C.y; c.drawImage(flagPic(), fx - 50, fy - 150, 26, 160); c.save(); c.translate(fx - 40, fy - 164); c.rotate(-.05); c.drawImage(gatePic(), 0, -26, 124, 40); c.restore(); }
   if (!night) { c.fillStyle = 'rgba(255,250,240,.8)'; for (let i = 0; i < (M.day[2] ? 70 : 22); i++) { const z = 1 + (i % 3) * .5, x = (((i * 173 - C.x * .5 * z - Loop.tick * .6) % 980) + 980) % 980 - 10, y = (((i * 97 + Loop.tick * 1.3 * z - C.y * .5 * z) % 560) + 560) % 560 - 10; c.drawImage(flake(), x, y, 3 * z, 3 * z); } }
   drawFx(c); c.restore();
   // somebody is out of the picture
@@ -222,7 +220,7 @@ Loop.step = step; Loop.draw = draw;
 
 /* ---------- menu data ---------- */
 const R = (kim, kit, level, note, rule) => ({ kim: [kim], kit, level, note, rule });
-const PICS = ['a-dag', 'tepsi-kirmizi', 'tepsi-mavi', 'tepsi-yesil', 'tepsi-bakir', 'tepsi-terlik', 'tepsi-osuruk', 'tepsi-balik', 'tepsi-altin', 'koyun', 'kardan-adam', 'yeti', 'cam-agaci', 'cay', 'trambolin', 'roket', 'kopuk'];
+const PICS = ['a-dag', 'tepsi-kirmizi', 'tepsi-mavi', 'tepsi-yesil', 'tepsi-bakir', 'tepsi-terlik', 'tepsi-osuruk', 'tepsi-balik', 'tepsi-altin', 'koyun', 'kardan-adam', 'yeti', 'cam-agaci', 'cay', 'trambolin', 'roket', 'kopuk', 'kuvet', 'cay-ocagi', 'kartopu', 'bitis', 'tepsi-tava', 'tepsi-pizza', 'tepsi-karpuz', 'tepsi-simit'];
 function boot() {
   for (const k in TRAYS) if (!has('tepsi-' + k)) delete TRAYS[k]; bag = Bag(RULES.filter((q) => !q.need || has(q.need)));
   fit(); Menu({

@@ -1,7 +1,6 @@
 'use strict';
-/* Pictures of Kaygan Penguen. Everything comes from resim/. A hat whose picture isn't there yet simply isn't in the shop:
-   sapka-boynuz, sapka-pervane, sapka-disko, sapka-tac are still to come. Put the file in resim/ and add its name to READY. */
-const READY = ['a-buz', 'hedef', 'kardan-adam', 'penguen-turuncu', 'penguen-mavi', 'fok-duz', 'balik-bomba', 'sapka-hasir', 'sapka-simit', 'sapka-koni', 'sapka-leke', 'sapka-fes', 'sapka-ordek', 'sapka-peruk'];
+/* Pictures of Kaygan Penguen. Everything comes from resim/. */
+const READY = ['a-buz', 'hedef', 'kardan-adam', 'penguen-turuncu', 'penguen-mavi', 'fok-duz', 'balik-bomba', 'sapka-hasir', 'sapka-simit', 'sapka-koni', 'sapka-leke', 'sapka-fes', 'sapka-ordek', 'sapka-peruk', 'sapka-boynuz', 'sapka-pervane', 'sapka-disko', 'sapka-tac'];
 
 /* ---------- penguins: 32 square pictures in rows of 8. Picture 0 looks right, each next one is turned a bit clockwise ----------
    PS = size of the square on the ice, PG = the spot in it that stands on the ground, PBOX = the part that is never empty: only that is kept, which is quicker to paint */

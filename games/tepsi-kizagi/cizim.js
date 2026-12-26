@@ -1,10 +1,9 @@
 'use strict';
-/* Everything that is painted once and reused. The pictures come from resim/. An extra whose picture isn't there yet isn't in the game:
-   kuvet (bathtub round), cay-ocagi (tea stall after the finish), tepsi-tava, tepsi-pizza, tepsi-karpuz, tepsi-simit, kartopu, bitis. Put the file in resim/ and add its name to PICS in oyun.js. */
+/* Everything that is painted once and reused. The pictures come from resim/, their names are in PICS in oyun.js. An extra without a picture isn't in the game. */
 /* trays: name, price, width, height, how much higher the kid sits */
 const TRAYS = {
-  kirmizi: ['Kırmızı', 0], mavi: ['Mavi', 30], yesil: ['Yeşil', 30], bakir: ['Bakır sini', 50], terlik: ['Baba terliği', 80, 108, 48, 3], tava: ['Tava', 100], pizza: ['Pizza', 110, 104, 40], karpuz: ['Karpuz', 120, 104, 48, 4],
-  osuruk: ['Osuruk yastığı', 130, 104, 58, 11], simit: ['Simit', 140, 104, 48, 4], balik: ['Balık', 170, 122, 82, 15], altin: ['Altın', 250]
+  kirmizi: ['Kırmızı', 0], mavi: ['Mavi', 30], yesil: ['Yeşil', 30], bakir: ['Bakır sini', 50], terlik: ['Baba terliği', 80, 108, 48, 3], tava: ['Tava', 100, 122, 35], pizza: ['Pizza', 110, 104, 40], karpuz: ['Karpuz', 120, 100, 54, 11],
+  osuruk: ['Osuruk yastığı', 130, 104, 58, 11], simit: ['Simit', 140, 106, 34], balik: ['Balık', 170, 122, 82, 15], altin: ['Altın', 250]
 };
 const trayPic = {}; for (const k in TRAYS) trayPic[k] = pic('tepsi-' + k, TRAYS[k][2] || 106, TRAYS[k][3] || 35, null, 1);
 const tubPic = pic('kuvet', 132, 70, null, 1), sheepPic = pic('koyun', 100, 84, null, 1), snowmanPic = pic('kardan-adam', 80, 112, null, 1), yetiPic = pic('yeti', 170, 180, null, 1), treePic = pic('cam-agaci', 90, 130, null, 1), teaPic = pic('cay', 48, 44), trampPic = pic('trambolin', 130, 58, null, 1), stallPic = pic('cay-ocagi', 220, 190, null, 1), rocketPic = pic('roket', 72, 42);
