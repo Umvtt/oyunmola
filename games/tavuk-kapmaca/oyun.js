@@ -186,10 +186,12 @@ const hay = pic('saman', 70, 65), tractor = pic('traktor', 158, 112, null, 1), g
 /* the two coops, with a glow in the team colour */
 const coop = [0, 1].map((t) => cache(() => stamp(214, 206, (c) => { const i = IMG.kumes; if (!has('kumes')) return; const k = Math.min(196 / i.width, 190 / i.height), w = i.width * k, h = i.height * k; c.shadowColor = TEAM[t]; c.shadowBlur = 8 * scale; for (let q = 2; q--;) c.drawImage(i, 107 - w / 2, 198 - h, w, h); c.shadowBlur = 0; c.shadowColor = 'transparent'; })));
 function scene(c) { const i = IMG['a-ciftlik']; if (!has('a-ciftlik')) return; const k = 1.04 * Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) * .5, i.width * k, i.height * k); const g = c.createRadialGradient(W / 2, FL, 30, W / 2, FL, 560); g.addColorStop(0, 'rgba(255,176,92,.34)'); g.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+// slightly tilted chickens are painted once per angle and then only copied
+const TILTS = new WeakMap(), tilted = (p, n) => { let m = TILTS.get(p); if (!m) TILTS.set(p, m = {}); if (!m[n]) { const a = n * .07, co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a)), k = document.createElement('canvas'); k.width = Math.ceil(p.width * co + p.height * si); k.height = Math.ceil(p.width * si + p.height * co); const b = k.getContext('2d'); b.translate(k.width / 2, k.height / 2); b.rotate(a); b.drawImage(p, -p.width / 2, -p.height / 2); m[n] = k; } return m[n]; };
 const birdAt = (c, s, x, y, a, d, dye, sq = 0, mood = 0) => {
   const q = s.q || KIND[s.k], p = beast(s.k, dye, mood, (q.left ? -d : d) < 0 ? 1 : 0);
-  // nearly upright and unsquashed: copied as it is, on whole screen dots, which is much quicker
-  if (Math.abs(a) < .045 && Math.abs(sq) < .05) { const z = 1 / scale; c.drawImage(p, Math.round((x - q.w / 2) * scale) * z, Math.round((y - q.h / 2) * scale) * z, p.width * z, p.height * z); return; }
+  // unsquashed: copied as it is, on whole screen dots, which is much quicker
+  if (Math.abs(a) < .6 && Math.abs(sq) < .05) { const z = 1 / scale, n = Math.round(a / .07), t = n ? tilted(p, n) : p; c.drawImage(t, Math.round(x * scale - t.width / 2) * z, Math.round(y * scale - t.height / 2) * z, t.width * z, t.height * z); return; }
   c.save(); c.translate(x, y); c.rotate(a); c.scale(1 + sq, 1 - sq); c.drawImage(p, -q.w / 2, -q.h / 2, q.w, q.h); c.restore();
 };
 function drawTower(c, p) { p.tower.forEach((s, j) => { const t = spot(p, j); let { x, y } = t; if (s.in > 0) { s.in -= Loop.freeze ? 0 : 1; const k = s.in / 9; x = mix(x, s.fx, k); y = mix(y, s.fy, k) - Math.sin(k * PI) * 40; } birdAt(c, s, x, y, t.a + Math.sin(Loop.tick * .2 + j * 2) * .04, (j % 2 ? -1 : 1) * p.dir, M.dye[p.team], Math.sin(Loop.tick * .25 + j) * .02 - (p.vsq || 0) * .8, Math.abs(p.sway) > .35 || !p.ground || p.ko || s.in > 0 ? 1 : 0); }); }
@@ -208,7 +210,7 @@ function draw(c) {
 function hud(c) {
   Bar.draw(c, M.teams, M.sc); const s = Math.ceil(Math.max(0, M.left) / 60), hot = s <= 5; for (const t of [0, 1]) { const x = t ? 566 : 394; c.drawImage(pill[t](), x - 49, 72, 98, 58); at(c, label(String(M.pts[t]), 40, '#fff'), x, 102, 1 + M.pop[t] * .05); } at(c, label(M.late ? '!' : String(s), 36, hot ? '#ff5a3c' : '#fff'), 480, 102, hot ? 1 + (M.left % 60) / 200 : 1);
   // first round: how to turn round, until that kid has done it once
-  if (M.round === 1 && M.ph === 'play' && M.t > 150) for (const t of [0, 1]) if (t < M.humans && !(t ? M.told2 : M.told1)) at(c, label('Basılı tut: geri dön', 22, '#fff'), t ? W - 190 : 190, H - 24, 1 + Math.sin(M.t * .12) * .04);
+  if (M.round === 1 && M.ph === 'play' && M.t > 150) for (const t of [0, 1]) if (t < M.humans && !(t ? M.told2 : M.told1)) at(c, label('Basılı tut: geri dön', 22, '#fff'), t ? W - 190 : 190, H - 24);
   // what the tower would bring now
   for (const p of M.men) if (p.tower.length > 1 && !p.bank) { const q = spot(p, p.tower.length - 1), x = clamp(q.x, 40, W - 40), y = Math.max(152, q.y - p.tower.at(-1).q.h * .5 - 14); if (!WORDS.some((w) => Math.abs(w.x - x) < w.img.w / 2 + 16 && Math.abs(w.y - w.t * .35 - y) < w.img.h / 3 + 12)) at(c, label('+' + worth(p.tower), 24, TEAM[p.team]), x, y); }
 }
