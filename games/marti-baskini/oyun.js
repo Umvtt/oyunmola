@@ -1,6 +1,6 @@
 /* Martı Baskını. Two greedy seagulls over a ferry, one button each: hold to dive, let go to swoop up, tap to drop a poop.
    Stolen things pile up in the beak and only count at your own nest: 10, 30, 60, 100... A hit makes the whole tower fall. */
-const RY = 462, CY = 134, TIME = 75 * 60, PARTS = [0, 15 * 60, 35 * 60, 55 * 60], LAST = 65 * 60, SLOT = [158, 290, 418, 542, 670, 802];
+const RY = 476, CY = 134, TIME = 75 * 60, PARTS = [0, 15 * 60, 35 * 60, 55 * 60], LAST = 65 * 60, SLOT = [158, 290, 418, 542, 670, 802];
 const MAD = ['kaan', 'tosun', 'koca', 'kaleci', 'tahta', 'yilan', 'tarik'], SHY = ['samet', 'panik', 'kirpi'], KITNAMES = Object.keys(KITS), manPics = {};
 let M = null;
 
@@ -14,9 +14,12 @@ const SES = {
   altin() { [1047, 1319, 1568, 2093].forEach((f, i) => Snd.tone(f, f, .12, 'square', .04, i * .06)); }, sihir() { [523, 740, 988, 1319].forEach((f, i) => Snd.tone(f, f * 1.05, .16, 'triangle', .09, i * .07)); }, dev() { Snd.tone(90, 380, .5, 'sawtooth', .12); Snd.boing(); }, yan() { Snd.noise(.5, .25, 5200, 2200, 'highpass', .7); SES.gak(1.4); }, gicir() { Snd.tone(210, 320, .3, 'sawtooth', .03); Snd.tone(330, 230, .3, 'sawtooth', .025, .28); }, tik() { Snd.tick(); }, cikis() { Snd.boing(); }, sevinc(v) { Snd.cheer(v); }, dudukSon() { Snd.whistle(); Snd.buzzer(); }, ritim(b) { Snd.drum(b); }
 };
 
+/* words never sit on top of each other: a new one looks for free room above, small talk is dropped when it is crowded */
+{ const say = word; word = function (s, x, y, size = 26, col, life) { if (size < 25 && WORDS.length > 3) return; say(s, x, y, size, col, life); const w = WORDS[WORDS.length - 1]; for (let n = 0; n < 5; n++) { const o = WORDS.find((q) => q !== w && Math.abs(q.x - w.x) < (q.img.w + w.img.w) * .42 && Math.abs(q.y - q.t * .35 - w.y) < (q.img.h + w.img.h) * .3); if (!o) break; w.y = o.y - o.t * .35 - (o.img.h + w.img.h) * .32; } if (w.y < 84) w.y = Math.min(400, y + 60); }; }
+
 /* ---------- match ---------- */
 const newItem = (k, x, y, o = {}) => ({ k, x, y, vx: 0, vy: 0, a: 0, va: 0, age: 0, not: -1, ox: 0, ov: 0, ...o });
-const deck = (x) => (M.tilt ? M.tilt * (x - W / 2) : 0), nestAt = (p) => { const x = p ? W - 66 : 66; return { x, y: 196 + deck(x) }; };
+const deck = (x) => (M.tilt ? M.tilt * (x - W / 2) : 0), nestAt = (p) => { const x = p ? W - 66 : 66; return { x, y: 196 }; };
 function newGull(p, t, look) {
   const L = LOOK[look], st = KISI[t.kim[0]];
   return { p, kit: t.kit, kim: t.kim[0], look, L, s: L.s || 1, base: L.s || 1, cr: 5.5 + (L.cr || 0) + (st.hiz - 3) * .1, tr: .078 + (L.tr || 0) + (st.zip - 3) * .002, pow: (L.pow || 0) + (st.guc - 3) * .22, x: p ? W - 90 : 90, y: CY + 10, sp: 5, a: 0, dir: p ? -1 : 1, face: p ? -1 : 1, ex: 0, ey: 0, stack: [], ko: 0, safe: 0, blind: 0, big: 0, heat: 0, flap: p * 2, wing: 0, sq: 0, vsq: 0, spin: 0, held: 0, belly: 0, gak: 0, pay: null, bot: null, tail: [0, 0, 0, 0], joy: 0 };
@@ -37,7 +40,7 @@ const kitPic = (kim, kit, s, headS) => { const key = kim + kit + s + headS; if (
 /* someone new comes up from behind the rail */
 function reborn(p, nine) {
   const r = M.rule, used = M.men.map((q) => q.kim).concat(M.teams.map((t) => t.kim[0])), item = nine ? 'terlik' : pick(r.all || ['simit', 'simit', 'cay', 'sapka', 'sapka', 'telefon', 'balik', 'peruk', 'peruk2', 'peruk3']), pool = Object.keys(KISI).filter((k) => !used.includes(k)), skin = pool.filter((k) => SKIN.includes(k)), headS = r.head || 1;
-  p.nine = nine; p.kim = nine ? 'bilgin' : isWig(item) && skin.length && Math.random() < .85 ? pick(skin) : pick(pool.length ? pool : Object.keys(KISI)); p.kit = nine ? 'mor' : pick(KITNAMES); const s = 1.27; p.k = new Kukla({ kim: p.kim, kit: p.kit, s, headS, x: p.x, y: RY + 170 }); p.k.pic = kitPic(p.kim, p.kit, s, headS); p.temper = MAD.includes(p.kim) ? 'mad' : SHY.includes(p.kim) ? 'shy' : 'ok';
+  p.nine = nine; p.kim = nine ? 'bilgin' : isWig(item) && skin.length && Math.random() < .85 ? pick(skin) : pick(pool.length ? pool : Object.keys(KISI)); p.kit = nine ? 'mor' : pick(KITNAMES); const s = 1.3; p.k = new Kukla({ kim: p.kim, kit: p.kit, s, headS, x: p.x, y: RY + 170 }); p.k.pic = kitPic(p.kim, p.kit, s, headS); p.temper = MAD.includes(p.kim) ? 'mad' : SHY.includes(p.kim) ? 'shy' : 'ok';
   p.bald = isWig(item) && !!BALD[p.kim]; p.item = item ? newItem(item, p.x, RY) : null; p.goo = 0; p.st = 'bak'; p.t = 0; p.dk = 1; p.vsq = 0; p.sq = 0; p.jolt = 0; p.seen = 0; p.robbed = 0; p.throwT = rnd(90, 200); p.next = undefined; p.aim = null; p.phase = rnd(0, TAU); p.lump = 0;
 }
 const setMan = (p, st, t) => { if (p.st === 'git' && st !== 'git') return; p.st = st; p.t = t; };
@@ -59,7 +62,7 @@ function tower(g, x, y, vx) { let ox = 0; const pull = (vx - (g.pvx || 0)) * 1.1
 function gullStep(g, b) {
   g.flap += g.ko ? .8 : g.a < -.12 || g.sp < g.cr - .3 ? .42 : .17; g.vsq += -g.sq * .2; g.vsq *= .78; g.sq = clamp(g.sq + g.vsq, -.45, .45); if (g.safe) g.safe--; if (g.belly) g.belly--; if (g.gak) g.gak--; if (g.joy) g.joy--;
   if (g.big) { g.big--; if (!g.big) { SES.kaka(); word('KÜÇÜLDÜ!', g.x, g.y - 60, 26); } } g.s += ((g.big ? 1.75 : g.base) - g.s) * .12;
-  if (g.ko) { g.ko--; g.vy = Math.min(g.vy + .32, 11); g.x = clamp(g.x + g.vx, 30, W - 30); g.y += g.vy; g.spin += g.va; g.vx *= .985; const fl = RY - 12 + deck(g.x); if (g.y > fl) { g.y = fl; if (g.vy > 3) { SES.kafa(); g.sq = -.4; feathers(g.x, g.y - 10, 5); quake(4); } g.vy *= -.42; g.vx *= .7; g.va *= .5; } if (!g.ko && !M.over) { g.spin = 0; g.a = -.9; g.sp = 6.5; g.safe = 55; g.face = g.dir; g.gak = 14; SES.gak(1.2); } g.stack.length && spill(g, 2); return; }
+  if (g.ko) { g.ko--; g.vy = Math.min(g.vy + .32, 11); g.x = clamp(g.x + g.vx, 30, W - 30); g.y += g.vy; g.spin += g.va; g.vx *= .985; const fl = RY - 12 + deck(g.x); if (M.over > 60) { if (g.y > H - 6 && !g.wet) { g.wet = 1; SES.sip(); Snd.boom(); quake(12); word('CUP!', g.x, H - 90, 60, '#9fe6ff', 70); bits(g.x, H - 14, 34, ['#bfe9ff', '#fff', '#5fb4d8'], 12, .34, 9, 60); } } else if (g.y > fl) { g.y = fl; if (g.vy > 3) { SES.kafa(); g.sq = -.4; feathers(g.x, g.y - 10, 5); quake(4); } g.vy *= -.42; g.vx *= .7; g.va *= .5; } if (!g.ko && !M.over) { g.spin = 0; g.a = -.9; g.sp = 6.5; g.safe = 55; g.face = g.dir; g.gak = 14; SES.gak(1.2); } g.stack.length && spill(g, 2); return; }
   let d = b.d; if (g.blind) { g.blind--; if (g.blind % 38 < 12) d = !d; }
   if (b.hit) { g.held = 0; } if (b.d && ++g.held === 9) { SES.dal(); g.gak = 24; } if (b.up && g.held < 10) poop(g); fly(g, d); while (g.spin > .05) g.spin *= .8;
   const [bx, by] = beak(g), floor = RY - 20 + deck(g.x); tower(g, bx - g.face * 10, by - 1, g.face * Math.cos(g.a) * g.sp);
@@ -74,7 +77,7 @@ function crash(g) { SES.cat(); quake(9); freeze(3); word(pick(['ÇAT!', 'PAT!', 
 /* touch it and it is yours */
 function grab(g, bx, by) {
   const R = 17 * (g.big ? 2.1 : 1);
-  for (const p of M.men) { const i = p.item; if (!i || p.dk > .7 || (p.nine && p.st !== 'kur')) continue; const K = KIND[i.k]; if (Math.abs(bx - i.x) < R + K.w * .36 && Math.abs(by - i.y) < R + K.h * .34) { p.item = null; p.just = 30; p.robbed++; const wigy = isWig(i.k); take(g, i); p.vsq = .16; SES.ciglik(p.nine ? .7 : .8 + p.i * .09); word(K.say, p.x, i.y - 46, p.nine || wigy ? 34 : 27, wigy ? '#ff9ad0' : '#fff', 56); setMan(p, 'bagir', p.nine ? 150 : 84); if (wigy) { sparks(p.x, i.y + 14, 10, '#fff'); if (g.p === 0) count('peruk'); } return; } }
+  for (const p of M.men) { const i = p.item; if (!i || p.dk > .7 || (p.nine && p.st !== 'kur')) continue; const K = KIND[i.k]; if (Math.abs(bx - i.x) < R + K.w * .36 && Math.abs(by - i.y) < R + K.h * .34) { p.item = null; p.just = 30; p.robbed++; const wigy = isWig(i.k); take(g, i); p.vsq = .16; SES.ciglik(p.nine ? .7 : .8 + p.i * .09); word(K.say, p.x, i.y - 46, p.nine || wigy ? 31 : 26, wigy ? '#ff9ad0' : '#fff', 56); setMan(p, 'bagir', p.nine ? 150 : 84); if (wigy) { sparks(p.x, i.y + 14, 10, '#fff'); if (g.p === 0) count('peruk'); } return; } }
   for (let n = M.items.length; n--;) { const i = M.items[n], K = KIND[i.k]; if (i.age < 9 || (i.not === g.p && i.age < 40)) continue; if (Math.abs(bx - i.x) < R + 6 + K.w * .4 && Math.abs(by - i.y) < R + 6 + K.h * .4) { M.items.splice(n, 1); if (i.k === 'dev') { g.big = 480; g.vsq = .3; SES.dev(); quake(10); freeze(6); ring(g.x, g.y, 130, '#ff8cf0'); word('DEV MARTI!', g.x, g.y - 70, 44, '#ff9af4', 70); continue; } if (i.not === 1 - g.p && i.not >= 0) { word('KAPTI!', i.x, i.y - 40, 34, '#7fe3ff'); if (g.p === 0) count('kap'); } else if (i.k === 'altin') word('ALTIN SİMİT!', i.x, i.y - 44, 34, '#ffd23e'); take(g, i); return; } }
 }
 function take(g, i) { if (g.stack.length > 6) return M.items.push(Object.assign(i, { vx: g.face * -2, vy: -5, age: 0, not: g.p })); i.ox = i.ov = 0; g.stack.push(i); const n = g.stack.length; SES.kap(n); freeze(2); g.vsq = -.07; g.belly = 0; ring(i.x, i.y, 34 + n * 4, KITCOL[g.kit]); if (n >= 4) word(['AÇGÖZLÜ!', 'YOK ARTIK!', 'OHAA!', 'DÜŞECEK!'][Math.min(n - 4, 3)], g.x, g.y - 60, 24 + n * 2, '#ffd23e'); if (g.p === 0) count('cal'); }
@@ -152,7 +155,7 @@ function itemStep() {
 function shoeStep() {
   for (let n = M.shoes.length; n--;) {
     const s = M.shoes[n]; s.t++; s.vy += .1; s.x += s.vx + M.wind * .3; s.y += s.vy; s.a += s.va; let hit = s.x < -40 || s.x > W + 40 || s.y > H;
-    if (s.fin) { const g = s.fin; if (hyp(g.x - s.x, g.y - s.y) < 40) { hit = true; SES.tokat(); g.ko = 40; g.vx = sgn(s.vx) * 2 + rnd(-1, 1); g.vy = -4.4; g.va = rnd(-.3, .3); g.vsq = -.25; feathers(g.x, g.y, 6); quake(8); if (M.over < 70) word(pick(['TOK!', 'ŞLAK!', 'PAT!', 'AH!']), g.x + rnd(-70, 70), g.y - 40, 34, '#ff9ccb', 30); } }
+    if (s.fin) { const g = s.fin; if (s.t > 10) { s.vx += clamp((g.x - s.x) * .03, -1.6, 1.6); s.vy += clamp((g.y - s.y) * .03, -1.6, 1.6); s.vx *= .94; s.vy *= .94; } if (s.t > 60) hit = true; if (hyp(g.x - s.x, g.y - s.y) < 40) { hit = true; SES.tokat(); g.ko = 40; g.vx = sgn(W / 2 - g.x) * rnd(0, 2.4) + rnd(-1, 1); g.vy = g.y < 170 ? 1 : -4; g.va = rnd(-.3, .3); g.vsq = -.25; feathers(g.x, g.y, 6); quake(8); if (M.over < 70) word(pick(['TOK!', 'ŞLAK!', 'PAT!', 'AH!']), g.x + rnd(-70, 70), g.y - 40, 34, '#ff9ccb', 30); } }
     else { for (const g of M.gulls) if (!hit && !g.ko && !g.safe && hyp(g.x - s.x, g.y - s.y) < 34 * g.s) { hit = true; SES.tokat(); if (g.big) { word('TIK.', g.x, g.y - 60, 24); } else hitGull(g, s.vx * .5, -3, 'TERLİK!', '#ff9ccb'); }
       if (!hit && s.t > 14 && s.vy > 0) for (const p of M.men) { if (p === s.by || p.dk > .4) continue; const h = p.k.head(); if (hyp(h.x - s.x, h.y - s.y) < h.r + 10) { hit = true; SES.tokat(); p.lump = 220; p.sq = -.28; word('BANA NE VURDUN!', h.x, h.y - 60, 22, '#ff9ccb'); if (p.item) launch(p, s.vx * .15, -7); setMan(p, 'sersem', 80); break; } } }
     if (hit) M.shoes.splice(n, 1);
@@ -177,14 +180,14 @@ function step() {
   for (let n = M.fly.length; n--;) { const f = M.fly[n], q = nestAt(f.p); if (++f.t > 13) { M.loot[f.p].push(f.i.k); if (M.loot[f.p].length > 4) M.loot[f.p].shift(); puff(q.x, q.y - 10, 2); M.fly.splice(n, 1); } else { const k = f.t / 13; f.i.x = mix(f.x, q.x + (n % 3 - 1) * 16, k); f.i.y = mix(f.y, q.y - 8, k) - Math.sin(k * PI) * 46; f.i.a += .2; } }
 }
 function finish() {
-  M.over = 1; const w = M.sc[0] > M.sc[1] ? 0 : 1, l = M.gulls[1 - w]; M.win = w; if (M.rule.off) M.rule.off(M); SES.dudukSon(); freeze(8); quake(10); Banner.show(M.idle ? '' : 'BİTTİ!', ''); M.items = M.items.filter((i) => !i.hang); if (l.stack.length) spill(l, 3); l.ko = 0; l.safe = 0; l.a = 0; l.big = M.gulls[w].big = 0; M.poops.length = 0;
+  M.over = 1; const w = M.sc[0] > M.sc[1] ? 0 : 1, l = M.gulls[1 - w]; M.win = w; if (M.rule.off) M.rule.off(M); SES.dudukSon(); freeze(8); quake(10); if (!M.idle) Banner.show('BİTTİ!', ''); else Banner.t = 999; M.items = M.items.filter((i) => !i.hang); if (l.stack.length) spill(l, 3); l.ko = 0; l.safe = 0; l.a = 0; l.big = M.gulls[w].big = 0; M.poops.length = 0;
 }
 /* everybody throws a slipper at the loser, the winner sits on the loot */
 function ending() {
   const g = M.gulls[M.win], l = M.gulls[1 - M.win], n = nestAt(M.win); M.over++; g.ko = 0; g.safe = 9; g.x += (n.x + (M.win ? -8 : 8) - g.x) * .09; g.y += (n.y - 62 - g.y) * .09; g.a *= .8; g.face = M.win ? -1 : 1; g.dir = g.face; M.owner[M.win].joy = 9;
-  if (M.over < 40) { l.ko = 2; l.vx = (W / 2 - l.x) * .06; l.vy = (215 - l.y) * .07; l.spin *= .9; l.va = 0; } if (M.over > 26 && M.over < 100 && M.over % 9 === 0) { const p = M.men[(M.over / 9 | 0) % 6], h = p.k.hands[1], F = 24; M.shoes.push({ x: h.x, y: h.y, vx: (l.x - h.x) / F, vy: (l.y - h.y) / F - .05 * F, a: 0, va: .4, by: p, t: 0, fin: l }); SES.at(); if (!p.nine) p.vsq = .1; }
-  if (M.over === 44) slow(50, .4); if (M.over === 60) { SES.sevinc(1.3); word(M.idle ? 'KAZANDI!' : KISI[M.teams[M.win].kim[0]].ad.toLocaleUpperCase('tr') + ' KAZANDI!', W / 2, 130, 50, '#ffd23e', 110); } if (M.over % 14 === 0) bits(n.x, n.y - 60, 9, ['#ffd23e', '#fff', KITCOL[g.kit], '#4cd964'], 9, .16, 9, 80);
-  if (M.over > 100) { l.ko = Math.max(l.ko, 3); l.vy += .1; } if (M.over > 176) { if (M.idle) return Def.idle(); const [a, b] = M.sc, k = a / Math.max(1, b); if (M.humans === 1) M.coins = Math.min(24, M.coins + (a / 60 | 0)); pointsOver(M.sc, M.coins, k > 1.8 ? 3 : k > 1.3 ? 2 : 1); }
+  if (M.over < 40) { l.ko = 2; l.vx = (W / 2 - l.x) * .06; l.vy = (250 - l.y) * .07; l.spin *= .9; l.va = 0; } if (M.over > 26 && M.over < 100 && M.over % 9 === 0) { const p = M.men[(M.over / 9 | 0) % 6], h = p.k.hands[1], F = 24; M.shoes.push({ x: h.x, y: h.y, vx: (l.x - h.x) / F, vy: (l.y - h.y) / F - .05 * F, a: 0, va: .4, by: p, t: 0, fin: l }); SES.at(); if (!p.nine) p.vsq = .1; }
+  if (M.over === 44) slow(50, .4); if (M.over === 60) { SES.sevinc(1.3); word(M.idle ? 'KAZANDI!' : KISI[M.teams[M.win].kim[0]].ad.toLocaleUpperCase('tr') + ' KAZANDI!', W / 2, 112, 50, '#ffd23e', 110); } if (M.over % 14 === 0) bits(n.x, n.y - 60, 9, ['#ffd23e', '#fff', KITCOL[g.kit], '#4cd964'], 9, .16, 9, 80);
+  l.ko = Math.max(l.ko, 3); if (M.over > 40 && M.over < 118 && l.y > 250) l.vy = Math.min(l.vy, -2); if (M.over > 190) { if (M.idle) return Def.idle(); const [a, b] = M.sc, k = a / Math.max(1, b); if (M.humans === 1) M.coins = Math.min(24, M.coins + (a / 60 | 0)); pointsOver(M.sc, M.coins, k > 1.8 ? 3 : k > 1.3 ? 2 : 1); }
 }
 
 /* ---------- computer player: tries dives in its head and takes the best one ---------- */
@@ -206,46 +209,66 @@ function think(g, L, was) {
 robot = (p, was) => (M ? think(M.gulls[p], M.idle ? .75 : M.level, was) : 0);
 
 /* ---------- drawing ---------- */
+/* sky, funnel, mast and the side of the ferry never move, so they are part of the backdrop. When the sea is rough the part near the rail is painted over without the ferry side */
+const sky = (c) => { const i = IMG['a-vapur']; if (has('a-vapur')) { const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); } else skyline(c); };
+const behind = (c) => { sky(c); at0(c, funnelPic(), 12, 200); at0(c, mastPic(), W - 120, 200); }, seaPic = cache(() => stamp(W, H - RY + 60, (c) => { c.translate(0, 60 - RY); behind(c); })), scenery = () => background((c) => { behind(c); at0(c, wallPic(), -50, RY - 7); });
 const at0 = (c, p, x, y) => c.drawImage(p, x, y, p.w, p.h);
 const shine = cache(() => stamp(130, 130, (c) => { const g = c.createRadialGradient(65, 65, 6, 65, 65, 65); g.addColorStop(0, 'rgba(255,240,150,.9)'); g.addColorStop(1, 'rgba(255,200,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 130, 130); }));
-function drawItem(c, i) { const K = KIND[i.k]; if (i.age > 330 && !i.roll && !i.hang && M.items.includes(i) && i.age % 14 < 6) return; if (i.k === 'altin' || i.k === 'dev') { const z = 100 + Math.sin(M.t * .15) * 14; c.drawImage(shine(), i.x - z / 2, i.y - z / 2, z, z); } put(c, K.p(), i.x, i.y, i.a); }
+function drawItem(c, i) { const K = KIND[i.k]; if (i.age > 330 && !i.roll && !i.hang && M.items.includes(i) && i.age % 14 < 6) return; if (i.k === 'altin' || i.k === 'dev') { const z = 100 + Math.sin(M.t * .15) * 14; c.drawImage(shine(), i.x - z / 2, i.y - z / 2, z, z); } const P = K.p(); if (i.a < .07 && i.a > -.07) c.drawImage(P, i.x - K.w / 2, i.y - K.h / 2, K.w, K.h); else put(c, P, i.x, i.y, i.a); }
+/* Turned pictures are slow on a PC without a graphics card, so everybody is painted into a picture of their own, only as often as needed, and that picture ends at the rail. */
+const railY = (p) => RY - 5 + deck(p.x);
 function drawMan(c, p) {
-  if (p.dk > .985) return; const k = p.k, q = k.pic(), s = k.s, i = p.item, top = i && KIND[i.k].top && !p.nine; if (i && i.k === 'balon') { c.strokeStyle = '#fff9'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(k.hands[1].x, k.hands[1].y); c.lineTo(i.x, i.y + 28); c.stroke(); }
-  if (p.nine) { c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.scale(k.dir * (1 - p.sq), 1 + p.sq); c.drawImage(ninePic(), -64 * 1.12 - 22, -140 * 1.12, 128 * 1.12, 150 * 1.12); c.restore(); const gx = k.x - 22 * k.dir; if (p.goo) goo(c, gx + 4 * k.dir, k.y - 124, 1.1, p.goo); k.arm(c, 1); const [sx, sy] = k.at(15, 38); oval(c, sx, sy, 17, 15, '#7d3bb0'); if (i) drawItem(c, i); if (p.st === 'kur') mark(c, gx, k.y - 184); return; }
+  if (p.dk > .985) return; const big = M.rule.head || p.k.headS > 1, tall = p.item && p.item.k === 'balon', w = big ? 260 : 186, h = big ? 290 : tall ? 226 : 196, now = p.sprNo !== sizeNo || p.sprItem !== p.item || p.sprKim !== p.kim || p.sprH !== h || (p.goo > 0) !== p.sprGoo, every = Math.abs(p.dk - p.sdk) > .012 || Math.abs(p.sq) > .05 || p.st === 'vur' || p.st === 'kur' ? 2 : p.st !== 'bak' ? 3 : 6; let s = p.spr;
+  if (!s || p.sprNo !== sizeNo || p.sprH !== h) s = p.spr = stamp(w, h, () => {});
+  if (now || ((M.t + p.i) % every === 0 && p.sprT !== M.t)) { const b = s.getContext('2d'); p.sx = p.k.x;  p.sy = railY(p); p.sdk = p.dk; p.sprNo = sizeNo; p.sprItem = p.item; p.sprKim = p.kim; p.sprH = h; p.sprGoo = p.goo > 0; p.sprT = M.t; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, s.width, s.height); b.setTransform(scale, 0, 0, scale, (w / 2 - p.sx) * scale, (h - p.sy) * scale); paintMan(b, p); }
+  c.drawImage(s, p.k.x - w / 2, railY(p) - h, w, h); const k = p.k, H = k.head();
+  if (p.nine) { if (p.st === 'kur') mark(c, k.x - 22 * k.dir, k.y - 184); return; }
+  if (p.bald && !(p.item && KIND[p.item.k].top)) { const t = M.t % 70; if (t < 26) { const z = Math.sin(t / 26 * PI) * 15, x = H.x + 9 * k.dir, y = H.y - H.r * .86; poly(c, [x, y - z, x + z * .2, y - z * .2, x + z, y, x + z * .2, y + z * .2, x, y + z, x - z * .2, y + z * .2, x - z, y, x - z * .2, y - z * .2], '#fff'); } }
+  if (p.st === 'bagir' || (p.st === 'egil' && p.dk < .9)) for (const d of [-1, 1]) { const t = (M.t * .06 + (d > 0 ? .5 : 0)) % 1; oval(c, H.x + d * (H.r * .7 + t * 22), H.y - 6 - Math.sin(t * PI) * 24, 4, 6.5 * (1 - t * .5), '#8fdcff'); }
+  if (p.st === 'sersem') for (let n = 0; n < 3; n++) { const a = M.t * .13 + n * TAU / 3; star(c, H.x + Math.cos(a) * 38, H.y - H.r - 8 + Math.sin(a) * 8, 8); } if (p.st === 'vur' && p.t > 18) mark(c, H.x, H.y - H.r - 34);
+}
+function paintMan(c, p) {
+  const k = p.k, q = k.pic(), s = k.s, i = p.item, top = i && KIND[i.k].top && !p.nine; if (i && i.k === 'balon') { c.strokeStyle = '#fff9'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(k.hands[1].x, k.hands[1].y); c.lineTo(i.x, i.y + 28); c.stroke(); }
+  if (p.nine) { c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.scale(k.dir * (1 - p.sq), 1 + p.sq); c.drawImage(ninePic(), -64 * 1.12 - 22, -140 * 1.12, 128 * 1.12, 150 * 1.12); c.restore(); const gx = k.x - 22 * k.dir; if (p.goo) goo(c, gx + 4 * k.dir, k.y - 124, 1.1, p.goo); k.arm(c, 1); const [sx, sy] = k.at(15, 38); oval(c, sx, sy, 17, 15, '#7d3bb0'); if (i) drawItem(c, i); return; }
   k.arm(c, 1); const [nx, ny] = k.neck(), hq = s * k.headS, hw = k.st.w * hq, hh = k.st.h * hq; c.save(); c.translate(k.x, k.y); c.rotate(k.a); c.scale(k.dir, 1); c.drawImage(q.shirt, -31 * s, -57 * s, 62 * s, 66 * s); c.restore();
   c.save(); c.translate(nx, ny); c.rotate(k.a + k.ha); c.scale(k.dir * (1 - k.sq), 1 + k.sq); if (p.bald) { const b = baldPic(p.kim, hq), up = TOPROOM * hq; c.drawImage(b, -hw / 2, -hh * .93 - up, hw, hh + up); } else c.drawImage(q.head, -hw / 2, -hh * .93, hw, hh); c.restore();
   const h = k.head(); if (top) { if (k.headS > 1) { c.save(); c.translate(i.x, i.y); c.rotate(i.a); c.scale(k.headS * .86, k.headS * .86); at0(c, KIND[i.k].p(), -KIND[i.k].w / 2, -KIND[i.k].h / 2); c.restore(); } else drawItem(c, i); }
-  if (p.bald && !top) { const t = M.t % 70; if (t < 26) { const z = Math.sin(t / 26 * PI) * 13; c.save(); c.translate(h.x + 9 * k.dir, h.y - h.r * .86); c.rotate(t * .06); poly(c, [0, -z, z * .2, -z * .2, z, 0, z * .2, z * .2, 0, z, -z * .2, z * .2, -z, 0, -z * .2, -z * .2], '#fff'); c.restore(); } }
   if (i && !top) drawItem(c, i); k.arm(c, 0);
   if (p.lump && !top) { gLump(c, h.x - k.dir * 8, h.y - h.r * .95); } if (p.goo) goo(c, h.x, h.y - h.r * .3, k.headS, p.goo);
-  if (p.st === 'bagir' || (p.st === 'egil' && p.dk < .9)) for (const d of [-1, 1]) { const t = (M.t * .06 + (d > 0 ? .5 : 0)) % 1; oval(c, h.x + d * (h.r * .7 + t * 22), h.y - 6 - Math.sin(t * PI) * 24, 4, 6.5 * (1 - t * .5), '#8fdcff'); }
-  if (p.st === 'sersem') for (let n = 0; n < 3; n++) { const a = M.t * .13 + n * TAU / 3; star(c, h.x + Math.cos(a) * 34, h.y - h.r - 8 + Math.sin(a) * 8, 8); } if (p.st === 'vur' && p.t > 18) mark(c, h.x, h.y - h.r - 34);
 }
 const lumpPic = cache(() => stamp(26, 24, (c) => { gBall(c, 13, 14, 11.5, '#ff6a5a'); oval(c, 10, 9, 3.5, 2.5, 'rgba(255,255,255,.7)'); })), gLump = (c, x, y) => at0(c, lumpPic(), x - 13, y - 14);
 const goo = (c, x, y, k, t) => { const z = 78 * k, d = Math.min(12, (170 - t) * .14); c.globalAlpha = Math.min(1, t / 20); c.drawImage(gooPic(), x - z / 2, y - z * .5 + d * .4, z, z * .88 + d); c.globalAlpha = 1; };
 const markPic = cache(() => textStamp('!', 40, '#ff4a3a', '#fff')), mark = (c, x, y) => { const p = markPic(), k = 1 + Math.sin(M.t * .7) * .14; c.drawImage(p, x - p.w * k / 2, y - p.h * k / 2, p.w * k, p.h * k); };
+const darks = {}, dark = (c) => (darks[c] ||= shade(c, -.32));
 /* a gull from its parts: far wing, body, scarf, head, near wing */
+const gullSpr = new Map(); let gullNo = -1;
 function drawGull(c, g, look = g.look, col = KITCOL[g.kit]) {
-  if (g.safe && !M.over && g.safe % 10 < 4) return; const P = gullPic(look, g.kim), face = Math.abs(g.face) < .16 ? .16 * (g.face < 0 ? -1 : 1) : g.face, dive = !g.ko && g.a > .5, up = g.ko ? Math.sin(g.flap * 1.4) * .9 : dive ? .02 + Math.sin(M.t * .9) * .04 : Math.sin(g.flap) * .62 + .3, open = g.ko || g.gak || (dive && !g.stack?.length) || g.joy;
+  if (g.safe && !M.over && g.safe % 10 < 4) return; if (g.ko || g.blind || g.big || g.s > 1.2) return paintGull(c, g, look, col);
+  if (gullNo !== sizeNo || gullSpr.size > 420) { gullSpr.clear(); gullNo = sizeNo; } const dive = g.a > .5, A = Math.round(g.a * 10), B = dive ? M.t >> 2 & 1 : Math.round(g.flap / TAU * 8) & 7, open = !!(g.gak || g.joy || (dive && !(g.stack && g.stack.length))), key = look + g.kim + col + A + '|' + B + dive + open; let s = gullSpr.get(key);
+  if (!s) gullSpr.set(key, s = stamp(176, 172, (b) => { b.translate(80, 102); paintGull(b, { x: 0, y: 0, a: A / 10, face: 1, s: 1, sq: 0, flap: B * TAU / 8, sp: g.sp, kim: g.kim, gak: open, dive2: dive ? B * 1.6 : 0 }, look, col); }));
+  const f = Math.abs(g.face) < .16 ? .16 * (g.face < 0 ? -1 : 1) : g.face, z = g.s || 1, kx = f * z * (1 - (g.sq || 0)), ky = z * (1 + (g.sq || 0)); c.save(); c.translate(g.x, g.y); c.scale(kx, ky); c.drawImage(s, -80, -102, 176, 172); c.restore();
+}
+function paintGull(c, g, look, col) {
+  const wv = g.x || g.y ? M.t * .3 : g.flap + (g.dive2 || 0); const P = gullPic(look, g.kim), face = Math.abs(g.face) < .16 ? .16 * (g.face < 0 ? -1 : 1) : g.face, dive = !g.ko && g.a > .5, up = g.ko ? Math.sin(g.flap * 1.4) * .9 : dive ? .02 + Math.sin(wv * 3) * .05 : Math.sin(g.flap) * .62 + .3, open = g.ko || g.gak || (dive && !g.stack?.length) || g.joy;
   c.save(); c.translate(g.x, g.y); if (g.ko && g.spin) c.rotate(g.spin); c.scale(face * (g.s || 1) * (1 - g.sq), (g.s || 1) * (1 + g.sq)); c.rotate(g.a * .86);
   c.save(); c.translate(24, -10); c.rotate(up * .85 + .12); at0(c, P.far(), -88, -24); c.restore(); at0(c, P.body(), -58, -30);
-  if (col) { c.fillStyle = shade(col, -.35); const w = Math.sin(M.t * .3) * 5, l = 26 + Math.min(18, (g.sp || 4) * 2); c.beginPath(); c.moveTo(24, -12); c.quadraticCurveTo(10, -22 + w, 22 - l, -18 - w); c.lineTo(20 - l, -7 - w); c.quadraticCurveTo(10, -8 + w, 26, -2); c.fill(); }
+  if (col) { const w = Math.sin(wv) * 6, l = 40 + Math.min(24, (g.sp || 4) * 2.6); c.fillStyle = dark(col); c.beginPath(); c.moveTo(24, -14); c.quadraticCurveTo(4, -30 + w, 22 - l, -26 - w); c.lineTo(28 - l, -18 - w); c.lineTo(18 - l, -9 - w); c.quadraticCurveTo(4, -10 + w, 26, 2); c.fill(); }
   c.save(); c.translate(34, -10); c.rotate(g.ko ? Math.sin(M.t * .5) * .5 : -g.a * .3 + (dive ? .1 : Math.sin(g.flap) * .05)); at0(c, open ? P.open() : P.shut(), -26, -62); if (g.blind) c.drawImage(gooPic(), -20, -44, 52, 48); if (g.ko) for (const x of [0, 17]) { c.strokeStyle = '#141017'; c.lineWidth = 3.5; c.lineCap = 'round'; oval(c, x + 1, -28, 9, 10, '#fff'); c.beginPath(); c.moveTo(x - 4, -33); c.lineTo(x + 6, -23); c.moveTo(x + 6, -33); c.lineTo(x - 4, -23); c.stroke(); } c.restore();
-  if (col) { c.save(); c.translate(29, -8); c.rotate(.25); c.fillStyle = col; c.beginPath(); c.roundRect(-9, -15, 17, 33, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-4, -12, 4, 26); c.restore(); }
+  if (col) { c.save(); c.translate(30, -7); c.rotate(.28); c.fillStyle = col; c.beginPath(); c.roundRect(-12, -18, 24, 39, 11); c.fill(); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.roundRect(-6, -14, 6, 30, 3); c.fill(); c.restore(); }
   c.save(); c.translate(20, -10); c.rotate(up); at0(c, P.wing(), -90, -24); c.restore(); c.restore();
 }
 function drawOwner(c, p) {
   const t = M.teams[p], o = M.owner[p], n = nestAt(p), s = KISI[t.kim[0]], q = 1.25, hw = s.w * q, hh = s.h * q, key = 'own' + t.kim[0]; if (!M[key]) M[key] = headPic(t.kim[0], hh); const j = o.joy ? Math.abs(Math.sin(M.t * .3)) * 16 : o.j ? Math.sin(o.j * .5) * 6 : 0, sq = o.joy ? Math.sin(M.t * .6) * .08 : Math.sin(M.t * .05 + p) * .02, sad = M.over && M.win !== p;
-  put(c, M[key](), n.x, n.y - 48 - j + (sad ? 10 : 0), (o.joy ? Math.sin(M.t * .3) * .12 : Math.sin(M.t * .03) * .05) + (sad ? .2 : 0), (p ? -1 : 1) * (1 - sq), 1 + sq); if (o.goo) goo(c, n.x, n.y - 58 - j, 1.1, o.goo); if (sad) for (const d of [-1, 1]) { const k = (M.t * .04 + d * .25 + 1) % 1; oval(c, n.x + d * (13 + k * 10), n.y - 48 + k * 34, 4.5, 7, '#8fdcff'); }
-  M.loot[p].forEach((k, i) => { const K = KIND[k], P = K.p(), z = Math.min(1, 40 / K.w); c.save(); c.translate(n.x - 36 + i * 24, n.y - 7 - (i % 2) * 5); c.rotate((i - 1.5) * .3); c.drawImage(P, -K.w * z / 2, -K.h * z / 2, K.w * z, K.h * z); c.restore(); }); at0(c, nestPic(), n.x - NESTW / 2, n.y - 26);
+  put(c, M[key](), n.x, n.y - 48 - j + (sad ? 10 : 0), (o.joy ? Math.sin(M.t * .3) * .12 : 0) + (sad ? .2 : 0), (p ? -1 : 1) * (1 - sq), 1 + sq); if (o.goo) goo(c, n.x, n.y - 58 - j, 1.1, o.goo); if (sad) for (const d of [-1, 1]) { const k = (M.t * .04 + d * .25 + 1) % 1; oval(c, n.x + d * (13 + k * 10), n.y - 48 + k * 34, 4.5, 7, '#8fdcff'); }
+  M.loot[p].forEach((k, i) => { const K = KIND[k], P = K.p(), z = Math.min(1, 40 / K.w); c.drawImage(P, n.x - 36 + i * 24 - K.w * z / 2, n.y - 7 - (i % 2) * 5 - K.h * z / 2, K.w * z, K.h * z); }); at0(c, nestPic(), n.x - NESTW / 2, n.y - 26);
 }
 const clockPics = {}, clock = (s, hot) => (clockPics[s + (hot ? 'h' : '')] ||= cache(() => stamp(74, 40, (c) => { c.fillStyle = hot ? '#d8281a' : 'rgba(18,9,5,.82)'; c.beginPath(); c.roundRect(2, 2, 70, 34, 13); c.fill(); text(c, s, 37, 20, 23, '#fff', 'center', null); })));
-const tagPics = {}, tag = (kit, s) => (tagPics[kit + s] ||= cache(() => stamp(64, 34, (c) => { c.fillStyle = KITCOL[kit]; if (s) { c.beginPath(); c.roundRect(4, 1, 56, 21, 8); c.fill(); } poly(c, s ? [24, 21, 40, 21, 32, 31] : [21, 14, 43, 14, 32, 29], KITCOL[kit]); if (s) text(c, s, 32, 12.5, 14, '#fff', 'center', null); })));
+const tagPics = {}, tag = (kit, s) => (tagPics[kit + s] ||= cache(() => stamp(64, 34, (c) => { c.fillStyle = KITCOL[kit]; if (s) { c.beginPath(); c.roundRect(4, 1, 56, 21, 8); c.fill(); } else poly(c, [15, 8, 49, 8, 32, 33], '#fff'); poly(c, s ? [24, 21, 40, 21, 32, 31] : [19, 10, 45, 10, 32, 29], KITCOL[kit]); if (s) text(c, s, 32, 12.5, 14, '#fff', 'center', null); })));
 const nightPic = cache(() => { const k = document.createElement('canvas'); k.width = k.height = 300; const c = k.getContext('2d'), g = c.createRadialGradient(150, 150, 60, 150, 150, 148); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgb(8,5,16)'); c.fillStyle = g; c.fillRect(0, 0, 300, 300); return k; });
 function draw(c) {
-  if (!M || !M.men.length) return; const r = M.rule, tilt = M.tilt; if (tilt) { c.save(); c.translate(W / 2, RY); c.rotate(tilt); c.translate(-W / 2, -RY); } at0(c, funnelPic(), 12, 200); at0(c, mastPic(), W - 120, 200); if (tilt) c.restore(); drawOwner(c, 0); drawOwner(c, 1);
-  for (const p of M.men) drawMan(c, p); const d = M.dog; if (d) { c.save(); c.translate(d.x, RY + 34 - d.y + deck(d.x)); c.rotate(clamp(-d.vy * .03, -.4, .4) * d.dir * (d.st === 'hop' ? 1 : 0)); c.scale(d.dir * (d.st === 'cok' ? 1.12 : 1), d.st === 'cok' ? .84 : 1); at0(c, dogPic(), -56, -116); c.restore(); }
-  if (tilt) { c.save(); c.translate(W / 2, RY); c.rotate(tilt); at0(c, wallPic(), -530, -7); c.restore(); } else at0(c, wallPic(), -50, RY - 7); at0(c, wavePic(), -((M.t * 1.6) % 60) - 30, H - 26 + Math.sin(M.t * .05) * 2);
+  if (!M || !M.men.length) return; const r = M.rule, tilt = M.tilt; if (tilt) at0(c, seaPic(), 0, RY - 60); drawOwner(c, 0); drawOwner(c, 1);
+  for (const p of M.men) drawMan(c, p); const d = M.dog; if (d) { c.save(); c.beginPath(); c.rect(-40, 0, W + 80, RY - 5); c.clip(); c.translate(d.x, RY + 34 - d.y + deck(d.x)); c.rotate(clamp(-d.vy * .03, -.4, .4) * d.dir * (d.st === 'hop' ? 1 : 0)); c.scale(d.dir * (d.st === 'cok' ? 1.12 : 1), d.st === 'cok' ? .84 : 1); at0(c, dogPic(), -56, -116); c.restore(); }
+  if (tilt) { c.save(); c.translate(W / 2, RY); c.rotate(tilt); at0(c, wallPic(), -530, -7); c.restore(); } at0(c, wavePic(), -((M.t * 1.6) % 60) - 30, H - 26 + Math.sin(M.t * .05) * 2);
   if (r.dark && !M.over) night(c); if (r.draw && !M.over) r.draw(M, c); for (const i of M.items) drawItem(c, i); for (const o of M.poops) put(c, poopPic(), o.x, o.y, -o.vx * .05, o.s);
   if (M.crow) { drawGull(c, M.crow, 'karga', null); for (const i of M.crow.stack) drawItem(c, i); } const [a, b] = M.gulls; for (const g of a.ko ? [b, a] : [a, b]) { drawGull(c, g); for (const i of g.stack) drawItem(c, i); if (g.pay) for (const i of g.pay.items.slice(g.pay.i)) drawItem(c, i); }
   for (const f of M.fly) put(c, KIND[f.i.k].p(), f.i.x, f.i.y, f.i.a, 1 - f.t / 30); for (const s of M.shoes) put(c, KIND.terlik.p(), s.x, s.y, s.a, 1.05);
@@ -264,7 +287,7 @@ const looks = Object.fromEntries(Object.entries(LOOK).filter(([k]) => k !== 'kar
 const gullIcon = (k) => iconOf(stamp(110, 74, (c) => { const P = gullPic(k, Common.me[0]); c.translate(4, 8); c.scale(.82, .82); at0(c, P.body(), 0, 18); c.save(); c.translate(92, 38); at0(c, P.shut(), -26, -62); c.restore(); c.save(); c.translate(78, 38); c.rotate(.25); at0(c, P.wing(), -90, -24); c.restore(); }));
 const R = (kim, kit, look, level, note, rule) => ({ kim: [kim, 'samet'], kit, look, place: null, level, note, rule });
 function boot() {
-  fit(); backdrop('a-vapur', skyline); Menu({
+  fit(); scenery(); Menu({
     id: 'marti-baskini', title: 'Martı Baskını', logo: 'Martı<em>Baskını</em>', team: 1, noKits: true, balls: looks, ballsName: 'Martılar', icon: gullIcon, act: {},
     keys: '<b>W</b> veya <b>Boşluk</b> Turuncu &nbsp; <b>↑</b> veya <b>Enter</b> Turkuaz<br>Basılı tut: dal. Bırak: yüksel. Tek dokun: kaka at. Çaldıklarını yuvana götür!',
     daily: [['cal', 25, '25 şey çal'], ['kaka', 10, '10 kez tam isabet kaka at'], ['peruk', 5, '5 peruk çal'], ['carp', 4, 'Rakip martıya 4 kez çarp'], ['kule', 2, 'Yuvana iki kez 4 şey birden götür'], ['kap', 3, 'Rakibin düşürdüğü 3 şeyi kap']],

@@ -55,7 +55,7 @@ class Rider {
   /* foam pushes the rival back and sticks to the face */
   jet() {
     this.spray(); if (this.pump % 2 && M.rule.tubes) this.spray(); const c = Math.cos(this.a), n = Math.sin(this.a), q = M.men[1 - this.team], dx = q.x - this.x, dy = q.y - this.y, d = hyp(dx, dy) || 1;
-    if (!q.fall && d < 215 && (dx * c + dy * n) / d > .93) { const f = .24 * (1.15 - d / 215) * this.pow / q.m; if (q.tee) q.tee -= 2; else { q.vx += c * f; q.vy += n * f; } q.foamN += 2; if (q.foamN > 26 && !q.foam) { q.foam = 110; q.foamN = 0; q.sd *= -1; SES.kopuk(); word('KÖPÜK!', sx(q.x), sy(q.y) - 140 * q.s, 30, '#e8f6ff'); q.vha += c * .3; if (this.team === 0) count('kopuk'); } }
+    if (!q.fall && d < 215 && (dx * c + dy * n) / d > .93) { const f = .24 * (1.15 - d / 215) * this.pow / q.m; if (q.tee) q.tee -= 2; else { q.vx += c * f; q.vy += n * f; } q.foamN += 2; if (q.foamN > 16 && !q.foam) { q.foam = 110; q.foamN = 0; q.sd *= -1; SES.kopuk(); word('KÖPÜK!', sx(q.x), sy(q.y) - 140 * q.s, 30, '#e8f6ff'); q.vha += c * .3; if (this.team === 0) count('kopuk'); } }
     if (this.pump % 9 === 4 && POOL.length < 26) { const k = rnd(80, 190), x = this.x + Math.cos(this.a + rnd(-.2, .2)) * k, y = this.y + Math.sin(this.a + rnd(-.2, .2)) * k; if (edge(x, y) < -14) POOL.push({ x, y, t: 0, s: rnd(.7, 1.15), f: pick([-1, 1]) }); }
   }
   move() {
@@ -96,7 +96,7 @@ class Rider {
 }
 function sweat(p) { FX.push({ k: 0, x: sx(p.x) + rnd(-20, 20), y: sy(p.y) - 130 * p.s, vx: rnd(-2.5, 2.5), vy: -2.6, g: .16, s: 4, t: 0, m: 24, c: '#8fdcf5' }); }
 const PARTS = {};
-function parts(kim, kit) { return (PARTS[kim + kit] ||= cache(() => { const o = IMG['o-' + kim], f = IMG['f-' + kit], st = KISI[kim], hw = Math.round(st.w * 2), hh = st.h * 2, s = .8; return { hw: st.w * 1.12, hh: st.h * 1.12, head: cut(o, 0, 0, hw, hh, st.w * 1.12, st.h * 1.12), shirt: stamp(62 * s, 66 * s, (b) => { if (!f || !f.width) return; b.drawImage(f, 0, 0, 124, 132, 0, 0, 62 * s, 66 * s); if (o && o.width) b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, 62 * s, 33 * s); }), shorts: cut(f, 0, 132, 124, 124, 62 * s, 62 * s), shoe: cut(f, 128, 0, 80, 48, 38, 23), fore: cut(o, 0, hh + 4, 150, 64, 60, 26), up: cut(o, 154, hh + 4, 92, 42, 37, 17) }; })); }
+function parts(kim, kit) { return (PARTS[kim + kit] ||= cache(() => { const o = IMG['o-' + kim], f = IMG['f-' + kit], st = KISI[kim], hw = Math.round(st.w * 2), hh = st.h * 2, q = 1.3; /* painted 1.3 times larger than used, because the riders are drawn that big */ return { hw: st.w * 1.12, hh: st.h * 1.12, head: cut(o, 0, 0, hw, hh, st.w * 1.12 * q, st.h * 1.12 * q), body: stamp(50 * q, 63 * q, (b) => { if (!f || !f.width) return; b.scale(q, q); b.drawImage(f, 0, 132, 124, 68, 0, 39, 50, 24); b.drawImage(f, 0, 0, 124, 132, 0, 0, 50, 53); if (o && o.width) b.drawImage(o, hw + 4, 0, 124, 66, 0, 0, 50, 26.5); }), shoe: cut(f, 128, 0, 80, 48, 38 * q, 23 * q), fore: cut(o, 0, hh + 4, 150, 64, 60 * q, 26 * q), up: cut(o, 154, hh + 4, 92, 42, 37 * q, 17 * q) }; })); }
 
 /* ---------- match and rounds ---------- */
 let bag = null;
@@ -109,7 +109,7 @@ function newRound(first) {
   M.roof = { A: r.A || FULL.A, B: r.B || FULL.B, hole: r.hole || 0, n: 0 }; M.fallAt = r.id === "minik" ? 840 : 700; M.crack = 0; M.broke = -99;
   const X = Math.min(225, M.roof.A * .58), turn = rnd(.7, 1.5) * pick([-1, 1]), wc = [0, 1].map((k) => M.sc[1 - k] - M.sc[k] >= 3 && !M.idle);
   M.men = [0, 1].map((k) => { const d = k ? -1 : 1, p = new Rider({ team: k, kim: M.teams[k].kim[0], kit: M.teams[k].kit, x: -d * X, y: 0, z: 330 + k * 0, a: k ? turn : PI - turn, sd: d * sgn(turn), kx: d, lock: 26, dmg: M.sc[1 - k], worn: M.worn[k], wc: wc[k], chair: wc[k] ? 'tuvalet' : M.chairs[k], headS: r.head || 1 }); p.size(1); return p; });
-  if (r.on) r.on(M); paintBack(); Banner.show(r.ad, r.alt); if (!first) Snd.click(); wc.forEach((v, k) => v && setTimeout(() => M && M.men[k] && !M.men[k].fall && screenNow === 'oyun' && word('TUVALET CEZASI!', sx(M.men[k].x), sy(0) - 175, 26, '#fff', 90), 500));
+  if (r.on) r.on(M); paintBack(); Banner.show(r.ad, r.alt); if (!M.idle && Math.max(...M.sc) === GOAL - 1) setTimeout(() => M && !M.over && screenNow === 'oyun' && word('MAÇ SAYISI!', W / 2, 505, 30, '#ff9d3c', 110), 350); if (!first) Snd.click(); wc.forEach((v, k) => v && setTimeout(() => M && M.men[k] && !M.men[k].fall && screenNow === 'oyun' && word('TUVALET CEZASI!', sx(M.men[k].x), sy(0) - 175, 26, '#fff', 90), 500));
 }
 function paintBack() {
   const F = { ...M.roof }, r = M.rule; M.slab = null; if (r.tilt || r.dark) { const A = 470; M.slab = cache(() => stamp(W, H, (c) => paintRoof(c, F, false))); }
@@ -119,19 +119,19 @@ function paintBack() {
 function fell(p, hit) {
   const w = M.men[1 - p.team]; if (M.wait || M.over) { word('O DA DÜŞTÜ!', sx(p.x), clamp(sy(p.y) - 120, 90, 420), 32, '#ffd23e', 60); return; }
   WORDS.length = 0; Banner.t = 999; p.bye = 1; M.sc[w.team]++; M.wait = 128; w.joy = 1; const last = M.sc[w.team] >= GOAL; zoom(p, last ? 1.3 : 1.16, last ? 62 : 30); if (hit) { slow(last ? 46 : 20, .35); } else slow(last ? 36 : 14, .45); SES.dusus();
-  word(hit ? pick(['UÇTU!', 'GÜLE GÜLE!', 'HAVALANDI!']) : pick(['KENDİ DÜŞTÜ!', 'HOPPALA!', 'FREN YOKTU!']), W / 2, 150, 48, '#ffd23e', 80);
+  word(hit ? pick(['UÇTU!', 'GÜLE GÜLE!', 'HAVALANDI!']) : M.t - M.broke < 9 ? 'ÇATI GİTTİ!' : p.inHole ? 'DELİĞE GİRDİ!' : pick(['KENDİ DÜŞTÜ!', 'HOPPALA!', 'FREN YOKTU!']), W / 2, 150, 48, '#ffd23e', 80);
   setTimeout(() => M && !w.fall && screenNow === 'oyun' && word(pick(['HA HA HA!', 'HI HI HI!', 'KOLAYDI!']), sx(w.x), sy(w.y) - 190, 26, '#fff', 50), 700); if (last) { M.over = 1; M.wait = 205; for (const at of [500, 1100, 1700]) setTimeout(() => M && M.over && !w.fall && bits(sx(w.x), sy(w.y) - 130, 40, [KITCOL[w.kit], '#ffd23e', '#fff', '#ff5d8f', '#4cd964'], 11, .16, 9, 95), at); if (!M.idle) SES.son(); } if (w.team === 0 && M.humans === 1) { M.coins += hit ? 3 : 2; } if (w.team === 0) { count('dusur'); if (hit) count('ucur'); }
 }
 function below(p) {
   WORDS.length = 0; const x = p.inHole ? CX : clamp(sx(p.x), 100, W - 100), y = p.inHole ? CY + 30 : p.behind ? sy(-M.roof.B) + 20 : H + 14; let g = pick(GAGS.filter((q) => q !== M.gag)); M.gag = g; if (g.k === 'geri' && (p.back || p.behind || p.inHole)) g = GAGS[1]; const Y = Math.min(y, H - 20); if (!M.idle && p.team !== undefined) M.worn[p.team] = g.k; SES.yere(); quake(p.behind ? 5 : 10); SES[g.ses](); word(g.say, x, clamp(Y - 150, 90, 420), 36, g.col, 64); if (g.on) g.on(x, Y);
   SES.sevinc(M.over ? 1.4 : .8);
   if (g.k === 'geri') { p.gone = 0; p.landed = 0; p.back = 1; p.z = -(H + 40 - sy(p.y)); p.vf = -19.5; p.vx = (CX - sx(p.x)) * .003; p.vy = 0; p.rv *= 2.4; p.gs = 1; p.fall = 40; p.behind = false; M.wait = Math.max(M.wait, 96); return; }
-  GAG.push({ g, x, y, t: 0, clip: p.behind || p.inHole ? y : 0 });
+  GAG.push({ g, x, y, t: 0, clip: p.behind || p.inHole ? y : 0, k: p.behind ? .55 : 1 });
 }
 
 /* ---------- one tick ---------- */
 function step() {
-  if (!M) return; const r = M.rule; M.t++; if (!M.idle && !M.over && M.t % 9 === 0) SES.davul((M.t / 9) | 0);
+  if (!M) return; const r = M.rule; M.t++; const beat = Math.max(...M.sc) === GOAL - 1 ? 7 : 9; if (!M.idle && !M.over && M.t % beat === 0) SES.davul((M.t / beat) | 0);
   if (r.step) r.step(M); for (const p of M.men) p.step(M.over && !p.joy ? { d: 0, hit: 0, up: 0 } : BTN[p.team]); /* both over the edge in the same moment: the one who is further out loses */ const gone = M.men.filter((p) => p.out && !p.fall).sort((p, q) => q.out - p.out || Math.random() - .5); for (const p of gone) { p.out = 0; p.drop(p.hurt ? 1 : 0); } clash(); crumble();
   for (let i = JET.length; i--;) { const f = JET[i]; f.x += f.vx; f.y += f.vy; f.vx *= .93; f.vy *= .93; f.z -= .9; if (++f.t > f.m) { JET[i] = JET[JET.length - 1]; JET.pop(); } }
   for (let i = POOL.length; i--;) if (++POOL[i].t > 260 || edge(POOL[i].x, POOL[i].y) > 0) POOL.splice(i, 1);
@@ -169,12 +169,14 @@ robot = (team, was) => {
   if (was) { s.hold++; const out = c * nx + n * ny, dx = q.x - p.x, dy = q.y - p.y; if (danger && out > .15) { s.fix = 1; return 0; } if (!r.endless && p.tank < .03) return 0; if (s.mode === 'kac') return s.hold < s.max ? 1 : 0; if ((c * dx + n * dy) < 0) return 0; return s.hold < s.max ? 1 : 0; }
   if (s.hold) { s.hold = 0; s.err = rnd(-1, 1) * (.05 + (1 - L) * .9); s.pause = (1 - L) ** 1.6 * rnd(10, 120); }
   if (danger && (v > 1 || near > -30)) { const vx = v > .5 ? p.vx / v : 0, vy = v > .5 ? p.vy / v : 0, wx = -nx - vx, wy = -ny - vy, w = hyp(wx, wy) || 1; if ((c * wx + n * wy) / w > .72 - near * 0 && p.tank > .15) { s.mode = 'kac'; s.max = clamp(v * 2.6, 5, 24); return 1; } if (near > -90) return 0; }
-  const D = hyp(q.x - p.x, q.y - p.y), T = clamp(D / 8, 6, 40), tx = q.fall ? 0 : q.x + (q.vx - p.vx * .5) * T * L, ty = q.fall ? 0 : q.y + (q.vy - p.vy * .5) * T * L, want = Math.atan2(ty - p.y, tx - p.x) + s.err, off = Math.abs(diff(f, want)), wide = (.07 + clamp(26 / D, 0, .3)) * (1 - .6 * L);
+  let D = hyp(q.x - p.x, q.y - p.y), T = clamp(D / 8, 6, 40), tx = q.fall ? 0 : q.x + (q.vx - p.vx * .5) * T * L, ty = q.fall ? 0 : q.y + (q.vy - p.vy * .5) * T * L, round = 0;
+  // a hole on the way: go round it
+  if (M.roof.hole && L > .2) { const R = M.roof.hole + 34, dx = tx - p.x, dy = ty - p.y, k = clamp(-(p.x * dx + p.y * dy) / (dx * dx + dy * dy || 1), 0, 1), hx = p.x + dx * k, hy = p.y + dy * k; if (hyp(hx, hy) < R) { round = 1; tx = p.x * .15; ty = (hy || s.err || 1) < 0 ? -R - 26 : R + 26; D = hyp(tx - p.x, ty - p.y); if (D < 70) { tx = q.x; ty = ty * 1.1; } } } const want = Math.atan2(ty - p.y, tx - p.x) + s.err, off = Math.abs(diff(f, want)), wide = (.07 + clamp(26 / D, 0, .3)) * (1 - .6 * L);
   if (M.bomb && M.bomb.own !== team && L > .4 && D < 230) { if (off > 2 && p.tank > .5 && near < -110) { s.mode = 'kac'; s.max = 14; return 1; } }
   // somebody comes flying: slip out of the way
   const close = D < 230 ? ((p.x - q.x) * q.vx + (p.y - q.y) * q.vy) / D : 0; if (L > .45 && close > 4.2 && Math.abs(Math.sin(diff(f, Math.atan2(q.vy, q.vx)))) > .8 && p.tank > .35 && Math.random() < L * .22) { edge(p.x + c * 130, p.y + n * 130); if (ED.d < -10) { s.mode = 'kac'; s.max = 10; return 1; } }
   if (off > 1) s.skip = Math.random() < (1 - L) * .62 ? 1 : 0; if (L < .3 && p.tank > .5 && Math.random() < (.3 - L) * .075) { s.mode = 'kac'; s.max = rnd(16, 46); return 1; } if (s.skip) return 0;
-  if (q.fall && near < -60) return 0; if (off < wide && p.tank > (D < 170 ? .4 : .62)) { s.mode = 'vur'; edge(q.x, q.y); const roomy = ED.d < -120 ? 1 : .7; s.max = L < .3 ? rnd(8, 60) : (12 + D * .085) * roomy * rnd(.85, 1.15); return 1; }
+  if (q.fall && near < -60) return 0; if (off < wide && p.tank > (D < 170 ? .4 : .62)) { s.mode = 'vur'; if (round) { s.max = 5; return 1; } edge(q.x, q.y); const roomy = ED.d < -120 ? 1 : .7; s.max = L < .3 ? rnd(8, 60) : (12 + D * .085) * roomy * rnd(.85, 1.15); return 1; }
   return 0;
 };
 
@@ -191,7 +193,7 @@ function drawRider(c, p) {
   if (p.tee) c.translate(Math.sin(Loop.tick * .7) * 2, 0); else if (p.joy && !p.fall) c.translate(0, -Math.abs(Math.sin(Loop.tick * .17)) * 12);
   c.save(); c.scale(kx, 1); c.drawImage(chairPic[p.chair](), -46, -98, CW, CH); c.restore(); if (back) drawTup(c, p, P, 0);
   p.feet.forEach((f, i) => { const hx = i ? 9 : -9, hy = -36, L = hyp(f.x - hx, f.y - 8 - hy), t = Math.atan2(f.y - 8 - hy, f.x - hx); c.save(); c.translate(hx, hy); c.rotate(t); c.drawImage(P.up, -4, -8.5, L + 9, 17); c.restore(); c.save(); c.translate(f.x, f.y); c.scale(d, 1); c.drawImage(P.shoe, -15, -18, 38, 23); c.restore(); });
-  c.save(); c.scale(kx, 1); c.drawImage(P.shorts, 0, 0, P.shorts.width, P.shorts.height * .55, -25, -43, 50, 24); c.drawImage(P.shirt, -25, -82, 50, 53); c.restore();
+  c.save(); c.scale(kx, 1); c.drawImage(P.body, -25, -82, 50, 63); c.restore();
   // the head is the star: it stretches, wobbles and collects lumps
   const hs = p.headS * (M.rule.head ? 1 + Math.sin(Loop.tick * .09 + p.team) * .03 : 1), w = P.hw * hs, h = P.hh * hs, wow = p.wow ? p.wow-- : 0, sq = p.sq + (p.on && p.tank > 0 ? Math.sin(Loop.tick * 1.3) * .035 + .04 : 0) + (wow ? Math.sin(wow * .9) * .22 * wow / 34 : 0); if (!back || panic) { if (!back) { /* tube in front of the chest, under the chin */ drawTup(c, p, P, panic); } else limbs(c, P); }
   c.save(); c.translate(0, -73); c.rotate(p.ha); c.scale((kx / Math.max(.6, Math.abs(kx))) * Math.min(1, Math.abs(kx) + .25) * (1 - sq), 1 + sq); if (wow) c.transform(1, 0, Math.sin(wow) * .25, 1, 0, 0); const n = p.dmg; if (n > 0 && !p.worn) c.drawImage(lumpPic(), -4, -h * 1.06, 25, 26); if (n > 2) c.drawImage(lumpPic(), -w * .44, -h * .98, 27, 28); c.drawImage(P.head, -w / 2, -h * .93, w, h); face(c, p, w, h); if (p.worn) wear(c, p, w, h); c.restore();
@@ -216,14 +218,16 @@ function wear(c, p, w, h) {
   else if (k === 'araba') { const on = (t >> 3) % 2; c.fillStyle = '#2a2c36'; c.beginPath(); c.roundRect(-20, top - 1, 40, 9, 4); c.fill(); for (const s of [-1, 1]) { c.fillStyle = (s > 0) === !!on ? (s > 0 ? '#ff4a3a' : '#5ab4ff') : s > 0 ? '#7a1a14' : '#1c4a78'; c.beginPath(); c.roundRect(s > 0 ? 1 : -17, top - 16, 16, 16, 5); c.fill(); } }
 }
 /* under the players: shadow, gauge and the arrow that says where you will fly */
+const ringOf = (paint) => cache(() => stamp(108 * 1.3, 108 * K * 1.3, (c) => { c.scale(1.3, 1.3); paint(c); })), ringLine = (c, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(54, 54 * K, 47, 47 * K, 0, 0, TAU); c.stroke(); };
+const ringPic = ringOf((c) => ringLine(c, 'rgba(25,12,6,.5)', 7)), ringShadow = ringOf((c) => { oval(c, 'rgba(0,0,0,.36)', 54, 54 * K, 40, 21); ringLine(c, 'rgba(25,12,6,.5)', 7); }), ringFull = ringOf((c) => ringLine(c, '#fff', 4.6));
 function drawFloor(c, p) {
-  if (p.fall) return; const X = sx(p.x), Y = sy(p.y), s = p.s, h = clamp(1 - p.z / 260, .3, 1), col = KITCOL[p.kit]; c.globalAlpha = .34 * h; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X, Y + 1, 40 * s * h, 20 * s * h, 0, 0, TAU); c.fill(); c.globalAlpha = 1; if (p.lock) return;
-  const R = 47 * s; c.lineWidth = 9; c.strokeStyle = 'rgba(25,12,6,.5)'; c.beginPath(); c.ellipse(X, Y, R, R * K, 0, 0, TAU); c.stroke(); const t = M.rule.endless ? 1 : p.tank; if (t > .02) { c.lineWidth = 6; c.strokeStyle = t > .97 ? '#fff' : col; c.beginPath(); c.ellipse(X, Y, R, R * K, 0, -PI / 2, -PI / 2 + TAU * t); c.stroke(); }
+  if (p.fall) return; const X = sx(p.x), Y = sy(p.y), s = p.s, h = clamp(1 - p.z / 260, .3, 1), col = KITCOL[p.kit]; if (p.lock || p.z > 4) { c.globalAlpha = .34 * h; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X, Y + 1, 40 * s * h, 20 * s * h, 0, 0, TAU); c.fill(); c.globalAlpha = 1; } if (p.lock) return;
+  const R = 47 * s; c.drawImage((p.z > 4 ? ringPic : ringShadow)(), X - 54 * s, Y - 54 * s * K, 108 * s, 108 * s * K); const t = M.rule.endless ? 1 : p.tank; if (t > .97) c.drawImage(ringFull(), X - 54 * s, Y - 54 * s * K, 108 * s, 108 * s * K); else if (t > .02) { c.lineWidth = 6; c.strokeStyle = col; c.beginPath(); c.ellipse(X, Y, R, R * K, 0, -PI / 2, -PI / 2 + TAU * t); c.stroke(); }
   if (p.stun > 4 || p.foam > 20) return; const f = p.f, k = (.72 + t * .5) * s, o = R + 6 + (p.on ? 10 : Math.sin(Loop.tick * .15) * 3); c.save(); c.translate(X, Y); c.scale(1, K); c.rotate(f); c.drawImage(arrowPic[p.kit](), o, -23 * k, 70 * k, 46 * k); c.restore();
 }
 function drawGag(c, q) {
-  const { g } = q, t = q.t, k = Math.sin(Math.min(1, t / (g.slow ? 84 : 66)) * PI), y = q.y + 20 - g.up * k; c.save(); if (q.clip) { c.beginPath(); c.rect(-60, -200, W + 120, q.clip + 200); c.clip(); }
-  if (g.many) for (let i = 0; i < g.many; i++) { const a = i - (g.many - 1) / 2, kk = Math.sin(clamp((t - i * 3) / 60, 0, 1) * PI); put(c, gagPics[g.k](), q.x + a * 34 * (.4 + t / 60), q.y + 30 - (g.up + (i % 2) * 40) * kk, t * .08 * (a || 1)); }
+  const { g } = q, t = q.t, k = Math.sin(Math.min(1, t / (g.slow ? 84 : 66)) * PI), y = q.y + 20 - g.up * k * q.k; c.save(); if (q.clip) { c.beginPath(); c.rect(-60, -200, W + 120, q.clip + 200); c.clip(); }
+  if (g.many) for (let i = 0; i < g.many; i++) { const a = i - (g.many - 1) / 2, kk = Math.sin(clamp((t - i * 3) / 60, 0, 1) * PI); put(c, gagPics[g.k](), q.x + a * 34 * (.4 + t / 60), q.y + 30 - (g.up + (i % 2) * 40) * kk * q.k, t * .08 * (a || 1)); }
   else if (g.k === 'su') { const z = t < 12 ? t / 12 : Math.max(0, 1 - (t - 24) / 34); c.drawImage(gagPics.su(), q.x - 85, q.y - 118 * z, 170, 130 * z + 6); }
   else { put(c, gagPics[g.k](), q.x + (g.blink ? rnd(-3, 3) : g.slow ? Math.sin(t * .12) * 26 : 0), y, g.spin ? Math.sin(t * .16) * .7 : g.slow ? Math.sin(t * .1) * .4 : g.flap ? Math.sin(t * .7) * .2 : 0, 1.2, 1.2 * (g.flap ? 1 + Math.sin(t * .9) * .1 : 1)); if (g.blink && (t >> 3) % 2) for (const s of [-1, 1]) { c.fillStyle = '#ff8a2b'; c.beginPath(); c.arc(q.x + s * 92, y + 8, 17, 0, TAU); c.fill(); c.fillStyle = '#ffe28a'; c.beginPath(); c.arc(q.x + s * 92, y + 8, 9, 0, TAU); c.fill(); } }
   c.restore();
@@ -237,7 +241,7 @@ function draw(c) {
   for (const q of ROCKS) if (q.back && q.y < yb + 20) rock(c, q); if (M.slab && r.tilt) c.drawImage(M.slab(), 0, 0, W, H); if (r.dark) torches(c);
   if (r.wet) { c.fillStyle = 'rgba(150,215,255,.5)'; for (let i = 0; i < 9; i++) { const a = i * 2.4, x = Math.cos(a) * (60 + i * 27), y = Math.sin(a) * (40 + i * 13); if (edge(x, y) > -40) continue; c.beginPath(); c.ellipse(sx(x), sy(y), 42 + (i % 3) * 12, 15 + (i % 3) * 4, 0, 0, TAU); c.fill(); } c.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 9; i++) { const a = i * 2.4, x = Math.cos(a) * (60 + i * 27), y = Math.sin(a) * (40 + i * 13); if (edge(x, y) < -40) c.fillRect(sx(x) - 20 + Math.sin(Loop.tick * .05 + i) * 6, sy(y) - 5, 26, 3); } }
   for (const f of POOL) { c.globalAlpha = Math.min(1, (260 - f.t) / 60); const k = Math.min(1, .4 + f.t / 12) * f.s; c.drawImage(poolPic(), sx(f.x) - 43 * k, sy(f.y) - 30 * k, 86 * k, 60 * k); } c.globalAlpha = 1;
-  if (M.crack && M.t % 14 < 9) { const F = M.roof, g = -(F.A > 240 ? 78 : 46); roofPath(c, { ...F, A: F.A + g, B: F.B - (F.A > 240 ? 34 : 26), n: 0 }); c.strokeStyle = '#ff3b22'; c.lineWidth = 6; c.stroke(); }
+  if (M.crack && !M.wait && M.t % 14 < 9) { const F = M.roof, g = -(F.A > 240 ? 78 : 46); roofPath(c, { ...F, A: F.A + g, B: F.B - (F.A > 240 ? 34 : 26), n: 0 }); c.strokeStyle = '#ff3b22'; c.lineWidth = 6; c.stroke(); }
   for (const p of M.men) drawFloor(c, p); if (r.floor) r.floor(M, c);
   const list = M.men.filter((p) => !(p.gone || (p.fall && (p.fall >= p.hang || p.inHole)))).map((p) => [p.y, 0, p]); if (r.items) for (const b of r.items(M)) list.push([b.y, 1, b]); list.sort((a, b) => a[0] - b[0]); foam(c, 0); for (const [, k, p] of list) k ? r.one(c, p) : drawRider(c, p); foam(c, 1);
   for (const p of M.men) if (p.fall && !p.gone && (p.inHole || (p.fall >= p.hang && !p.behind))) { if (p.inHole) { c.save(); c.beginPath(); c.rect(-50, -100, W + 100, CY + 100); c.ellipse(CX, CY, M.roof.hole, M.roof.hole * K, 0, 0, TAU); c.clip(); drawRider(c, p); c.restore(); } else drawRider(c, p); }
@@ -245,7 +249,7 @@ function draw(c) {
   if (!M.idle) { if (M.humans === 2 && M.round === 1 && M.t < 230) for (const p of M.men) if (!p.fall && !p.lock) key(c, p); else; else if (M.humans === 1 && M.round === 1 && M.t < 230 && !M.men[0].fall && !M.men[0].lock) key(c, M.men[0]); Bar.draw(c, M.teams, M.sc); Banner.draw(c, 128); }
 }
 const keyPic = ['W', '↑'].map((k) => cache(() => stamp(46, 46, (c) => { gBox(c, 2, 2, 42, 42, 10, '#fff4e2'); text(c, k, 23, 25, 25, '#4a2413', 'center', null); })));
-function key(c, p) { const y = sy(p.y) - 190 - Math.abs(Math.sin(Loop.tick * .1)) * 8; c.drawImage(keyPic[p.team](), sx(p.x) - 23, y, 46, 46); }
+function key(c, p) { const y = sy(p.y) - 238 - Math.abs(Math.sin(Loop.tick * .1)) * 8; c.drawImage(keyPic[p.team](), sx(p.x) - 23, y, 46, 46); }
 function rock(c, q) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.scale(q.s, q.s); c.drawImage(rockPic(), -23, -20, 46, 40); c.restore(); }
 function foam(c, top) { const P = foamPic(); for (const f of JET) { if ((f.vy > 0 ? 1 : 0) !== top) continue; const k = f.t / f.m, s = f.s * (.35 + k * 1.05) * 60; c.globalAlpha = k > .55 ? (1 - k) / .45 : 1; c.drawImage(P, sx(f.x) - s / 2, sy(f.y) - f.z - s / 2, s, s); } c.globalAlpha = 1; }
 /* lights out: only a round patch of roof under each player can be seen */
@@ -261,7 +265,7 @@ function boot() {
   Menu({
     id: 'sandalye', title: 'Sandalye Roketi', logo: 'Sandalye<em>Roketi</em>', team: 1, balls: names, ballsName: 'Sandalyeler', icon: (k) => icons[k] ||= iconOf(chairPic[k]()), act: {},
     keys: '<b>W</b> veya <b>Boşluk</b> Turuncu &nbsp; <b>↑</b> veya <b>Enter</b> Turkuaz<br>Basılı tut: ok yönüne fırla. Bırak: dön. Rakibini çatıdan düşür!',
-    daily: [['ucur', 6, '6 rakibi uçur'], ['vurus', 12, '12 sert vuruş yap'], ['kurtul', 5, 'Kenardan 5 kez kurtul'], ['kopuk', 5, '5 kez yüzüne köpük sık'], ['dusur', 12, '12 raunt kazan']],
+    daily: [['ucur', 6, '6 rakibi uçur'], ['vurus', 12, '12 sert vuruş yap'], ['kurtul', 5, 'Kenardan 5 kez kurtul'], ['kopuk', 3, '3 kez yüzüne köpük sık'], ['dusur', 12, '12 raunt kazan']],
     stats: [['dusur', 'Düşürme'], ['ucur', 'Uçurma'], ['vurus', 'Sert vuruş'], ['kurtul', 'Kurtuluş'], ['kopuk', 'Köpükleme']],
     rivals: [R('tosun', 'kirmizi', 'ofis', .05, 'Yavaş ama ağır'), R('panik', 'mavi', 'market', .15, 'Hep panik yapar'), R('bilgin', 'yesil', 'kutu', .25, 'Hesaplı oynar', 'minik'), R('limon', 'mor', 'bebek', .34, 'Minicik ama deli'), R('koca', 'siyah', 'ofis', .43, 'Çarparsa uçarsın'), R('elif', 'pembe', 'oyuncu', .52, 'Gaza basar'), R('portakal', 'yesil', 'market', .6, 'İçi suyla dolu', 'islak'), R('kirpi', 'mor', 'kutu', .68, 'Dikkat, batar'), R('tarik', 'mavi', 'oyuncu', .76, 'Çok hızlı'), R('kaleci', 'yesil', 'bebek', .84, 'Zor düşer', 'delik'), R('yilan', 'turkuaz', 'tuvalet', .92, 'Tuvaletten geldi'), R('tahta', 'altin', 'taht', 1, 'Son patron')],
     idle() { const k = Object.keys(KISI).sort(() => Math.random() - .5); humans = 0; load([...k.slice(0, 2).map((n) => 'o-' + n), 'f-turuncu', 'f-turkuaz']).then(() => { if (screenNow !== 'oyun') { newMatch({ humans: 0, level: .75, teams: [{ kim: [k[0]], kit: 'turuncu', ad: '' }, { kim: [k[1]], kit: 'turkuaz', ad: '' }] }, true); humans = 0; } }); },

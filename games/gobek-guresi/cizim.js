@@ -23,18 +23,18 @@ const P = {
   yag: cache(() => stamp(640, 50, (c) => { c.fillStyle = 'rgba(255,240,150,.5)'; for (const [x, w] of [[120, 90], [300, 110], [500, 100]]) { c.beginPath(); c.ellipse(x, 24, w, 12, 0, 0, TAU); c.fill(); } c.fillStyle = 'rgba(255,255,255,.8)'; for (const x of [80, 260, 450]) { c.beginPath(); c.ellipse(x, 19, 40, 3, 0, 0, TAU); c.fill(); } })),
   ip: cache(() => stamp(60, 14, (c) => { c.fillStyle = '#7a4a1c'; c.fillRect(0, 1, 60, 12); for (let x = -6; x < 60; x += 10) { c.fillStyle = '#e2b06a'; c.beginPath(); c.moveTo(x, 13); c.quadraticCurveTo(x + 4, 1, x + 13, 1); c.lineTo(x + 9, 13); c.fill(); } }))
 };
-/* trays: 700 x 96, seen a little from above. Feet stand on the line 36 units below the top edge */
+/* trays: 700 x 84, seen a little from above. Feet stand on the line 30 units below the top edge */
 const TEPSI = { tepsi: ['Bakır', 0, '#d9824a'], 'tepsi-cini': ['Çini', 40, '#2f86c9'], 'tepsi-gumus': ['Gümüş', 60, '#b9c2cc'], 'tepsi-lahmacun': ['Lahmacun', 90, '#d9a05a'], 'tepsi-simit': ['Simit', 120, '#c47a2c'], 'tepsi-pizza': ['Pizza', 150, '#e2a848'], 'tepsi-altin': ['Altın', 250, '#f2bd3a'] };
-const tray = {}; for (const k in TEPSI) tray[k] = pic(k, 700, 96, (c) => paintTray(c, k.slice(6), TEPSI[k][2]));
+const tray = {}; for (const k in TEPSI) tray[k] = pic(k, 700, 84, (c) => paintTray(c, k.slice(6), TEPSI[k][2]));
 function paintTray(c, k, col) {
-  const cx0 = 350, cy = 36, rx = 344, ry = 28, food = /lah|sim|piz/.test(k), th = food ? 16 : 24;
+  const cx0 = 350, cy = 30, rx = 344, ry = 28, food = /lah|sim|piz/.test(k), th = food ? 16 : 24;
   const side = c.createLinearGradient(0, 0, 700, 0); for (const [p, v] of [[0, -.65], [.16, -.1], [.3, .45], [.42, 0], [.6, -.3], [.78, .25], [1, -.65]]) side.addColorStop(p, shade(col, v));
   c.fillStyle = side; c.beginPath(); c.ellipse(cx0, cy + th, rx * .94, ry, 0, 0, PI); c.lineTo(cx0 - rx, cy); c.ellipse(cx0, cy, rx, ry, 0, PI, 0, true); c.fill();
   c.fillStyle = 'rgba(40,12,0,.35)'; c.beginPath(); c.ellipse(cx0, cy + th, rx * .94, ry, 0, .1, PI - .1); c.ellipse(cx0, cy + th - 7, rx * .95, ry, 0, PI - .1, .1, true); c.fill();
   c.fillStyle = shade(col, .35); c.beginPath(); c.ellipse(cx0, cy, rx, ry, 0, 0, TAU); c.fill(); c.fillStyle = shade(col, -.42); c.beginPath(); c.ellipse(cx0, cy + 1, rx * .975, ry * .86, 0, 0, TAU); c.fill();
   const top = c.createLinearGradient(0, 0, 700, 0); for (const [p, v] of [[0, -.25], [.22, .3], [.38, .05], [.62, .4], [.8, 0], [1, -.3]]) top.addColorStop(p, shade(col, v)); c.fillStyle = top; c.beginPath(); c.ellipse(cx0, cy + 3, rx * .955, ry * .76, 0, 0, TAU); c.fill();
   c.save(); c.beginPath(); c.ellipse(cx0, cy + 3, rx * .95, ry * .75, 0, 0, TAU); c.clip(); const at = (r, a) => [cx0 + Math.cos(a) * r * rx * .94, cy + 3 + Math.sin(a) * r * ry * .74];
-  if (food) { c.fillStyle = k === 'simit' ? shade(col, -.15) : k === 'pizza' ? '#f6c84c' : '#b8402a'; c.beginPath(); c.ellipse(cx0, cy + 3, rx * .87, ry * .62, 0, 0, TAU); c.fill(); for (let i = 0; i < 90; i++) { const [x, y] = at(Math.sqrt((i * .618) % 1) * .9, i * 2.4); c.fillStyle = k === 'simit' ? '#ffe9b8' : k === 'pizza' ? (i % 3 ? '#d8402a' : '#3f8f3a') : (i % 3 ? '#e2693f' : '#4b9a3a'); c.beginPath(); c.ellipse(x, y, k === 'pizza' && i % 3 ? 17 : 6, k === 'pizza' && i % 3 ? 4 : 1.8, i, 0, TAU); c.fill(); } }
+  if (food) { c.fillStyle = k === 'simit' ? shade(col, -.15) : k === 'pizza' ? '#f6c84c' : '#b8402a'; c.beginPath(); c.ellipse(cx0, cy + 3, rx * .87, ry * .62, 0, 0, TAU); c.fill(); for (let i = 0; i < (k === 'pizza' ? 46 : 90); i++) { const [x, y] = at(Math.sqrt((i * .618) % 1) * .9, i * 2.4); c.fillStyle = k === 'simit' ? '#ffe9b8' : k === 'pizza' ? (i % 3 ? '#d8402a' : '#3f8f3a') : (i % 3 ? '#e2693f' : '#4b9a3a'); c.beginPath(); c.ellipse(x, y, k === 'pizza' && i % 3 ? 17 : 6, k === 'pizza' && i % 3 ? 3.4 : 1.8, 0, 0, TAU); c.fill(); } }
   else { c.strokeStyle = k === 'cini' ? 'rgba(255,255,255,.85)' : shade(col, -.35); c.lineWidth = 2; for (const r of [.86, .5, .46]) { c.beginPath(); c.ellipse(cx0, cy + 3, rx * r, ry * r * .8, 0, 0, TAU); c.stroke(); } for (let i = 0; i < 26; i++) { const [x, y] = at(.68, i * TAU / 26); c.fillStyle = k === 'cini' ? (i % 2 ? '#fff' : '#ffb02e') : shade(col, i % 2 ? .55 : -.3); c.beginPath(); c.ellipse(x, y, 15, 3.4, 0, 0, TAU); c.fill(); } }
   c.fillStyle = 'rgba(255,255,255,.32)'; c.beginPath(); c.ellipse(cx0 - 120, cy - 4, 130, 5, -.02, 0, TAU); c.fill(); c.restore();
 }
@@ -49,20 +49,20 @@ function bellyPic(kim, kit, kemer) {
   return stamp(BEL, BEL, (c) => {
     const f = IMG['f-' + kit]; c.drawImage(P.gobek(), 0, 0, BEL, BEL); c.globalCompositeOperation = 'source-atop'; c.save(); c.globalCompositeOperation = 'color'; c.beginPath(); c.arc(80, 80, 78.5, 0, TAU); c.fillStyle = skin(kim); c.fill(); c.restore(); c.globalCompositeOperation = 'source-atop';
     const hem = (dy) => { c.beginPath(); c.moveTo(-4, 74 + dy); c.quadraticCurveTo(26, 100 + dy, 84, 97 + dy); c.quadraticCurveTo(140, 93 + dy, 166, 62 + dy); c.lineTo(166, -10); c.lineTo(-4, -10); c.fill(); };
-    c.fillStyle = 'rgba(70,20,5,.35)'; hem(7); c.fillStyle = 'rgba(70,20,5,.25)'; hem(3); c.save(); c.beginPath(); c.moveTo(-4, 74); c.quadraticCurveTo(26, 100, 84, 97); c.quadraticCurveTo(140, 93, 166, 62); c.lineTo(166, -10); c.lineTo(-4, -10); c.clip(); if (f && f.width) c.drawImage(f, 26, 52, 74, 66, -6, -14, 176, 122); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 9; c.beginPath(); c.moveTo(-4, 72); c.quadraticCurveTo(26, 97, 84, 94); c.quadraticCurveTo(140, 90, 166, 59); c.stroke(); c.restore();
+    c.fillStyle = 'rgba(70,20,5,.35)'; hem(7); c.fillStyle = 'rgba(70,20,5,.25)'; hem(3); c.save(); c.beginPath(); c.moveTo(-4, 74); c.quadraticCurveTo(26, 100, 84, 97); c.quadraticCurveTo(140, 93, 166, 62); c.lineTo(166, -10); c.lineTo(-4, -10); c.clip(); if (f && f.width) c.drawImage(f, 26, 52, 74, 66, -6, -14, 176, 122); c.save(); c.globalCompositeOperation = 'color'; c.globalAlpha = kit === 'siyah' ? .1 : .62; c.beginPath(); c.arc(80, 80, 78.5, 0, TAU); c.clip(); c.fillStyle = KITCOL[kit]; c.fillRect(0, 0, BEL, 110); c.restore(); if (kit === 'turuncu') { c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .28; c.fillStyle = '#ffa030'; c.fillRect(0, 0, BEL, 110); c.restore(); } c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 9; c.beginPath(); c.moveTo(-4, 72); c.quadraticCurveTo(26, 97, 84, 94); c.quadraticCurveTo(140, 90, 166, 59); c.stroke(); c.restore();
     c.drawImage(belt[kemer](), 5, 112, 150, 46);
     const g = c.createRadialGradient(52, 40, 10, 80, 80, 84); g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(.3, 'rgba(255,255,255,.05)'); g.addColorStop(.72, 'rgba(60,15,0,.05)'); g.addColorStop(1, 'rgba(50,10,0,.55)'); c.fillStyle = g; c.fillRect(0, 0, BEL, BEL);
     c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(47, 31, 17, 8, -.65, 0, TAU); c.fill();
   });
 }
-const redOf = (p, o) => stamp(p.w, p.h, (c) => { c.drawImage(p, 0, 0, p.w, p.h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(235,25,10,${o})`; c.fillRect(0, 0, p.w, p.h); });
+const REDS = 5, redOf = (p, o) => [p, ...Array.from({ length: REDS }, (_, i) => stamp(p.w, p.h, (c) => { c.drawImage(p, 0, 0, p.w, p.h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(235,25,10,${(o * (i + 1)) / REDS})`; c.fillRect(0, 0, p.w, p.h); }))];
 
 /* ---------- the place: backdrop, lamps, copper pool full of syrup ---------- */
 const PLACES = ['pazar', 'cati', 'stadyum'];
 function place(name) {
   const n = 'a-' + name; load([n, 'a-cati']).then(() => background((c) => {
     const i = has(n) ? IMG[n] : IMG['a-cati']; if (i && i.width) { const own = has(n) && name === 'pazar', k = own ? Math.max(W / i.width, 470 / i.height) : W * 1.16 / i.width; c.drawImage(i, (W - i.width * k) / 2, own ? 0 : 466 - i.height * k * (name === 'stadyum' ? .82 : .8), i.width * k, i.height * k); }
-    if (name === 'pazar' && !has(n)) bazaar(c); pool(c);
+    if (name === 'pazar' && !has(n)) bazaar(c); pool(c); c.drawImage(P.ayak(), PV.x - 95, PV.y + 6, 190, 150);
   }));
 }
 function bazaar(c) { // stand-in for a-pazar: awnings, stalls and strings of lamps in front of the evening sky
@@ -76,4 +76,6 @@ function pool(c) {
   const s = c.createLinearGradient(0, 460, 0, 540); s.addColorStop(0, '#7a3204'); s.addColorStop(.35, '#d07a10'); s.addColorStop(1, '#f0a022'); c.fillStyle = s; c.beginPath(); c.ellipse(W / 2, 566, 632, 104, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,225,130,.4)'; for (const [x, y, w] of [[180, 494, 60], [330, 482, 40], [620, 480, 52], [770, 493, 66], [470, 498, 44]]) { c.beginPath(); c.ellipse(x, y, w, 2.4, 0, 0, TAU); c.fill(); }
 }
 /* the front of the syrup, hides what sinks */
-const wave = cache(() => stamp(1120, 60, (c) => { const g = c.createLinearGradient(0, 0, 0, 60); g.addColorStop(0, '#ffc64a'); g.addColorStop(.2, '#f0a022'); g.addColorStop(1, '#b45c06'); c.fillStyle = g; const top = (d) => { c.beginPath(); c.moveTo(0, 60); for (let x = 0; x <= 1120; x += 10) c.lineTo(x, 10 + d + Math.sin(x * TAU / 140) * 4); c.lineTo(1120, 60); }; top(0); c.fill(); c.strokeStyle = 'rgba(255,245,190,.9)'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x <= 1120; x += 10) c.lineTo(x, 11 + Math.sin(x * TAU / 140) * 4); c.stroke(); c.fillStyle = 'rgba(255,240,170,.35)'; for (let i = 0; i < 12; i++) { c.beginPath(); c.ellipse(50 + i * 94, 28 + (i % 3) * 8, 26, 2.5, 0, 0, TAU); c.fill(); } }));
+let wave = cache(() => stamp(1110, 24, (c) => { c.fillStyle = '#efa124'; const top = (d) => { for (let x = 0; x <= 1110; x += 10) c.lineTo(x, 7 + d + Math.sin(x * TAU / 140) * 4); }; c.beginPath(); c.moveTo(0, 24); top(0); c.lineTo(1110, 24); c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,205,90,.9)'; c.beginPath(); top(5); c.stroke(); c.strokeStyle = '#fff3bb'; c.beginPath(); top(0); c.stroke(); }));
+/* a whole arm, bent at the elbow, two poses: [0] nearly straight, [1] bent up. ox, oy = where the shoulder is */
+const armPic = (o, h, s, bend) => { const w = bend > .3 ? 114 : 124, t = bend > .3 ? 76 : 46, p = stamp(w * s, t * s, (c) => { if (!o || !o.width) return; c.scale(s, s); c.translate(14, t - (bend > .3 ? 16 : 18)); c.rotate(.12); c.drawImage(o, 154, h * 2 + 4, 92, 42, -14, -14, 62, 28); c.translate(34, 0); c.rotate(-.12 - bend); c.drawImage(o, 0, h * 2 + 4, 150, 64, -10, -20, 94, 40); }); p.ox = 14 * s; p.oy = (t - (bend > .3 ? 16 : 18)) * s; return p; };

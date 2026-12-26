@@ -22,10 +22,10 @@ const CHAIRS = {
   tuvalet: { ad: 'Tuvalet', para: 120, pic: 'sandalye-tuvalet', paint(c) { wheels(c); gBox(c, 16, 4, 60, 44, 9, '#eef3f7'); gBox(c, 12, 0, 68, 11, 5, '#ffffff'); gBall(c, 70, 20, 4, '#d8b04a'); gBox(c, 28, 60, 36, 26, 10, '#dfe7ee'); gBall(c, 46, 66, 35, '#f7fafc', 15); oval(c, '#93a7b8', 46, 63, 25, 9); gBox(c, 78, 34, 13, 16, 3, '#ffffff'); c.fillStyle = '#fff'; c.fillRect(80, 48, 9, 18); } },
   taht: { ad: 'Taht', para: 200, pic: 'sandalye-taht', paint(c) { wheels(c, '#ffd75a', '#a8740c'); gBox(c, 14, 8, 64, 58, 12, '#f0b52a'); c.fillStyle = '#f7c945'; c.beginPath(); c.moveTo(12, 18); c.lineTo(16, -1); c.lineTo(31, 10); c.lineTo(46, -4); c.lineTo(61, 10); c.lineTo(76, -1); c.lineTo(80, 18); c.fill(); gBox(c, 22, 16, 48, 46, 9, '#b3202f'); for (const [x, y] of [[34, 28], [58, 28], [46, 40]]) oval(c, '#ffd75a', x, y, 2.6); gBall(c, 46, 65, 34, '#c42738', 12); gBall(c, 12, 50, 7, '#ffd75a'); gBall(c, 80, 50, 7, '#ffd75a'); oval(c, '#4fd3ff', 46, 4, 3.6); } }
 };
-const chairPic = {}; for (const k in CHAIRS) chairPic[k] = pic(CHAIRS[k].pic, CW, CH, CHAIRS[k].paint, 1);
+const chairPic = {}; for (const k in CHAIRS) chairPic[k] = pic(CHAIRS[k].pic, CW * 1.3, CH * 1.3, (c) => { c.scale(1.3, 1.3); CHAIRS[k].paint(c); }, 1);
 
 /* extinguisher lying on its side, nozzle to the right, handle up: 78 x 40 */
-const tupPic = pic('tup', 78, 40, (c) => {
+const tupPic = pic('tup', 78 * 1.3, 40 * 1.3, (c) => { c.scale(1.3, 1.3);
   line(c, '#1c1c22', 6, 56, 14, 66, 8, 73, 14, 72, 22); c.fillStyle = '#23242b'; c.beginPath(); c.moveTo(67, 15); c.lineTo(77, 12); c.lineTo(78, 30); c.lineTo(67, 26); c.fill();
   gBox(c, 3, 12, 54, 25, 11, '#e3261f'); c.fillStyle = '#fff3e0'; c.fillRect(24, 13, 14, 23); c.fillStyle = '#e3261f'; c.beginPath(); c.moveTo(31, 17); c.quadraticCurveTo(38, 25, 31, 32); c.quadraticCurveTo(24, 25, 31, 17); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(9, 15, 42, 4.5, 2); c.fill(); gBox(c, 55, 16, 10, 16, 3, '#c9ced6'); line(c, '#b9bfc9', 5, 58, 15, 46, 5); line(c, '#e4e8ee', 4, 60, 12, 50, 1); });
 const foamPic = pic('kopuk', 60, 60, (c) => { for (const [x, y, r] of [[20, 34, 15], [38, 36, 16], [30, 21, 15], [43, 24, 11], [16, 23, 10]]) { const g = c.createRadialGradient(x - r * .3, y - r * .4, 1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#f2f8ff'); g.addColorStop(1, '#bcd2e8'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } });
