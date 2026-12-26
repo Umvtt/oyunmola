@@ -1,5 +1,5 @@
 /* Pictures of Martı Baskını. Everything is a finished picture from resim/, painted once at the size it is shown. */
-const PICS = ['a-vapur', 'marti-govde', 'marti-kanat', 'marti-kafa-acik', 'marti-kafa-kapali', 'fular', 'simit', 'simit-altin', 'cay', 'sapka', 'peruk', 'peruk-sari', 'peruk-pembe', 'telefon', 'balik', 'balik-dev', 'yastik', 'terlik', 'nine', 'nine-bos', 'kopek', 'yuva', 'yuva-ip', 'leke', 'fes', 'kulah', 'ordek'];
+const PICS = ['a-vapur', 'marti-govde', 'marti-kanat', 'marti-kafa-acik', 'marti-kafa-kapali', 'fular', 'simit', 'simit-altin', 'cay', 'sapka', 'peruk', 'peruk-sari', 'peruk-pembe', 'telefon', 'balik', 'balik-dev', 'yastik', 'terlik', 'nine', 'nine-el', 'kopek', 'yuva', 'yuva-ip', 'leke', 'fes', 'kulah', 'ordek'];
 const poly = (c, p, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.fill(); };
 const oval = (c, x, y, rx, ry, col, a = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
 /* a picture in another colour: light and shadow stay. k is how strong */
@@ -51,7 +51,7 @@ const baldPics = {};
 function baldPic(kim, q) {
   const key = kim + q; return (baldPics[key] ||= cache(() => { const s = KISI[kim], i = IMG['o-' + kim], b = BALD[kim]; return stamp(s.w * q, (s.h + TOPROOM) * q, (a) => { a.scale(q / 2, q / 2); a.translate(0, TOPROOM * 2); if (!i || !i.width) return; const w = Math.round(s.w * 2), h = s.h * 2; a.drawImage(i, 0, 0, w, h, 0, 0, w, h); if (!b) return; const [p, x, y, rx, ry, col] = b; a.globalCompositeOperation = 'destination-out'; for (let e = 0; e < 5; e++) { a.globalAlpha = e ? .4 : 1; const d = e ? 5 - e : 5; a.beginPath(); a.moveTo(-9, -40); a.lineTo(-9, p[1] - d); for (let k = 0; k < p.length; k += 2) a.lineTo(p[k], p[k + 1] - d); a.lineTo(w + 9, p[p.length - 1] - d); a.lineTo(w + 9, -40); a.fill(); } a.globalAlpha = 1; a.globalCompositeOperation = 'destination-over'; const g = a.createRadialGradient(x + 12, y - ry * .55, 3, x, y, rx * 1.15); g.addColorStop(0, '#fff6ea'); g.addColorStop(.12, '#ffe2cb'); g.addColorStop(.3, col); g.addColorStop(.75, col); g.addColorStop(1, '#8a4a2c'); a.fillStyle = g; a.beginPath(); a.ellipse(x, y, rx, ry, 0, 0, TAU); a.fill(); }); }))();
 }
-const messPic = pic('leke', 92, 97), dropPic = pic('leke', 34, 36), NINEW = 188, NINEH = 196, ninePic = pic('nine', NINEW, NINEH, null, 1), nineFree = pic('nine-bos', NINEW, NINEH, null, 1), dogPic = pic('kopek', 96, 147, null, 1);
+const messPic = pic('leke', 92, 97), dropPic = pic('leke', 34, 36), NINEW = 188, NINEH = 196, ninePic = pic('nine', NINEW, NINEH, null, 1), nineFree = cache(() => stamp(NINEW, NINEH, (c) => { const k = NINEW / 384; c.drawImage(IMG.nine, 0, 0, NINEW, NINEH); c.clearRect(0, 0, 140 * k, 170 * k); c.drawImage(IMG['nine-el'], 0, 0, 140 * k, 170 * k); })), dogPic = pic('kopek', 96, 147, null, 1);
 
 /* ---------- the deck: backdrop, and on each side a mast with a nest in the colour of its owner ---------- */
 const NESTX = 76, NESTY = 206, NESTW = 148, NESTH = NESTW * 263 / 380, NESTUP = 38;

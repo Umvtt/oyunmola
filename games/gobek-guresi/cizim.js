@@ -19,7 +19,7 @@ const P = {
   ip: cache(() => stamp(60, 14, (c) => { c.fillStyle = '#7a4a1c'; c.fillRect(0, 1, 60, 12); for (let x = -6; x < 60; x += 10) { c.fillStyle = '#e2b06a'; c.beginPath(); c.moveTo(x, 13); c.quadraticCurveTo(x + 4, 1, x + 13, 1); c.lineTo(x + 9, 13); c.fill(); } }))
 };
 /* ---------- trays: one picture in several metals. 777 x 87, feet stand on the line TF below its top ---------- */
-const TW = 777, TT = 87, TF = 30, TEPSI = { tepsi: ['Bakır', 0], cini: ['Mavi', 40, '#1f74d8', 1, .25], gumus: ['Gümüş', 60, '#aab6c6', 1, .8], zumrut: ['Zümrüt', 90, '#0f9a62', 1, .2], gul: ['Pembe', 120, '#f0559c', 1, .5], altin: ['Altın', 250, '#f59a10', 1, .7] };
+const TW = 777, TT = 87, TF = 30, TEPSI = { tepsi: ['Bakır', 0], cini: ['Mavi', 40, '#1f74d8', 1, .25], gumus: ['Gümüş', 60, '#aab6c6', 1, .8], zumrut: ['Zümrüt', 90, '#0f9a62', 1, .2], gul: ['Pembe', 120, '#f0559c', 1, .5], altin: ['Altın', 250, '#ff8c1a', 1, .6] };
 function paintTray(c, k, over) {
   const i = IMG.tepsi, q = TW / 1400; c.drawImage(i, 0, 0, TW, TT); const t = TEPSI[k];
   if (t[2]) { dye(c, TW, TT, t[2], t[3], t[4]); masked(c, i, 0, 0, TW, TT); if (k !== 'gumus') for (const x of [0, 1296]) c.drawImage(i, x, 0, 104, 78, x * q, 0, 104 * q, 78 * TT / 157); }
@@ -29,7 +29,7 @@ function paintTray(c, k, over) {
 const tray = {}; for (const k in TEPSI) for (const v of ['', 'bal', 'yag']) tray[k + v] = cache(() => stamp(TW, TT, (c) => has('tepsi') && paintTray(c, k, v)));
 /* ---------- belts: one picture, the leather in several colours, the gold stays ---------- */
 const KEMER = { beyaz: ['Beyaz', 0], kirmizi: ['Kırmızı', 30, '#e02a22', .8], siyah: ['Siyah', 50, '#555', .26], mavi: ['Mavi', 80, '#2a62e8', .72], mor: ['Mor', 100, '#9a3fe0', .72], altin: ['Altın', 200, '#ffbe2e', .95] };
-const belt = {}; for (const k in KEMER) belt[k] = cache(() => stamp(150, 56, (c) => { const i = IMG.kemer, t = KEMER[k], q = 150 / 440; if (!has('kemer')) return; c.drawImage(i, 0, 0, 150, 56); if (!t[2]) return; dye(c, 150, 56, t[2], t[3], 0); if (k !== 'siyah') { c.globalCompositeOperation = 'multiply'; c.fillStyle = t[2]; c.globalAlpha = .6; c.fillRect(0, 0, 150, 56); c.globalAlpha = 1; } masked(c, i, 0, 0, 150, 56); c.save(); c.beginPath(); c.arc(219 * q, 80 * q, 73 * q, 0, TAU); for (const x of [123, 315]) { c.moveTo((x + 18) * q, 81 * q); c.ellipse(x * q, 81 * q, 18 * q, 22 * q, 0, 0, TAU); } c.clip(); c.drawImage(i, 0, 0, 150, 56); c.restore(); }));
+const belt = {}; for (const k in KEMER) belt[k] = cache(() => stamp(150, 56, (c) => { const i = IMG.kemer, t = KEMER[k], q = 150 / 440; if (!has('kemer')) return; c.drawImage(i, 0, 0, 150, 56); if (!t[2]) return; dye(c, 150, 56, t[2], t[3], 0); if (k !== 'siyah') { c.globalCompositeOperation = 'multiply'; c.fillStyle = t[2]; c.globalAlpha = k === 'altin' ? .6 : .9; c.fillRect(0, 0, 150, 56); c.globalAlpha = 1; } masked(c, i, 0, 0, 150, 56); c.save(); c.beginPath(); c.arc(219 * q, 80 * q, 73 * q, 0, TAU); for (const x of [123, 315]) { c.moveTo((x + 18) * q, 81 * q); c.ellipse(x * q, 81 * q, 18 * q, 22 * q, 0, 0, TAU); } c.clip(); c.drawImage(i, 0, 0, 150, 56); c.restore(); }));
 
 /* ---------- belly of one wrestler: the bare ball in the colour of the head, a shirt that rode up, a champion belt. Painted once ---------- */
 const TEN = { samet: '#c27a58', kaan: '#bd7350', tosun: '#e6a17b', panik: '#e3a57e', koca: '#e29b71', kaleci: '#e9a97d', tarik: '#dc9371', kirpi: '#eaaf8d', cem: '#e4a177', elif: '#e9a476', pilot: '#d3996a', bilgin: '#e29d76', portakal: '#ff9a1e', limon: '#ffe23a', yilan: '#3fb0ee', tahta: '#b67c46' }, lum = (h) => { const n = parseInt(h.slice(1), 16); return (.3 * (n >> 16) + .59 * ((n >> 8) & 255) + .11 * (n & 255)) / 172; };
@@ -86,18 +86,32 @@ const armPic = (o, h, s, bend) => { const w = bend > .3 ? 114 : 124, t = bend > 
 const TURNS = 40; function turned(p, a, flip) {
   const n = ((Math.round((a / TAU) * TURNS) % TURNS) + TURNS) % TURNS, key = n + (flip ? TURNS : 0), box = p.turns || (p.turns = []); if (box[key]) return box[key];
   const an = (n / TURNS) * TAU, c = Math.cos(an), s = Math.sin(an), f = flip ? -1 : 1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [[-p.ox, -p.oy], [p.w - p.ox, -p.oy], [-p.ox, p.h - p.oy], [p.w - p.ox, p.h - p.oy]]) { const u = x * f, X = u * c - y * s, Y = u * s + y * c; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-  if (p.round) { x0 = y0 = -p.ox; x1 = y1 = p.ox; } const q = stamp(x1 - x0, y1 - y0, (b) => { b.translate(-x0, -y0); b.rotate(an); b.scale(f, 1); b.drawImage(p, -p.ox, -p.oy, p.w, p.h); }); q.x0 = x0; q.y0 = y0; return (box[key] = q);
+  const q = stamp(x1 - x0, y1 - y0, (b) => { b.translate(-x0, -y0); b.rotate(an); b.scale(f, 1); b.drawImage(p, -p.ox, -p.oy, p.w, p.h); }); q.x0 = x0; q.y0 = y0; return (box[key] = q);
 }
-/* a small picture turned on the spot around its point ox, oy: cheaper than keeping every angle of it. d -1 = mirrored */
-const drawAt = (c, p, x, y, a, d) => { c.save(); c.translate(x, y); c.rotate(a); if (d < 0) c.scale(-1, 1); c.drawImage(p, -p.ox, -p.oy, p.w, p.h); c.restore(); };
 /* a picture drawn straight on whole screen points: copied, not smoothed */
 const flat = (c, p, x, y) => c.drawImage(p, Math.round(x * scale) / scale, Math.round(y * scale) / scale, p.width / scale, p.height / scale);
 /* the tray at every small step of its angle: at low sharpness a copy costs a third of turning it. The copies are made in quiet moments (warm) */
 const TILT = .0075, SIDE = Math.ceil(.29 / TILT); let trays = [], traysNo = '';
 function trayAt(c, k, name) {
   const p = tray[name](), a = Math.round(M.th / TILT), no = sizeNo + name + k; let q = null; if (scale <= 1 && !(M.mad && !M.wait)) { if (traysNo !== no) { trays = []; traysNo = no; trays.make = (n) => turnTray(p, k, n * TILT); } q = trays[a + SIDE]; }
-  if (q) return flat(c, q, PV.x + q.x0, PV.y + q.y0); c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.drawImage(p, -TW * k / 2, -TF * k, TW * k, TT * k); c.restore();
+  if (q) { for (const z of q) flat(c, z, PV.x + z.x0, PV.y + z.y0); return; } c.save(); c.translate(PV.x, PV.y); c.rotate(M.th); c.drawImage(p, -TW * k / 2, -TF * k, TW * k, TT * k); c.restore();
 }
-function turnTray(p, k, an) { const cs = Math.cos(an), sn = Math.abs(Math.sin(an)), hw = TW * k / 2, w = hw * cs + TT * k * sn + 2, up = hw * sn + TF * k + 2, dn = hw * sn + (TT - TF) * k + 2, q = stamp(w * 2, up + dn, (b) => { b.imageSmoothingQuality = 'low'; b.translate(w, up); b.rotate(an); b.drawImage(p, -hw, -TF * k, TW * k, TT * k); }); q.x0 = -w; q.y0 = -up; return q; }
+/* in five pieces, so that the empty corners above and below a slanting tray are not copied too */
+function turnTray(p, k, an) {
+  const cs = Math.cos(an), t = Math.tan(an), hw = TW * k / 2, w = Math.ceil((hw * cs + TT * k * Math.abs(Math.sin(an)) + 2) * scale), n = 5, step = Math.ceil((w * 2) / n), out = [];
+  for (let i = 0; i < n; i++) { const x0 = -w + i * step, ya = x0 * t, yb = (x0 + step) * t, y0 = Math.floor(Math.min(ya, yb) - (TF * k / cs + 2) * scale), y1 = Math.ceil(Math.max(ya, yb) + ((TT - TF) * k / cs + 2) * scale), q = stamp((step - .01) / scale, (y1 - y0 - .01) / scale, (b) => { b.imageSmoothingQuality = 'low'; b.translate(-x0 / scale, -y0 / scale); b.rotate(an); b.drawImage(p, -hw, -TF * k, TW * k, TT * k); }); q.x0 = x0 / scale; q.y0 = y0 / scale; out.push(q); }
+  return out;
+}
 /* one more tray: the one needed now first, then its neighbours. Answers false when all are there */
 function warmTray() { if (!trays.make) return false; const a = Math.round(M.th / TILT); for (let d = 0; d <= SIDE * 2; d++) for (const n of [a + d, a - d]) if (Math.abs(n) <= SIDE && !trays[n + SIDE]) { trays[n + SIDE] = trays.make(n); return true; } return false; }
+/* particles as in the engine, but the round ones are small ready pictures and the lines go in one stroke: several times quicker */
+let dots = new Map(), dotsNo = -1;
+const dot = (col, r) => { if (dotsNo !== sizeNo || dots.size > 160) { dots = new Map(); dotsNo = sizeNo; } const n = Math.max(1, Math.round(r / 1.5)), key = col + n; let p = dots.get(key); if (!p) { const R = n * 1.5; dots.set(key, p = stamp(R * 2 + 1, R * 2 + 1, (c) => { c.fillStyle = col; c.beginPath(); c.arc(R + .5, R + .5, R, 0, TAU); c.fill(); })); } return p; };
+drawFx = function (c) {
+  let line = null; for (const p of FX) { const k = p.t / p.m;
+    if (p.k === 0) { const q = dot(p.c, p.s * (.6 + k)); c.globalAlpha = 1 - k; flat(c, q, p.x - q.w / 2, p.y - q.h / 2); }
+    else if (p.k === 1) (line || (line = [])).push(p);
+    else if (p.k === 2) { c.globalAlpha = k > .75 ? (1 - k) * 4 : 1; c.fillStyle = p.c; const w = p.s * Math.abs(Math.cos(p.a)) + 1.5; c.fillRect(snap(p.x - w / 2), snap(p.y - p.s / 2), snap(w) || 1 / scale, snap(p.s) || 1 / scale); }
+    else { c.globalAlpha = 1 - k; c.strokeStyle = p.c; c.lineWidth = 7 * (1 - k) + 1; c.beginPath(); c.arc(p.x, p.y, p.s * (.25 + .75 * Math.sqrt(k)), 0, TAU); c.stroke(); } }
+  if (line) { c.globalAlpha = .85; c.lineWidth = 2.4; c.strokeStyle = line[0].c; c.beginPath(); for (const p of line) { const f = 1 - p.t / p.m; c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.6 * f, p.y - p.vy * 2.6 * f); } c.stroke(); } c.globalAlpha = 1;
+};

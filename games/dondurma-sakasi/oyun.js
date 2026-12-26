@@ -187,7 +187,7 @@ function startGrab(kind = 0) { const p = M.cu; p.G = { t: 0, kind, T: grabTime()
 const ease = (k) => k * .35 + k * k * (3 - 2 * k) * .65;
 function grabStep() {
   const p = M.cu, b = BTN[M.c], G = p.G, r = M.rule; if (!G) { if (b.hit && canGrab()) startGrab(); return; } if (M.ph !== 'oyna') return; G.t++;
-  if (G.kind === 0 && G.t < 9 && !b.d && (p.taps = M.t - (M.fakeT || -99) < 45 ? p.taps + 1 : 0) >= 2) { G.kind = 1; p.taps = 0; } // wild tapping: the third tap grabs for real
+  if (G.kind === 0 && G.t < 9 && !b.d && (p.taps = M.t - (M.fakeT || -99) < 45 ? p.taps + 1 : 0) >= 3) { G.kind = 1; p.taps = 0; } // wild tapping: the fourth tap grabs for real
   if (G.kind === 0 && !b.d && G.t <= 9) { G.kind = 2; G.end = G.t; M.cuFake = 55; G.fresh = M.t - (M.fakeT || -99) > 72; M.fakeT = M.t; } if (G.kind === 0 && G.t === 9) { G.kind = 1; p.taps = 0; }
   if (G.kind === 1) { if (G.t === G.T) arrive(0); else if (r.twin && G.t === G.T + r.twin) arrive(1); }
   if (G.kind === 2 && G.t > 26) { p.G = null; }
