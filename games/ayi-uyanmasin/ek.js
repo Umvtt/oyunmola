@@ -1,0 +1,62 @@
+'use strict';
+/* Extras for the second set of games: pictures with stand-ins, round banner, score bar, surprise bag, item locker, one-player menu.
+   Load order: cekirdek.js, kukla.js, menu.js, ek.js, then the game. */
+
+/* ---------- pictures: the real one if resim/<name>.webp exists, otherwise the stand-in from paint(c) ---------- */
+const has = (name) => !!(IMG[name] && IMG[name].width);
+/* The picture is fitted inside w x h (stage units) without stretching. at: 0.5 = centre, 1 = stands on the bottom edge. Use: const chair = pic('sandalye', 80, 90, (c) => {...}); then c.drawImage(chair(), x, y, 80, 90) */
+function pic(name, w, h, paint, at = .5) { return cache(() => stamp(w, h, (c) => { const i = IMG[name]; if (!has(name)) return paint && paint(c); const k = Math.min(w / i.width, h / i.height), a = i.width * k, b = i.height * k; c.drawImage(i, (w - a) / 2, (h - b) * at, a, b); })); }
+/* full screen backdrop, covers the stage */
+function backdrop(name, paint) { load([name]).then(() => background((c) => { const i = IMG[name]; if (has(name)) { const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); } else if (paint) paint(c); })); }
+/* a character's head as a picture of height h, looks right. Load 'o-<kim>' first. Returns a function, picture has .w and .h */
+const headPic = (kim, h) => { const s = KISI[kim], w = s.w * h / s.h; return cache(() => cut(IMG['o-' + kim], 0, 0, Math.round(s.w * 2), s.h * 2, w, h)); };
+/* draw a picture centred at x, y, turned by a, scaled by kx, ky (use -1 to mirror) */
+function put(c, p, x, y, a = 0, kx = 1, ky = kx < 0 ? -kx : kx) { c.save(); c.translate(x, y); if (a) c.rotate(a); if (kx !== 1 || ky !== 1) c.scale(kx, ky); c.drawImage(p, -p.w / 2, -p.h / 2, p.w, p.h); c.restore(); }
+/* picture for a menu button */
+const iconOf = (p) => `<img src="${p.toDataURL()}" alt="" style="height:46px;max-width:74px;object-fit:contain">`;
+
+/* ---------- simple glossy shapes for stand-ins (paint them inside pic or stamp, never every frame) ---------- */
+function shade(col, k) { const n = parseInt(col.slice(1), 16), f = (v) => clamp(Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)), 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function gBall(c, x, y, r, col, ry = r) { const g = c.createRadialGradient(x - r * .35, y - ry * .4, r * .1, x, y, Math.max(r, ry) * 1.05); g.addColorStop(0, shade(col, .55)); g.addColorStop(.45, col); g.addColorStop(1, shade(col, -.5)); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.fill(); }
+function gBox(c, x, y, w, h, r, col) { const g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, shade(col, .35)); g.addColorStop(.3, col); g.addColorStop(1, shade(col, -.45)); c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.roundRect(x + r * .5, y + h * .08, w - r, h * .16, r * .4); c.fill(); }
+function gEyes(c, x, y, r, gap, look = .3) { for (const s of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x + s * gap, y, r * .85, r, 0, 0, TAU); c.fill(); c.fillStyle = '#1b0d06'; c.beginPath(); c.arc(x + s * gap + r * look, y + r * .1, r * .48, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + s * gap + r * look - r * .15, y - r * .12, r * .16, 0, TAU); c.fill(); } }
+function softShadow(c, x, y, rx, ry = rx * .25, o = .36) { c.globalAlpha = o; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }
+
+/* ---------- rounds ---------- */
+/* surprise bag: every rule comes once before any comes again, and never twice in a row. RULES[0] is the plain first round */
+function Bag(rules) { let b = [], last = null; return (first) => { if (first) return rules.find((r) => r.id === first) || rules[0]; if (!b.length) b = rules.slice(1).sort(() => Math.random() - .5); if (b.length > 1 && b[b.length - 1] === last) b.unshift(b.pop()); return (last = b.pop()); }; }
+const Banner = { a: null, b: null, t: 999, show(ad, alt) { this.a = textStamp(ad, 56, '#fff', '#7a2c06'); this.b = alt ? textStamp(alt, 24, '#ffd23e') : null; this.t = 0; },
+  /* call in draw, after drawFx */
+  draw(c, y = 130) { if (this.t > 100 || !this.a) return; const t = Loop.on ? this.t++ : this.t, k = t < 9 ? t / 9 : 1, z = t > 84 ? (100 - t) / 16 : 1, s = k < 1 ? 1.7 - .7 * k : 1, a = this.a, b = this.b; c.globalAlpha = clamp(Math.min(k, z), 0, 1); c.drawImage(a, W / 2 - (a.w * s) / 2, y - (a.h * s) / 2, a.w * s, a.h * s); if (b) c.drawImage(b, W / 2 - b.w / 2, y + 34, b.w, b.h); c.globalAlpha = 1; } };
+const KITCOL = { turuncu: '#ff7a2b', turkuaz: '#25b5bd', mavi: '#2f78e0', kirmizi: '#e02a2a', yesil: '#2fa04f', pembe: '#f06bb0', mor: '#8a4fd6', siyah: '#4a4d5c', altin: '#f0b52a' };
+/* score bar at the top. teams = [{kim: ['samet'], kit, ad}, ...], sc = [0, 0] (numbers or short text). Painted again only when something changes */
+const Bar = { p: null, key: '', draw(c, teams, sc) {
+  const key = sc.join() + sizeNo + teams.map((t) => t.kim[0] + t.kit + t.ad).join(); if (key !== this.key) { this.key = key; this.p = stamp(380, 66, (c) => { for (const k of [0, 1]) { const x = k ? 194 : 0; c.fillStyle = 'rgba(18,9,5,.78)'; c.beginPath(); c.roundRect(x + 3, 8, 180, 50, 14); c.fill(); c.fillStyle = KITCOL[teams[k].kit]; c.beginPath(); c.roundRect(k ? x + 3 : x + 127, 8, 56, 50, 14); c.fill(); text(c, sc[k], k ? x + 31 : x + 155, 35, String(sc[k]).length > 2 ? 24 : 34, '#fff', 'center', '#0006'); const kim = teams[k].kim[0], s = KISI[kim], i = IMG['o-' + kim]; if (s && i && i.width) { const q = 44 / Math.max(s.w, s.h); c.drawImage(i, 0, 0, Math.round(s.w * 2), s.h * 2, (k ? 354 : 26) - s.w * q / 2, 33 - s.h * q / 2, s.w * q, s.h * q); } text(c, teams[k].ad, k ? x + 66 : x + 120, 34, 15, '#fff', k ? 'left' : 'right', null); } }); }
+  c.drawImage(this.p, W / 2 - 190, 2, 380, 66); } };
+
+/* ---------- locker with the game's own things ----------
+   In the menu data: balls: { id: ['Name', price], ... }, ballsName: 'Sandalyeler', icon: (id) => html (for example iconOf(picture)), noKits: true to hide the shirts.
+   The chosen one is Mine.ball. For a second kind, extra: [{ name, list, icon }] saved in Mine['x' + index]. */
+V.dolap = () => {
+  const s = Mine.stat, row = (o, list, now, act, icon) => Object.keys(o).map((k) => `<button data-a="${act}:${k}" class="${now === k ? 'secili' : ''}">${icon(k)}<b>${o[k][0]}</b>${list.includes(k) ? `<small>${now === k ? 'Takılı' : 'Seç'}</small>` : coinTag(o[k][1])}</button>`).join('');
+  return `<div class="kutu"><h2>Dolap ${coinTag(Common.coin)}</h2>${Def.noKits ? '' : `<h3>Formalar</h3><div class="esya">${row(KITS, Common.kits, Common.kit, 'kit', (k) => `<i class="forma"><img src="resim/f-${k}.webp" alt=""></i>`)}</div>`}${Def.balls ? `<h3>${Def.ballsName || 'Toplar'}</h3><div class="esya">${row(Def.balls, Mine.balls, Mine.ball, 'top', Def.icon || ((k) => `<i class="top" style="background-position:${-Def.ballX(k) / 2}px 0"></i>`))}</div>` : ''}${(Def.extra || []).map((x, i) => `<h3>${x.name}</h3><div class="esya">${row(x.list, extraBox(i).have, extraBox(i).now, 'ekstra:' + i, x.icon)}</div>`).join('')}<h3>Rekorlar</h3><div class="rekor">${Def.solo ? '' : `<span>Galibiyet<b>${Mine.wins}</b></span><span>En iyi seri<b>${Mine.best}</b></span>`}${Def.stats.map(([k, n]) => `<span>${n}<b>${s[k] || 0}</b></span>`).join('')}</div><div class="alt"><button data-a="ana" class="sade">Geri</button></div></div>`;
+};
+const extraBox = (i) => (Mine['x' + i] ||= { have: [Object.keys(Def.extra[i].list)[0]], now: Object.keys(Def.extra[i].list)[0] });
+Act.ekstra = (i, k) => buy('have', 'now', k, Def.extra[+i].list[k][1], Object.assign(Object.create({ write() { Mine.write(); } }), { get have() { return extraBox(+i).have; }, get now() { return extraBox(+i).now; }, set now(v) { extraBox(+i).now = v; } }));
+
+/* ---------- menu for one-player games ----------
+   Solo({ id, title, logo, keys, daily, stats, unit: 'm', small: () => text under the play button, balls..., idle(), start(match) })
+   At the end of a run call soloOver(score, coins, [['Takla', 3], ...]). The record is Mine.best. extraButtons: [['action', 'Name', 'small text']] with the action in act. */
+function Solo(def) {
+  def.solo = 1; def.team = 1; def.rivals = []; def.act ||= {}; next = { mode: 'solo' };
+  V.ana = () => { const t = dayTask(); return `<div class="ana"><h1>${def.logo}</h1><div class="iri"><button data-a="basla"><b>Oyna</b><small>${def.small ? def.small() : `Rekor: ${Mine.best} ${def.unit || ''}`}</small></button>${(def.extraButtons || []).map(([a, b, s]) => `<button data-a="${a}"><b>${b}</b><small>${typeof s === 'function' ? s() : s}</small></button>`).join('')}<button data-a="dolap"><b>Dolap</b><small>${coinTag(Common.coin)}</small></button></div><div class="alt"><span class="gorev${Mine.dayOk ? ' ok' : ''}">Günün görevi: ${t[2]} <b>${Mine.dayOk ? 'Tamam' : `${Mine.dayN}/${t[1]}`}</b></span></div><p class="tus">${def.keys}</p></div>`; };
+  V.solo = (r) => `<div class="kutu kucuk sonuc ${r.best ? 'iyi' : ''}"><h2>${r.best ? 'Yeni rekor!' : r.title || 'Bitti'}</h2><p class="skor">${r.score} ${def.unit || ''}</p>${r.best ? '' : `<p>Rekor: ${Mine.best} ${def.unit || ''}</p>`}${r.lines.length ? `<div class="rekor">${r.lines.map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div>` : ''}<p>${coinTag('+' + r.coins)}</p><div class="alt"><button data-a="basla" class="git">Tekrar</button><button data-a="dolap">Dolap</button><button data-a="ana" class="sade">Menü</button></div></div>`;
+  const ana = Act.ana; Act.ana = () => { if (screenNow === 'solo') def.idle(); ana(); };
+  Act.basla = def.act.basla || (() => { screenNow = 'oyun'; UI.innerHTML = ''; document.body.className = 'oyunda'; humans = 1; def.start({ mode: 'solo', humans: 1 }); play(); cv.focus(); });
+  Menu(def);
+}
+function soloOver(score, coins, lines = [], title = '') { const best = score > Mine.best; if (best) Mine.best = score; Common.coin += coins; Common.write(); Mine.write(); stop(); show('solo', { score, coins, lines, title, best }); if (best) Snd.fanfare(); else Snd.coin(); }
+
+/* ---------- start sharpness: what this PC could manage today is remembered, so the next game starts smooth ---------- */
+try { const v = JSON.parse(localStorage.getItem('om2-hiz')); if (v && v[1] === today()) cap = v[0]; } catch (e) { /* no storage */ }
+{ const f = fit; let was = cap; fit = function () { f(); if (cap !== was) { was = cap; try { localStorage.setItem('om2-hiz', JSON.stringify([cap, today()])); } catch (e) { /* no storage */ } } }; }
