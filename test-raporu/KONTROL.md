@@ -18,6 +18,33 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 8 to 11. Yaylı Yumruk, Ayı Uyanmasın, Müzik Durdu, Şaplak: first check, each has one thing to fix (26 Dec)
+Branch claude/oyunlar-b-yumruk-ayi-muzik, 3c81a54, before the last pictures. The best looking and funniest games so far.
+
+| | Yaylı Yumruk | Ayı Uyanmasın | Müzik Durdu | Şaplak |
+|---|---|---|---|---|
+| Fun | 9/10 | 8/10 | 8/10 | 8/10 |
+| Result | FAIL | FAIL | FAIL | FAIL |
+| Must fix | Matches too long when both hammer: 157 s, and 142 s hammering against rival 1. Good players 100 s | Only holding the button is too strong, see below | Rival 6 is much harder than the last one: the best player wins 7 of 46, against the last 30 of 46 | Matches too long: 123 to 140 s for good players, 164 to 168 s hammering, up to 166 s against rivals |
+| Clear in five seconds | Yes, the W key and a ring show it | Yes, "Balı kap, eve kaç" and the key turns green or white | Yes, "Müzik durunca dal!" | Yes, key plus an arrow for the moment to press |
+| Good timing against hammering, 2 Kişi | 55 to 1 | 75 to 0 | 49 to 13 | 58 to 0 |
+| Sides, good players | 120 to 110 | 154 to 161 | 132 to 139 | 122 to 106 |
+| Sides, hammering | 119 to 112 | 128 to 188, the front one gains | 126 to 145 | 121 to 108 |
+| Doing nothing | Loses | Loses | Loses | Loses |
+| Menü and coins | Pass | Pass | Pass | Pass |
+| Speed at 6x, low sharpness (Basket 18) | 20 ms | 20 to 23 ms | 19 ms | 21 to 22 ms |
+| Size | 1.0 MB | 1.0 MB | 1.0 MB | 1.0 MB |
+
+Ayı, holding the button and never letting go: beats rivals 1 and 3 in 60 of 60 matches, a slow careful beginner in 105 of 106, and the last rival in 28 of 60, where good play wins 13 of 58. Against a good player it wins 44 of 212.
+
+Worth doing:
+- Müzik: hammering beats rival 1 as often as good play (42 of 47 and 36 of 46).
+- Ayı: two hammering beginners score 0.5 jar a match, so tell them "Yavaş yürü!". When both stand at the same spot the front one hides the back one.
+- Yumruk: the heads cover the round's name.
+- Şaplak, Yumruk: the step from rival 1 to rival 6 is steep for a middling player (100% to 11% in Şaplak, to 40% in Yumruk).
+Pictures: ekran/yayli-yumruk-ilk.jpg, -m1.jpg, ayi-uyanmasin-ilk.jpg, -m1.jpg, muzik-durdu-ilk.jpg, -m1.jpg, saplak-ilk.jpg, -m1.jpg.
+Still not seen: a real browser, the menu look, real sound, a school PC.
+
 ## 7. Tavuk Kapmaca: 8/10, PASS. Uçan İnek and Kaygan Penguen polish: PASS (26 Dec)
 Branch claude/oyunlar-c-kizak-penguen-inek, commit **4abcee8**. All four games on that commit pass (Tepsi Kızağı is unchanged since 20d4371).
 
