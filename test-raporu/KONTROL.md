@@ -11,10 +11,86 @@ Found in the shared menu.js (games/_ortak/v2, not ours to change). Fix in your g
 4. **Mashing past the result page.** The big button has the focus at once, so someone still hammering Space or Enter probably skips the result. Ignore keys there for about 0.7 s.
 5. **2 Kişi pays no coins.** Pay both players something: it's what they play most.
 6. **Sharpness is found again on every visit** (about 6 s of stutter). ek.js already remembers it, keep that.
+7. **Menü on the result page brings the result back and pays again** (Tepsi, Penguen). The finished match still runs while new heads load, so matchOver is called every frame. In your game: `if (M.done) return; M.done = 1;` right before matchOver. Safe already: games that end with `--M.wait === 0`. kontrol.mjs checks it now.
+8. **The first seconds stutter, once a day** (all games). They start at full sharpness and need seconds to find out the PC is weak. Start at .75 when nothing is remembered and go up if it runs smoothly, and remember it for longer than a day.
 Also seen in Çılgın Basket, don't repeat: random hammering wins as often as good timing, the left side wins 64% with equal bots, one round lets players fly out of the picture, one round makes the button useless.
 
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
+
+## 6. Uçan İnek: 8/10 fun, FAIL on speed (26 Dec)
+Branch claude/oyunlar-c-kizak-penguen-inek, 12a08c3. Pictures: ekran/inek-nisan.jpg, inek-ilk-ucus.jpg, inek-olaylar.jpg.
+
+| Rule | Result |
+|---|---|
+| Clear in five seconds | Pass. "BASILI TUT", a gauge, "YEŞİLDE BIRAK!" |
+| Funny | Pass, the funniest of the three: farmer, geese, poop, UFO, kids bowled over |
+| Speed at 6x | **FAIL.** Start 70 to 76 ms a frame, slowest 5% 92 to 95. Low sharpness 22 to 24, slowest 31 to 34. Çılgın Basket today: 44/55 and 15/22 |
+| Runs under 2 minutes | Pass, 12 to 83 s |
+| Reason to come back | Pass. 45 runs (about 40 minutes) go from 302 m to about 3000 m and past 11 of 12 rivals |
+| Timing beats hammering | At first yes (302 m against 113 m). After 45 runs hardly (2900 against 2500) |
+| Cow stays in the picture | Pass, small when very high |
+| Menü after a run, coins | Pass |
+
+Must fix:
+1. **Speed.** The sky is the biggest cost: a 1288x1994 picture is scaled over the whole screen every frame, more than 20 of the 75 ms. Cut only the strip you need into a canvas of screen size when the height changes a lot, or draw it at half size, or use 6 to 8 flat colour bands. Next: far hills (7 ms), things in the air (4.5 ms, 13 to 25 draws), the field (4 ms). Goal: 45 ms at the start, 17 at low sharpness.
+2. **Start at low sharpness** (see shared bug 8).
+
+Worth doing: make hammering in the air cost something, for example 0.4 s without wings after 3 quick presses with no hit. Put a "done" guard in finish() too.
+
+## 5. Kaygan Penguen: 7/10 fun, FAIL on one bug (26 Dec)
+Same branch. Pictures: ekran/penguen-turlar-1.jpg, penguen-turlar-2.jpg.
+
+| Rule | Result |
+|---|---|
+| Clear in five seconds | Pass. Arrow, hold for strength, "Balığın üstünde çok olan kazanır" |
+| Menü after a match | **FAIL**, shared bug 7: coins 50, 80, up to 200 with a few presses |
+| Speed at 6x | Close. Start 43 to 47 ms, low sharpness 17 to 19, slowest 24 to 28. A bit heavier than Çılgın Basket |
+| Fair sides | Pass. Hammering 212 to 217, good players 205 to 223 |
+| Timing beats hammering | Pass. 2 Kişi 44 to 17. Against rivals 1/3/6/9/12: good 100/96/100/69/58%, hammering 96/81/63/41/15%, doing nothing 0% |
+| Rounds | Pass. About 20 s, longest 30, matches 65 to 98 s, none got stuck |
+| Button always works | Pass in all 17 kinds of round |
+| Nobody leaves the picture | Pass, except penguins that fall in the water on purpose |
+| Kid knocked over often enough | **No.** About 1 in a match, 2 if one player is much better, and many of those are your own penguin coming back ("KENDİNİ VURDU!") |
+
+Must fix:
+1. The Menü and coins bug: in oyun.js line 131, set a flag before matchOver and return when it's already set.
+
+Worth doing, most helpful first:
+1. **More knock-downs, 3 or 4 a match.** It's the best joke in the game. Let a penguin hit from a taller strip than 58 px and at a lower speed than 2.6, and pull shots aimed close to the other kid a little towards them. Give 1 point or freeze that player for a second, so people try it.
+2. **Rival 1 is dull:** hardly ever changes the lead (0.3 a match) and hits you once. It may be bad at the game, but let it shoot as often as the others.
+3. The pictures come out busy when 12 penguins lie on the fish. A quick flash on the ones that count would show who's ahead.
+
+Note for the bench: the square glow behind some penguins in my pictures is a fault of the test bench, not of the game. I checked it apart. In a real browser every penguin gets the same soft glow, so look at that once on a real screen.
+
+## 4. Tepsi Kızağı: 8/10 fun, FAIL on one bug (26 Dec)
+Same branch. Pictures: ekran/kizak-turlar-1.jpg, kizak-turlar-2.jpg, kizak-biri-ekran-disi.jpg.
+
+| Rule | Result |
+|---|---|
+| Clear in five seconds | Pass. You slide by yourself and the button jumps |
+| Funny | Pass: giant snowball, sheep on your head, bathtub, yeti |
+| Menü after a match | **FAIL**, shared bug 7: coins 112, 144, up to 208 with a few presses |
+| Speed at 6x | Pass, same as Çılgın Basket. Start 40 to 42 ms, low sharpness 16 to 18 |
+| Fair sides | Pass. 62 to 59 and 63 to 58 |
+| Timing beats hammering | Pass. 2 Kişi 56 to 11. Against rivals 1/3/6/9/12: good 84/72/80/32/56%, hammering 62/35/42/28/8% |
+| Doing nothing loses | **No.** Without touching a key you beat rival 1 half the time and rival 6 a third of the time |
+| Rounds | Rounds 14 s, longest 23. Matches 88 to 119 s, so two hammering players just touch the 2 minute limit |
+| Nobody leaves the picture | Not always. The slower one is outside 6 to 8% of the time, 19% when one is much better. The arrow with the head helps. Players are drawn small a third to half of the time |
+| Button always works | Pass |
+
+Must fix:
+1. The Menü and coins bug: in oyun.js line 115, set a flag before matchOver and return when it's already set.
+
+Worth doing, most helpful first:
+1. **Doing nothing must lose.** The one behind gets up to 19% extra speed (oyun.js line 27). Give it only to someone who pressed in the last 2 seconds.
+2. **Keep both in the picture and bigger.** Pull the one behind to the edge of the picture after 1 second outside. Zoom out less.
+3. First to 3, as your notes say. The game plays to 4.
+4. A second time of day (night, snowfall), because every round has the same sunset.
+
+5. Rival 9 is harder than the last one: good timing wins 32% against it and 56% against rival 12. Soften it.
+
+**Not seen for 4, 5 and 6:** a real browser, the menu look, real sound, a real school PC, real people laughing. The players were programs that press real keys. The fun scores are my judgement from watching the pictures and counting what happens.
 
 ## 3. Sound pack, sesler/: PASS (26 Dec)
 Branch claude/ses-paketi, b76bb8f.
