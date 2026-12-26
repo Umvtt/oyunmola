@@ -18,6 +18,26 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 12 to 15. Sandalye Roketi, Dondurma Şakası, Göbek Güreşi, Martı Baskını: first check, not passed yet (26 Dec)
+Branch claude/yeni-10-oyun, 376f303.
+
+| | Sandalye Roketi | Dondurma Şakası | Göbek Güreşi | Martı Baskını |
+|---|---|---|---|---|
+| Fun | 8/10 | 9/10 | 8/10 | 9/10 |
+| Result | FAIL | FAIL, only the start | FAIL | FAIL, only the start |
+| Start: sharpness begins at full, so the first seconds stutter at 6x | 39 ms, slowest 77 | 47, 67 | 60, 86 | 45, 59 |
+| Speed at 6x, low sharpness (Basket 17) | 14 ms | 16 ms | 19 to 20 ms | 16 ms |
+| Other must fix | Doing nothing beats rival 1 in 69 of 72 and rival 2 in 28 of 38 | | Left side wins 198 to 87 when both hammer | |
+| Good timing against hammering, 2 Kişi | 251 to 0 | 329 to 0 | 180 to 103 | 125 to 5 |
+| Sides, good players | 131 to 121 | 157 to 173 | 154 to 130 | 67 to 64 |
+| Match length | 50 to 110 s | 40 to 95 s | 55 to 80 s | 81 to 92 s |
+| Menü and coins, streak, saves, Turkish, no other sites | Pass | Pass | Pass | Pass |
+| Size | 1.24 MB | 1.03 MB | 1.0 MB | 1.1 MB |
+
+Worth doing: Göbek's rivals are all about equally hard, and hammering is worth too much. Dondurma gives someone who does nothing 4 points a match. Sandalye jumps from easy to hard between rival 4 and rival 8.
+Pictures: ekran/sandalye-roketi-ilk.jpg, -m1.jpg, dondurma-sakasi-ilk.jpg, -m1.jpg, gobek-guresi-ilk.jpg, -m1.jpg, marti-baskini-ilk.jpg, -m1.jpg.
+Still not seen: a real browser, the menu look, real sound, a school PC.
+
 ## 8 to 11. Yaylı Yumruk, Ayı Uyanmasın, Müzik Durdu, Şaplak: first check, each has one thing to fix (26 Dec)
 Branch claude/oyunlar-b-yumruk-ayi-muzik, 3c81a54, before the last pictures. The best looking and funniest games so far.
 
