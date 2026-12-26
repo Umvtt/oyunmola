@@ -18,6 +18,24 @@ Also seen in Çılgın Basket, don't repeat: random hammering wins as often as g
 ## How to check your own game first
 `node --expose-gc /mnt/project-files/oyunmola/test/kontrol.mjs <your repo folder> <game id>` (about 1 minute a game, `--fast` for files only, `--ref origin/<branch>` for a pushed branch). Run it alone when you look at the speed line. FAIL must be gone before you hand in. LOOK means look at it yourself. It can't tell whether the game is fun: I play that part.
 
+## 4, 5, 6 on the newest version, with the last pictures: all three PASS (26 Dec)
+Commit 20d4371. This is the version for Umut.
+
+| Point | Tepsi Kızağı 8/10 | Kaygan Penguen 8/10 | Uçan İnek 8/10 |
+|---|---|---|---|
+| New pictures | Bathtub, snowball, rocket, trays, finish gate, tea stall: look right and sit right | All 11 hats sit on the head in every direction | Goat, pig, elephant, helmets, houses, balloons, moon: look right |
+| Menü and coins | Fine | Fine | Fine |
+| Speed at 6x, low sharpness (Çılgın Basket the same minute: 17) | 19 to 20 ms | 23 ms | 18 to 22 ms (17 to 20 before the new pictures) |
+| Whole game | 912 KB | 1016 KB | 977 KB |
+| Loaded before the menu | about 630 KB | about 730 KB | about 600 KB, 140 KB more in the background. The one repaint when that arrives takes about 0.13 s at 6x |
+
+Small wishes, no reason to wait:
+1. İnek: the new brown clouds look like rocks next to the painted ones. Make them paler and see-through. The best helmet hides the cow's face, make it smaller.
+2. Penguen: when the penguin looks up, the tops of the ring bread, ice cream and duck hats are cut off flat. Leave about 12 px more room above (PBOX).
+3. Penguen stays the heaviest of the three, see the list below.
+Pictures: ekran/kizak-kuvet-kartopu-roket.jpg, kizak-yeni-tepsiler.jpg, penguen-sapkalar.jpg, inek-hayvanlar.jpg, inek-uzun-ucus.jpg. Plane and saucer didn't come by in my looks.
+Still not seen: a real browser, so the load time in seconds, the menu look and the sound are unknown.
+
 ## 4, 5, 6 again after the fixes: all three PASS (26 Dec)
 Branch claude/oyunlar-c-kizak-penguen-inek, 909b318. The sections below describe the version before, 12a08c3.
 
